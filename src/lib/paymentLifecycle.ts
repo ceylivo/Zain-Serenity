@@ -1,7 +1,7 @@
 import "server-only";
-import mongoose from "mongoose";
+import mongoose, { type HydratedDocument } from "mongoose";
 import dbConnect from "@/lib/dbConnect";
-import Booking from "@/models/Booking";
+import Booking, { type IBooking } from "@/models/Booking";
 import Payment, { type PaymentMethod } from "@/models/Payment";
 import AuditLog from "@/models/AuditLog";
 import Refund from "@/models/Refund";
@@ -34,7 +34,7 @@ function bookingFilter(input: { tenantId: mongoose.Types.ObjectId; propertyId: m
 async function refreshBookingPaymentStatus(input: {
   tenantId: mongoose.Types.ObjectId;
   propertyId: mongoose.Types.ObjectId;
-  booking: { _id: mongoose.Types.ObjectId; currency?: string; totalPrice: number; paymentStatus: string };
+  booking: HydratedDocument<IBooking>;
   session: mongoose.ClientSession;
 }) {
   const { booking, session, tenantId, propertyId } = input;
