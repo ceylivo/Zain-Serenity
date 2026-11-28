@@ -73,11 +73,13 @@ export function hasPermission(
   role: TenantRole,
   permission: Permission
 ): boolean {
-  return ROLE_PERMISSIONS[role].includes(permission);
+  // Database values and session claims are runtime input even when TypeScript
+  // narrows the declared role type. Unknown roles must fail closed.
+  return isTenantRole(role) && ROLE_PERMISSIONS[role].includes(permission);
 }
 
 export function getRolePermissions(role: TenantRole): readonly Permission[] {
-  return ROLE_PERMISSIONS[role];
+  return isTenantRole(role) ? ROLE_PERMISSIONS[role] : [];
 }
 
 export function isTenantRole(value: unknown): value is TenantRole {
