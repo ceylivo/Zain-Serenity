@@ -2,10 +2,9 @@
  * Currency-aware money helpers.
  *
  * Persisted legacy records remain major-unit numbers for compatibility, while
- * calculations are performed using integer minor units. ISO 4217 uses two
- * minor-unit digits for most currencies; the explicit exception table below
- * avoids runtime ICU data inconsistencies for zero-, three- and four-digit
- * currencies.
+ * calculations are performed using integer minor units. Currency exponents
+ * come from the runtime Intl currency metadata so application calculations
+ * and the read-only financial audit use one precision source.
  */
 
 export function currencyMinorUnitDigits(currency: string): number {
