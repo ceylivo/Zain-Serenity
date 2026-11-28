@@ -12,6 +12,7 @@ const money = await import(`data:text/javascript;base64,${Buffer.from(compiled).
 
 test("currency precision follows ISO minor-unit digits", () => {
   assert.equal(money.currencyMinorUnitDigits("PKR"), 2);
+  assert.equal(money.currencyMinorUnitDigits("pkr"), 2);
   assert.equal(money.currencyMinorUnitDigits("USD"), 2);
   assert.equal(money.currencyMinorUnitDigits("JPY"), 0);
   assert.equal(money.currencyMinorUnitDigits("KWD"), 3);
