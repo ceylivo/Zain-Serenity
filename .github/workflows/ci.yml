@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches:
@@ -43,6 +44,27 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Initialize MongoDB replica set
+        shell: bash
+        run: |
+          mongosh "mongodb://127.0.0.1:27017/admin" --quiet --eval '
+            try {
+              const status = rs.status();
+              if (status.ok !== 1) throw new Error("Replica set status unavailable");
+            } catch (error) {
+              if (error.codeName !== "NotYetInitialized" && !String(error).includes("no replset config")) throw error;
+              rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] });
+            }
+          '
+          for attempt in {1..30}; do
+            if mongosh "$MONGODB_URI" --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then
+              echo "MongoDB replica set is PRIMARY"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MongoDB replica set did not become PRIMARY" >&2
+          exit 1
       - name: Install dependencies
         run: npm ci
       - name: Lint SaaS foundation
