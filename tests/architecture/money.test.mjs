@@ -29,7 +29,7 @@ test("booking, payment and refund calculations share currency-aware minor-unit h
   assert.match(booking, /toMinorUnits\(rate\.nightlyRate, rate\.currency\)/);
   assert.match(booking, /fromMinorUnits\(subtotalMinor \+ taxMinor, rate\.currency\)/);
   assert.match(payment, /normalizeMoney\(booking\.totalPrice, currency\)/);
-  assert.match(payment, /paidMinor >= toMinorUnits\(booking\.totalPrice, bookingCurrency\)/);
+  assert.match(payment, /netMinor >= toMinorUnits\(booking\.totalPrice, currency\)/);
   assert.match(refund, /minor\(input\.amount, currency\)/);
   assert.match(refund, /fromMinorUnits/);
   assert.match(reconciliation, /toMinorUnits\(collected, currency\)/);
