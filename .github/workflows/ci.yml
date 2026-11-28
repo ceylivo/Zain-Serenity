@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --detach --name zain-serenity-mongodb \
-            --publish 27017:27017 \
+            --publish 127.0.0.1:27017:27017 \
             mongo:7 mongod --replSet rs0 --bind_ip_all
 
           for attempt in {1..30}; do
