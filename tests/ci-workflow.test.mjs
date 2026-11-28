@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+
+test("CI starts MongoDB with mongod replica-set arguments, not Docker create options", () => {
+  assert.match(workflow, /docker run --detach --name zain-serenity-mongodb/);
+  assert.match(workflow, /mongo:7 mongod --replSet rs0 --bind_ip_all/);
+  assert.doesNotMatch(workflow, /^\s+services:\s*$/m);
+  assert.doesNotMatch(workflow, /^\s+--replSet rs0\s*$/m);
+});
+
+test("CI initializes and waits for a writable MongoDB replica-set primary", () => {
+  assert.match(workflow, /rs\.initiate\(/);
+  assert.match(workflow, /db\.hello\(\)\.isWritablePrimary/);
+  assert.match(workflow, /MongoDB replica set did not become PRIMARY/);
+  assert.match(workflow, /replicaSet=rs0/);
+});
+
+test("CI always removes its isolated MongoDB container", () => {
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(workflow, /docker rm --force zain-serenity-mongodb/);
+});
