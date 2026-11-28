@@ -1,13 +1,13 @@
 const ISO_MINOR_UNIT_OVERRIDES = Object.freeze({ PKR:2 });
 
 export function getCurrencyDigits(currency) {
-  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) {
-    return { valid:false, digits:null };
-  }
-  const pinnedDigits = ISO_MINOR_UNIT_OVERRIDES[currency];
+  if (typeof currency !== "string") return { valid:false, digits:null };
+  const normalized = currency.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(normalized)) return { valid:false, digits:null };
+  const pinnedDigits = ISO_MINOR_UNIT_OVERRIDES[normalized];
   if (pinnedDigits !== undefined) return { valid:true, digits:pinnedDigits };
   try {
-    const formatter = new Intl.NumberFormat("en", { style:"currency", currency });
+    const formatter = new Intl.NumberFormat("en", { style:"currency", currency:normalized });
     return { valid:true, digits:formatter.resolvedOptions().maximumFractionDigits };
   } catch {
     return { valid:false, digits:null };
