@@ -7,14 +7,23 @@
  * and the read-only financial audit use one precision source.
  */
 
+// Pin PKR's ISO 4217 exponent because the failing hosted-runner log showed
+// ICU returning zero fraction digits for PKR. Never let runtime locale data
+// silently reinterpret Pakistani rupees as a zero-decimal currency.
+const ISO_MINOR_UNIT_OVERRIDES: Readonly<Record<string, number>> = Object.freeze({
+  PKR: 2,
+});
+
 export function currencyMinorUnitDigits(currency: string): number {
   const normalized = currency.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(normalized)) {
     throw new RangeError("Currency must be a three-letter ISO 4217 code.");
   }
+  const pinnedDigits = ISO_MINOR_UNIT_OVERRIDES[normalized];
+  if (pinnedDigits !== undefined) return pinnedDigits;
   try {
-    // Keep runtime calculations and the read-only database audit on the same
-    // ISO currency metadata source instead of maintaining divergent tables.
+    // Use runtime ISO currency metadata for other currencies, with explicit
+    // overrides only where CI has demonstrated an ICU metadata discrepancy.
     const formatter = new Intl.NumberFormat("en", { style: "currency", currency: normalized });
     return formatter.resolvedOptions().maximumFractionDigits;
   } catch {
