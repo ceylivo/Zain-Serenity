@@ -19,7 +19,19 @@ jobs:
   validate:
     name: Validate SaaS foundation
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/zain_serenity_ci
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,7 +51,6 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          MONGODB_URI: mongodb://127.0.0.1:27017/zain_serenity_ci
           NEXTAUTH_SECRET: ci-only-not-a-production-secret
           NEXTAUTH_URL: http://localhost:3000
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
