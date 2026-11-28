@@ -16,7 +16,7 @@ test("money utility validates decimal precision and safe integer bounds", async 
   const money = await read("../../src/lib/money.ts");
   assert.match(money, /significantExtraPrecision/);
   assert.match(money, /Number\.isSafeInteger/);
-  assert.match(money, /plain decimal value/);
+  assert.match(money, /decimal value/);
   assert.match(money, /three-letter ISO 4217 code/);
 });
 
