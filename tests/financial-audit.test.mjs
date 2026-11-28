@@ -82,3 +82,9 @@ test("audit decimal parser accepts ordinary and scientific numeric notation", ()
   assert.equal(inspectMoneyValue(1e-7,"USD").status,"excess_precision");
   assert.equal(inspectMoneyValue("not-a-number","USD").status,"malformed_decimal");
 });
+
+test("audit normalizes currency casing and surrounding whitespace consistently", () => {
+  assert.equal(inspectMoneyValue("12.34","pkr").status,"valid");
+  assert.equal(inspectMoneyValue("12.34"," PKR ").status,"valid");
+  assert.equal(inspectMoneyValue("12.345"," pkr ").status,"excess_precision");
+});
