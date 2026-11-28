@@ -59,7 +59,7 @@ export async function createPaymentAttempt(input: {
       if (booking.status === "cancelled" || booking.status === "checked_out" || booking.status === "no_show") {
         throw new PaymentLifecycleError("This booking cannot accept payments in its current state.", "INVALID_PAYMENT_STATE");
       }
-      if (booking.paymentStatus === "paid" || booking.paymentStatus === "partially_paid" || booking.paymentStatus === "partially_refunded") {
+      if (booking.paymentStatus === "paid" || booking.paymentStatus === "partially_paid" || booking.paymentStatus === "partially_refunded" || booking.paymentStatus === "refunded") {
         throw new PaymentLifecycleError("This booking is already paid or requires a refund workflow.", "PAYMENT_ALREADY_SETTLED");
       }
       if (!booking.currency) throw new PaymentLifecycleError("Booking currency is missing; classify the legacy booking before accepting payment.", "PAYMENT_AMOUNT_INVALID");
