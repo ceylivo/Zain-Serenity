@@ -4,7 +4,7 @@ import dbConnect from "@/lib/dbConnect";
 import Booking from "@/models/Booking";
 import Payment, { type PaymentMethod } from "@/models/Payment";
 import AuditLog from "@/models/AuditLog";
-import { normalizeMoney, toMinorUnits } from "@/lib/money";
+import { normalizeMoney, sumMinorUnits, toMinorUnits } from "@/lib/money";
 
 export class PaymentLifecycleError extends Error {
   constructor(message: string, public readonly code:
@@ -178,7 +178,7 @@ async function settlePayment(input: {
         if (successful.some((item) => item.currency !== bookingCurrency)) {
           throw new PaymentLifecycleError("Payments for a booking must use its original currency.", "PAYMENT_AMOUNT_INVALID");
         }
-        const paidMinor = successful.reduce((sum, item) => sum + toMinorUnits(item.amount, item.currency), 0);
+        const paidMinor = sumMinorUnits(successful.map((item) => item.amount), bookingCurrency);
         booking.paymentStatus = paidMinor >= toMinorUnits(booking.totalPrice, bookingCurrency) ? "paid" : "partially_paid";
       } else {
         const otherPending = await Payment.exists({
