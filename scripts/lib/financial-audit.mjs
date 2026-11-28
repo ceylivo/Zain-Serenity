@@ -1,7 +1,11 @@
+const ISO_MINOR_UNIT_OVERRIDES = Object.freeze({ PKR:2 });
+
 export function getCurrencyDigits(currency) {
   if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) {
     return { valid:false, digits:null };
   }
+  const pinnedDigits = ISO_MINOR_UNIT_OVERRIDES[currency];
+  if (pinnedDigits !== undefined) return { valid:true, digits:pinnedDigits };
   try {
     const formatter = new Intl.NumberFormat("en", { style:"currency", currency });
     return { valid:true, digits:formatter.resolvedOptions().maximumFractionDigits };
