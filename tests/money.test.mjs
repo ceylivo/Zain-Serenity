@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
+import mongoose from "mongoose";
 
 const source = await readFile(new URL("../src/lib/money.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, {
@@ -58,4 +59,16 @@ test("Decimal128 adapter strings preserve exact currency precision", () => {
   assert.equal(money.decimal128ToMinorUnits({toString:() => "1.234E+2"}, "USD"), 12340);
   assert.equal(money.decimal128ToMinorUnits({toString:() => "1.234"}, "KWD"), 1234);
   assert.throws(() => money.decimal128ToMinorUnits({toString:() => "1.234"}, "USD"), RangeError);
+});
+
+test("Mongoose Decimal128 preserves canonical decimal strings without Number coercion", () => {
+  const modelName = `MoneyDecimal128Probe_${Date.now()}`;
+  const schema = new mongoose.Schema({ amount: { type: mongoose.Schema.Types.Decimal128, required:true } });
+  const Probe = mongoose.model(modelName, schema);
+  const canonical = money.toDecimal128String("123456789012345.67", "USD");
+  const document = new Probe({ amount: mongoose.Types.Decimal128.fromString(canonical) });
+  assert.equal(document.amount.toString(), "123456789012345.67");
+  assert.equal(typeof document.amount, "object");
+  assert.equal(money.decimal128ToMinorUnits(document.amount, "USD"), 12345678901234567);
+  mongoose.deleteModel(modelName);
 });
