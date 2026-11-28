@@ -19,19 +19,22 @@ jobs:
   validate:
     name: Validate SaaS foundation
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     services:
       mongodb:
         image: mongo:7
         ports:
           - 27017:27017
         options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' || exit 1"
-          --health-interval 10s
+          --replSet rs0
+          --bind_ip_all
+          --health-cmd "mongosh --quiet --eval 'try { const s = rs.status(); if (s.ok === 1 && s.myState === 1) quit(0); quit(1); } catch (e) { try { rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"localhost:27017\" }] }); quit(1); } catch (initError) { quit(1); } }'"
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 30
     env:
-      MONGODB_URI: mongodb://127.0.0.1:27017/zain_serenity_ci
+      MONGODB_URI: mongodb://127.0.0.1:27017/zain_serenity_ci?replicaSet=rs0
+      CI: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,7 +49,7 @@ jobs:
         run: npm run lint:saas
       - name: Type check
         run: npm run typecheck
-      - name: Unit tests
+      - name: Unit and MongoDB integration tests
         run: npm test
       - name: Build
         run: npm run build
