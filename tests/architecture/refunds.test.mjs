@@ -104,3 +104,9 @@ test("reconciliation workspace presents currency-separated ledger totals and cur
   assert.match(page, /outstandingBalances/);
   assert.match(page, /financial reporting access/i);
 });
+
+test("legacy bookings without currency fail closed during refund status refresh", async () => {
+  const service = await read("../../src/lib/refundLifecycle.ts");
+  assert.match(service, /if \(!booking\.currency\) throw new RefundLifecycleError/);
+  assert.doesNotMatch(service, /booking\.currency \|\| "PKR"/);
+});
