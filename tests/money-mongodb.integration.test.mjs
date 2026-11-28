@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import { decimal128ToMinorUnits, toDecimal128String } from "../src/lib/money.ts";
+import ts from "typescript";
+import { readFile } from "node:fs/promises";
+
+const moneySource = await readFile(new URL("../src/lib/money.ts", import.meta.url), "utf8");
+const compiledMoney = ts.transpileModule(moneySource, {
+  compilerOptions: { target:ts.ScriptTarget.ES2022, module:ts.ModuleKind.ESNext },
+}).outputText;
+const { decimal128ToMinorUnits, toDecimal128String } = await import(
+  `data:text/javascript;base64,${Buffer.from(compiledMoney).toString("base64")}`
+);
 
 const uri = process.env.MONGODB_URI;
 
