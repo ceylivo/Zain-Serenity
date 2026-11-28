@@ -28,7 +28,7 @@ test("conversion rejects unsupported precision, malformed amounts and unsafe val
   assert.throws(() => money.toMinorUnits("1.001", "PKR"), RangeError);
   assert.throws(() => money.toMinorUnits("1.1", "JPY"), RangeError);
   assert.throws(() => money.toMinorUnits("1.2345", "KWD"), RangeError);
-  assert.throws(() => money.toMinorUnits("1e3", "PKR"), RangeError);
+  assert.equal(money.toMinorUnits("1e3", "PKR"), 100000);
   assert.throws(() => money.toMinorUnits(Number.POSITIVE_INFINITY, "PKR"), RangeError);
   assert.throws(() => money.toMinorUnits("9007199254740992", "JPY"), RangeError);
   assert.throws(() => money.toMinorUnits("1.00", "US"), RangeError);
@@ -41,4 +41,21 @@ test("minor-unit conversion and sums preserve the selected currency precision", 
   assert.equal(money.normalizeMoney(12.340000000000002, "USD"), 12.34);
   assert.equal(money.sumMinorUnits(["1.10", "2.20", "3.30"], "USD"), 660);
   assert.throws(() => money.sumMinorUnits(["9007199254740991", "1"], "JPY"), RangeError);
+});
+
+test("decimal exponent notation converts exactly at the currency boundary", () => {
+  assert.equal(money.toMinorUnits("1.25e2", "USD"), 12500);
+  assert.equal(money.toMinorUnits("1.23e-2", "USD"), 123);
+  assert.throws(() => money.toMinorUnits("1e-3", "USD"), RangeError);
+  assert.throws(() => money.toMinorUnits("1e1001", "USD"), RangeError);
+});
+
+test("Decimal128 adapter strings preserve exact currency precision", () => {
+  assert.equal(money.toDecimal128String("123.45", "USD"), "123.45");
+  assert.equal(money.toDecimal128String("1.234", "KWD"), "1.234");
+  assert.equal(money.toDecimal128String("123", "JPY"), "123");
+  assert.equal(money.toDecimal128String("-0.01", "USD"), "-0.01");
+  assert.equal(money.decimal128ToMinorUnits({toString:() => "1.234E+2"}, "USD"), 12340);
+  assert.equal(money.decimal128ToMinorUnits({toString:() => "1.234"}, "KWD"), 1234);
+  assert.throws(() => money.decimal128ToMinorUnits({toString:() => "1.234"}, "USD"), RangeError);
 });
