@@ -7,7 +7,11 @@ const permissions = await readFile(
   new URL("../../src/lib/permissions.ts", import.meta.url),
   "utf8",
 );
-const compiledPermissions = ts.transpileModule(permissions, {\n  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },\n}).outputText;\nconst permissionApi = await import(`data:text/javascript;base64,${Buffer.from(compiledPermissions).toString("base64")}`);\nconst tenantAccess = await readFile(
+const compiledPermissions = ts.transpileModule(permissions, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+}).outputText;
+const permissionApi = await import(`data:text/javascript;base64,${Buffer.from(compiledPermissions).toString("base64")}`);
+const tenantAccess = await readFile(
   new URL("../../src/lib/tenantAccess.ts", import.meta.url),
   "utf8",
 );
