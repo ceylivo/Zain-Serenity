@@ -44,7 +44,8 @@ async function refreshBookingPaymentStatus(input: {
     tenantId: input.tenantId, propertyId: input.propertyId,
     paymentId: { $in: paymentIds }, status: "completed",
   }).session(input.session) : [];
-  const currency = booking.currency || "PKR";
+  if (!booking.currency) throw new RefundLifecycleError("Booking currency is missing; classify the legacy booking before refreshing payment status.", "REFUND_AMOUNT_INVALID");
+  const currency = booking.currency;
   if (successful.some((payment) => payment.currency !== currency) || completed.some((refund) => refund.currency !== currency)) {
     throw new RefundLifecycleError("Booking, payment and refund currencies must match.", "REFUND_AMOUNT_INVALID");
   }
