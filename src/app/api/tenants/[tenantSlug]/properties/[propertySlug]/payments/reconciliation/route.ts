@@ -60,7 +60,7 @@ export async function GET(request: Request, context: Context) {
       { status: { $in: ["requested", "approved", "processing"] }, createdAt: range },
     ];
   }
-  const [payments, refunds, outstanding] = await Promise.all([
+  const [payments, refunds, outstanding, unclassifiedCurrencyBookings] = await Promise.all([
     Payment.aggregate([
       { $match: paymentMatch },
       { $group: { _id: "$currency", amount: { $sum: { $toDecimal: "$amount" } }, count: { $sum: 1 } } },
@@ -80,6 +80,7 @@ export async function GET(request: Request, context: Context) {
         tenantId: access.tenantId, propertyId: access.propertyId,
         status: { $nin: ["cancelled", "no_show"] },
         paymentStatus: { $in: ["unpaid", "pending", "partially_paid", "partially_refunded", "refunded"] },
+        currency: { $type: "string", $ne: "" },
       } },
       { $lookup: {
         from: Payment.collection.name,
@@ -112,11 +113,11 @@ export async function GET(request: Request, context: Context) {
       { $addFields: {
         paidAmount: { $sum: { $map: {
           input: "$payments", as: "payment",
-          in: { $toDecimal: { $cond: [{ $eq: ["$payment.currency", { $ifNull: ["$currency", "PKR"] }] }, "$payment.amount", 0] } },
+          in: { $toDecimal: { $cond: [{ $eq: ["$payment.currency", "$currency"] }, "$payment.amount", 0] } },
         } } },
         refundedAmount: { $sum: { $map: {
           input: "$refunds", as: "refund",
-          in: { $toDecimal: { $cond: [{ $eq: ["$refund.currency", { $ifNull: ["$currency", "PKR"] }] }, "$refund.amount", 0] } },
+          in: { $toDecimal: { $cond: [{ $eq: ["$refund.currency", "$currency"] }, "$refund.amount", 0] } },
         } } },
       } },
       { $addFields: {
@@ -124,11 +125,17 @@ export async function GET(request: Request, context: Context) {
       } },
       { $match: { outstandingAmount: { $gt: 0 } } },
       { $group: {
-        _id: { $ifNull: ["$currency", "PKR"] },
+        _id: "$currency",
         amount: { $sum: "$outstandingAmount" },
         bookings: { $sum: 1 },
       } },
     ]),
+    Booking.countDocuments({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      status: { $nin: ["cancelled", "no_show"] },
+      paymentStatus: { $in: ["unpaid", "pending", "partially_paid", "partially_refunded", "refunded"] },
+      $or: [{ currency: { $exists: false } }, { currency: null }, { currency: "" }],
+    }),
   ]);
 
   const gross = groupTotals(payments);
@@ -164,8 +171,13 @@ export async function GET(request: Request, context: Context) {
       period: { from: from?.toISOString() ?? null, to: to?.toISOString() ?? null },
       totals,
       outstandingBalances: outstandingByCurrency,
+      unclassifiedCurrencyBookings,
       generatedAt: new Date().toISOString(),
-      limitations: ["Outstanding balances are a current snapshot, not historical as-of balances.", "Financial totals are grouped by currency and are never converted."],
+      limitations: [
+        "Outstanding balances are a current snapshot, not historical as-of balances.",
+        "Financial totals are grouped by currency and are never converted.",
+        "Bookings with missing currency are excluded from monetary outstanding totals and reported separately; no default currency is inferred.",
+      ],
     },
   });
 }
