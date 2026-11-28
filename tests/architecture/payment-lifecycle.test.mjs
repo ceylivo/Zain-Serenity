@@ -73,3 +73,9 @@ test("fully refunded bookings cannot start a new payment attempt", async () => {
   const service = await read("../../src/lib/paymentLifecycle.ts");
   assert.match(service, /booking\.paymentStatus === "partially_refunded" \|\| booking\.paymentStatus === "refunded"/);
 });
+
+test("legacy bookings without currency fail closed for payment operations", async () => {
+  const service = await read("../../src/lib/paymentLifecycle.ts");
+  assert.match(service, /if \(!booking\.currency\) throw new PaymentLifecycleError/);
+  assert.doesNotMatch(service, /booking\.currency \|\| "PKR"/);
+});
