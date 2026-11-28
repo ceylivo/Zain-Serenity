@@ -89,3 +89,12 @@ test("payment settlement recomputes booking state from completed refunds as well
   assert.match(service, /booking\.paymentStatus = "refunded"/);
   assert.match(service, /await refreshBookingPaymentStatus\(/);
 });
+
+
+test("payment status refresh accepts a hydrated Booking document so it can persist transactionally", async () => {
+  const service = await read("../../src/lib/paymentLifecycle.ts");
+  assert.match(service, /import mongoose, \{ type HydratedDocument \} from "mongoose"/);
+  assert.match(service, /import Booking, \{ type IBooking \} from "@\/models\/Booking"/);
+  assert.match(service, /booking: HydratedDocument<IBooking>/);
+  assert.match(service, /await booking\.save\(\{ session \}\)/);
+});
