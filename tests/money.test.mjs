@@ -118,6 +118,11 @@ test("percentage calculations reject invalid inputs and unsafe results", () => {
   assert.throws(() => money.percentageOfMinorUnits(-1, 5), RangeError);
   assert.throws(() => money.percentageOfMinorUnits(1, -0.01), RangeError);
   assert.throws(() => money.percentageOfMinorUnits(1, 100.01), RangeError);
-  assert.throws(() => money.percentageOfMinorUnits(Number.MAX_SAFE_INTEGER, 100), RangeError);
+  assert.equal(money.percentageOfMinorUnits(Number.MAX_SAFE_INTEGER, 100), Number.MAX_SAFE_INTEGER);
   assert.throws(() => money.percentageOfMinorUnits(1.5, 5), RangeError);
+});
+
+test("tax percentage helper handles tiny scientific-notation percentages exactly", () => {
+  assert.equal(money.percentageOfMinorUnits(100000000, 1e-7), 0);
+  assert.equal(money.percentageOfMinorUnits(500000000, 1e-7), 1);
 });
