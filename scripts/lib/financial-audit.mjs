@@ -19,7 +19,7 @@ function decimalParts(value) {
     return { valid:false, reason:"unsupported_type" };
   }
   const raw = String(value).trim();
-  const match = /^(-?)(\\d+)(?:\\.(\\d+))?(?:[eE]([+-]?\\d+))?$/.exec(raw);
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(raw);
   if (!match) return { valid:false, reason:"malformed_decimal" };
   const exponent = Number(match[4] ?? 0);
   if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 1000) {
