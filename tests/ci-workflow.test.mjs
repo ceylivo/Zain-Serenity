@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+const reconciliation = await readFile(new URL("../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/reconciliation/route.ts", import.meta.url), "utf8");
 
 test("CI starts MongoDB with mongod replica-set arguments, not Docker create options", () => {
   assert.match(workflow, /docker run --detach --name zain-serenity-mongodb/);
@@ -21,4 +22,12 @@ test("CI initializes and waits for a writable MongoDB replica-set primary", () =
 test("CI always removes its isolated MongoDB container", () => {
   assert.match(workflow, /if: always\(\)/);
   assert.match(workflow, /docker rm --force zain-serenity-mongodb/);
+});
+
+
+test("reconciliation never silently assigns a default currency to legacy bookings", () => {
+  assert.match(reconciliation, /currency: \{ \$type: "string", \$ne: "" \}/);
+  assert.match(reconciliation, /unclassifiedCurrencyBookings/);
+  assert.match(reconciliation, /Bookings with missing currency are excluded from monetary outstanding totals/);
+  assert.doesNotMatch(reconciliation, /\$ifNull: \["\$currency", "PKR"\]/);
 });
