@@ -118,7 +118,7 @@ export function percentageOfMinorUnits(amountMinor: number, percentage: number):
     throw new RangeError("Percentage must be between 0 and 100.");
   }
   const raw = String(percentage);
-  const match = /^(\\d+)(?:\\.(\\d+))?(?:[eE]([+-]?\\d+))?$/.exec(raw);
+  const match = /^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(raw);
   if (!match) throw new RangeError("Percentage must be a decimal value.");
   const exponent = Number(match[3] ?? 0);
   if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) {
