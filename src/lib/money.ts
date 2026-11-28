@@ -106,6 +106,50 @@ export function decimal128ToMinorUnits(value: { toString(): string }, currency: 
   return toMinorUnits(value.toString(), currency);
 }
 
+/**
+ * Calculate a percentage of a currency minor-unit amount using exact integer
+ * arithmetic. Rounds half-up to the nearest minor unit (including ties).
+ */
+export function percentageOfMinorUnits(amountMinor: number, percentage: number): number {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) {
+    throw new RangeError("Percentage base must be a non-negative safe integer.");
+  }
+  if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+    throw new RangeError("Percentage must be between 0 and 100.");
+  }
+  const raw = String(percentage);
+  const match = /^(\\d+)(?:\\.(\\d+))?(?:[eE]([+-]?\\d+))?$/.exec(raw);
+  if (!match) throw new RangeError("Percentage must be a decimal value.");
+  const exponent = Number(match[3] ?? 0);
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) {
+    throw new RangeError("Percentage exponent is outside the supported range.");
+  }
+  const digits = match[1] + (match[2] ?? "");
+  const decimalPosition = match[1].length + exponent;
+  let numerator: bigint;
+  let denominator: bigint;
+  if (decimalPosition <= 0) {
+    numerator = BigInt(digits);
+    denominator = 10n ** BigInt(-decimalPosition);
+  } else if (decimalPosition >= digits.length) {
+    numerator = BigInt(digits) * (10n ** BigInt(decimalPosition - digits.length));
+    denominator = 1n;
+  } else {
+    numerator = BigInt(digits);
+    denominator = 10n ** BigInt(digits.length - decimalPosition);
+  }
+  if (numerator > 100n * denominator) {
+    throw new RangeError("Percentage must be between 0 and 100.");
+  }
+  const scaledNumerator = BigInt(amountMinor) * numerator;
+  const scaledDenominator = 100n * denominator;
+  const rounded = (scaledNumerator * 2n + scaledDenominator) / (2n * scaledDenominator);
+  if (rounded > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError("Percentage result exceeds the safe calculation range.");
+  }
+  return Number(rounded);
+}
+
 export function normalizeMoney(value: number | string, currency: string): number {
   return fromMinorUnits(toMinorUnits(value, currency), currency);
 }
