@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const permissions = await readFile(
+  new URL("../../src/lib/permissions.ts", import.meta.url),
+  "utf8",
+);
+const tenantAccess = await readFile(
+  new URL("../../src/lib/tenantAccess.ts", import.meta.url),
+  "utf8",
+);
+
+test("unknown runtime tenant roles fail closed for permission checks", () => {
+  assert.match(permissions, /return isTenantRole\(role\) && ROLE_PERMISSIONS\[role\]\.includes\(permission\)/);
+  assert.match(permissions, /return isTenantRole\(role\) \? ROLE_PERMISSIONS\[role\] : \[\]/);
+  assert.match(permissions, /Object\.prototype\.hasOwnProperty\.call\(ROLE_PERMISSIONS, value\)/);
+});
+
+test("tenant access requires an active membership scoped to the requested tenant", () => {
+  assert.match(tenantAccess, /Tenant\.findOne\(\{ slug: input\.tenantSlug \}\)/);
+  assert.match(tenantAccess, /tenant\.status !== "active"/);
+  assert.match(tenantAccess, /tenantId: tenant\._id,[\s\S]*?userId: new mongoose\.Types\.ObjectId\(input\.userId\),[\s\S]*?status: "active"/);
+});
+
+test("non-owner membership cannot access properties outside its assignment", () => {
+  assert.match(tenantAccess, /membership\.role !== "tenant_owner"/);
+  assert.match(tenantAccess, /assignedProperties\.some\(\(id\) => id\.equals\(property\._id\)\)/);
+  assert.match(tenantAccess, /reason: "permission_denied"/);
+});
+
+test("tenant-scoped filters cannot be overwritten by caller filters", () => {
+  assert.match(tenantAccess, /return \{ \.\.\.filter, tenantId \}/);
+});
