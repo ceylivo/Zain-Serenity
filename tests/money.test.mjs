@@ -73,3 +73,34 @@ test("Mongoose Decimal128 preserves canonical decimal strings without Number coe
   assert.equal(money.decimal128ToMinorUnits(document.amount, "USD"), 123456789012345);
   mongoose.deleteModel(modelName);
 });
+
+test("currency boundaries cover zero-, three- and four-decimal currencies", () => {
+  assert.equal(money.toMinorUnits("123","JPY"),123);
+  assert.equal(money.toMinorUnits("1.234","KWD"),1234);
+  assert.equal(money.toMinorUnits("1.2345","CLF"),12345);
+  assert.equal(money.fromMinorUnits(12345,"CLF"),1.2345);
+  assert.throws(() => money.toMinorUnits("123.01","JPY"),RangeError);
+  assert.throws(() => money.toMinorUnits("1.2341","KWD"),RangeError);
+});
+
+test("safe integer boundaries and negative zero remain deterministic", () => {
+  assert.equal(money.toMinorUnits("-0.00","USD"),0);
+  assert.equal(money.toMinorUnits("90071992547409.91","USD"),Number.MAX_SAFE_INTEGER);
+  assert.throws(() => money.toMinorUnits("90071992547409.92","USD"),RangeError);
+  assert.equal(money.fromMinorUnits(-1,"USD"),-0.01);
+  assert.throws(() => money.fromMinorUnits(Number.MAX_SAFE_INTEGER + 1,"USD"),RangeError);
+});
+
+test("legacy monetary schemas remain unchanged until an approved migration", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const cases = [
+    ["../src/models/Booking.ts", /totalPrice:\s*\{\s*type:\s*Number/],
+    ["../src/models/RatePlan.ts", /nightlyRate:\s*\{\s*type:\s*Number/],
+    ["../src/models/Payment.ts", /amount:\s*\{\s*type:\s*Number/],
+    ["../src/models/Refund.ts", /amount:\s*\{\s*type:\s*Number/],
+  ];
+  for (const [path, pattern] of cases) {
+    const model = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.match(model, pattern, `${path} must remain on legacy storage until migration approval`);
+  }
+});
