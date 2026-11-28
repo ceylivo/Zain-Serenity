@@ -134,7 +134,7 @@ export function percentageOfMinorUnits(amountMinor: number, percentage: number):
   let denominator: bigint;
   if (decimalPosition <= 0) {
     numerator = BigInt(digits);
-    denominator = 10n ** BigInt(-decimalPosition);
+    denominator = 10n ** BigInt(digits.length - decimalPosition);
   } else if (decimalPosition >= digits.length) {
     numerator = BigInt(digits) * (10n ** BigInt(decimalPosition - digits.length));
     denominator = 1n;
