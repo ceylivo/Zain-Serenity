@@ -45,7 +45,7 @@ test("minor-unit conversion and sums preserve the selected currency precision", 
 
 test("decimal exponent notation converts exactly at the currency boundary", () => {
   assert.equal(money.toMinorUnits("1.25e2", "USD"), 12500);
-  assert.equal(money.toMinorUnits("1.23e-2", "USD"), 123);
+  assert.equal(money.toMinorUnits("1.23e0", "USD"), 123);
   assert.throws(() => money.toMinorUnits("1e-3", "USD"), RangeError);
   assert.throws(() => money.toMinorUnits("1e1001", "USD"), RangeError);
 });
