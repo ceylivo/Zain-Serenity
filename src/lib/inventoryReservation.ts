@@ -5,7 +5,7 @@ import InventoryDay from "@/models/InventoryDay";
 import RoomType from "@/models/RoomType";
 import Booking from "@/models/Booking";
 import RatePlan from "@/models/RatePlan";
-import { fromMinorUnits, normalizeMoney, toMinorUnits } from "@/lib/money";
+import { fromMinorUnits, normalizeMoney, percentageOfMinorUnits, toMinorUnits } from "@/lib/money";
 
 export class InventoryReservationError extends Error {
   constructor(message: string, public readonly code: "INVALID_STAY" | "ROOM_TYPE_UNAVAILABLE" | "RATE_PLAN_UNAVAILABLE" | "INSUFFICIENT_INVENTORY" | "TRANSACTION_UNAVAILABLE" | "RESERVATION_FAILED") {
@@ -63,7 +63,7 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
     if (nightlyMinor < 0) throw new RangeError("Nightly rate cannot be negative.");
     const subtotalMinor = nightlyMinor * nights.length;
     if (!Number.isSafeInteger(subtotalMinor)) throw new RangeError("Stay amount exceeds the safe calculation range.");
-    const taxMinor = Math.round(subtotalMinor * rate.taxRatePercent / 100);
+    const taxMinor = percentageOfMinorUnits(subtotalMinor, rate.taxRatePercent);
     if (!Number.isSafeInteger(taxMinor)) throw new RangeError("Tax amount exceeds the safe calculation range.");
     subtotal = fromMinorUnits(subtotalMinor, rate.currency);
     taxes = fromMinorUnits(taxMinor, rate.currency);
