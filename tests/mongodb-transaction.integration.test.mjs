@@ -70,3 +70,33 @@ test("MongoDB replica-set transactions commit atomically and roll back on failur
     await connection.close();
   }
 });
+
+
+test("MongoDB conditional inventory claims never oversell under concurrent requests", {
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; inventory contention integration runs in CI" : false,
+}, async () => {
+  assert.ok(uri, "MONGODB_URI is required when CI=true");
+  const connection = await mongoose.createConnection(uri).asPromise();
+  const collectionName = `inventory_contention_${process.pid}_${Date.now()}`;
+  const collection = connection.db.collection(collectionName);
+
+  try {
+    await collection.insertOne({ _id:"one-room-night", available:3, reserved:0 });
+    const attempts = await Promise.all(Array.from({ length:12 }, () =>
+      collection.updateOne(
+        { _id:"one-room-night", available:{ $gt:0 } },
+        { $inc:{ available:-1, reserved:1 } },
+      )
+    ));
+    const successfulClaims = attempts.reduce((count, result) => count + result.modifiedCount, 0);
+    const finalInventory = await collection.findOne({ _id:"one-room-night" });
+
+    assert.equal(successfulClaims,3);
+    assert.equal(finalInventory.available,0);
+    assert.equal(finalInventory.reserved,3);
+    assert.equal(finalInventory.available + finalInventory.reserved,3);
+  } finally {
+    await collection.drop().catch(() => undefined);
+    await connection.close();
+  }
+});
