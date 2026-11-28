@@ -5,7 +5,7 @@ import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
 import Refund, { type RefundStatus } from "@/models/Refund";
 import AuditLog from "@/models/AuditLog";
-import { fromMinorUnits, toMinorUnits } from "@/lib/money";
+import { fromMinorUnits, sumMinorUnits, toMinorUnits } from "@/lib/money";
 
 export class RefundLifecycleError extends Error {
   constructor(message: string, public readonly code:
@@ -48,9 +48,12 @@ async function refreshBookingPaymentStatus(input: {
   if (successful.some((payment) => payment.currency !== currency) || completed.some((refund) => refund.currency !== currency)) {
     throw new RefundLifecycleError("Booking, payment and refund currencies must match.", "REFUND_AMOUNT_INVALID");
   }
-  const gross = successful.reduce((sum, payment) => sum + minor(payment.amount, currency), 0);
-  const refunded = completed.reduce((sum, refund) => sum + minor(refund.amount, currency), 0);
-  const net = Math.max(0, gross - refunded);
+  const gross = sumMinorUnits(successful.map((payment) => payment.amount), currency);
+  const refunded = sumMinorUnits(completed.map((refund) => refund.amount), currency);
+  if (refunded > gross) {
+    throw new RefundLifecycleError("Completed refunds exceed the captured payments for this booking.", "REFUND_LIMIT_EXCEEDED");
+  }
+  const net = gross - refunded;
   booking.paymentStatus = net === 0 && gross > 0 ? "refunded"
     : refunded > 0 ? "partially_refunded"
     : gross >= minor(booking.totalPrice, currency) ? "paid"
@@ -198,7 +201,7 @@ export async function transitionPaymentRefund(input: {
           paymentId: payment._id, status: "completed",
         }).session(session);
         if (completed.some((item) => item.currency !== payment.currency)) throw new RefundLifecycleError("Refund currency does not match its payment.", "REFUND_AMOUNT_INVALID");
-        const refunded = completed.reduce((sum, item) => sum + minor(item.amount, payment.currency), 0);
+        const refunded = sumMinorUnits(completed.map((item) => item.amount), payment.currency);
         if (refunded > minor(payment.amount, payment.currency)) throw new RefundLifecycleError("Completed refunds exceed the captured payment.", "REFUND_LIMIT_EXCEEDED");
         if (refunded === minor(payment.amount, payment.currency)) {
           payment.status = "refunded";
