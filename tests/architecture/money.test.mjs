@@ -49,3 +49,10 @@ test("money parser explicitly validates the integer regex capture for strict Typ
   assert.match(money, /const integerDigits = match\[2\];\s*if \(integerDigits === undefined\)/);
   assert.match(money, /const digitsOnly = integerDigits \+/);
 });
+
+ 
+test("money utility rejects missing Intl currency precision metadata instead of returning undefined", async () => {
+  const money = await read("../../src/lib/money.ts");
+  assert.match(money, /const fractionDigits = formatter\.resolvedOptions\(\)\.maximumFractionDigits/);
+  assert.match(money, /if \(fractionDigits === undefined\) throw new RangeError/);
+});
