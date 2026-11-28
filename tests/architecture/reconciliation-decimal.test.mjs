@@ -15,7 +15,9 @@ test("financial reconciliation converts monetary aggregation inputs to Decimal12
 
 test("financial reconciliation does not sum legacy floating point money fields directly", () => {
   assert.doesNotMatch(source, /\$sum:\s*"\$(?:amount|totalPrice|outstandingAmount)"/);
-  assert.doesNotMatch(source, /\$sum:\s*"\$(?:amount|totalPrice|outstandingAmount)"/);
+  assert.match(source, /outstandingAmount:\s*\{\s*\$max:/);
+  assert.match(source, /\$subtract:\s*\[\{\s*\$add:/);
+  assert.match(source, /\$toDecimal:\s*\{\s*\$cond:/);
 });
 
 test("aggregation results are converted through currency-aware minor units", () => {
