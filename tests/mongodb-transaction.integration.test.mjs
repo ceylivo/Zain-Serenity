@@ -100,3 +100,70 @@ test("MongoDB conditional inventory claims never oversell under concurrent reque
     await connection.close();
   }
 });
+
+
+test("payment database indexes enforce idempotency and one active attempt per booking", {
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; payment index integration runs in CI" : false,
+}, async () => {
+  assert.ok(uri, "MONGODB_URI is required when CI=true");
+  const connection = await mongoose.createConnection(uri).asPromise();
+  const collectionName = `payment_constraints_${process.pid}_${Date.now()}`;
+  const collection = connection.db.collection(collectionName);
+
+  try {
+    await collection.createIndex(
+      { tenantId:1, propertyId:1, idempotencyKey:1 },
+      { unique:true, name:"tenant_property_idempotency_unique" },
+    );
+    await collection.createIndex(
+      { tenantId:1, propertyId:1, bookingId:1 },
+      { unique:true, partialFilterExpression:{ isActive:true }, name:"one_active_payment_per_booking" },
+    );
+
+    const base = { tenantId:"tenant-a", propertyId:"property-a", bookingId:"booking-a", isActive:true };
+    const attempts = await Promise.allSettled(Array.from({ length:10 }, (_, index) =>
+      collection.insertOne({ ...base, idempotencyKey:`attempt-${index}`, amount:100 })
+    ));
+    assert.equal(attempts.filter(result => result.status === "fulfilled").length,1);
+    assert.equal(await collection.countDocuments(base),1);
+
+    await collection.insertOne({
+      tenantId:"tenant-b", propertyId:"property-a", bookingId:"booking-a",
+      idempotencyKey:"attempt-0", isActive:true, amount:100,
+    });
+    await assert.rejects(
+      collection.insertOne({ ...base, idempotencyKey:"attempt-0", isActive:false, amount:100 }),
+      error => error && error.code === 11000,
+    );
+    await collection.insertOne({ ...base, idempotencyKey:"retry-after-close", isActive:false, amount:100 });
+    assert.equal(await collection.countDocuments({ ...base, isActive:false }),1);
+  } finally {
+    await collection.drop().catch(() => undefined);
+    await connection.close();
+  }
+});
+
+test("concurrent refund reservations cannot exceed the captured payment", {
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; refund reservation integration runs in CI" : false,
+}, async () => {
+  assert.ok(uri, "MONGODB_URI is required when CI=true");
+  const connection = await mongoose.createConnection(uri).asPromise();
+  const collectionName = `refund_reservations_${process.pid}_${Date.now()}`;
+  const collection = connection.db.collection(collectionName);
+
+  try {
+    await collection.insertOne({ _id:"captured-payment", amount:100, refundReservedAmount:0 });
+    const reserve = () => collection.updateOne({
+      _id:"captured-payment",
+      $expr:{ $lte:[{ $add:[{ $ifNull:["$refundReservedAmount",0] },60] }, "$amount"] },
+    }, { $inc:{ refundReservedAmount:60 } });
+    const outcomes = await Promise.all([reserve(), reserve()]);
+    assert.equal(outcomes.reduce((sum, result) => sum + result.modifiedCount, 0),1);
+    const payment = await collection.findOne({ _id:"captured-payment" });
+    assert.equal(payment.refundReservedAmount,60);
+    assert.ok(payment.refundReservedAmount <= payment.amount);
+  } finally {
+    await collection.drop().catch(() => undefined);
+    await connection.close();
+  }
+});
