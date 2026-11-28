@@ -37,3 +37,15 @@ test("booking, payment and refund calculations share currency-aware minor-unit h
   assert.match(ratePlans, /normalizeMoney\(nightlyRate, currency\)/);
   assert.match(ratePlans, /INVALID_CURRENCY_PRECISION/);
 });
+
+ 
+test("TypeScript target supports the BigInt arithmetic used by money helpers", async () => {
+  const config = JSON.parse(await read("../../tsconfig.json"));
+  assert.ok(["ES2020", "ES2021", "ES2022", "ES2023", "ESNext"].includes(config.compilerOptions.target));
+});
+ 
+test("money parser explicitly validates the integer regex capture for strict TypeScript", async () => {
+  const money = await read("../../src/lib/money.ts");
+  assert.match(money, /const integerDigits = match\[2\];\s*if \(integerDigits === undefined\)/);
+  assert.match(money, /const digitsOnly = integerDigits \+/);
+});
