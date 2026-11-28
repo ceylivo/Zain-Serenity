@@ -176,3 +176,115 @@ test("concurrent refund reservations cannot exceed the captured payment", {
     await connection.close();
   }
 });
+
+
+test("multi-night booking inventory claims roll back when any selected night is unavailable", {
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; booking rollback integration runs in CI" : false,
+}, async () => {
+  assert.ok(uri, "MONGODB_URI is required when CI=true");
+  const connection = await mongoose.createConnection(uri).asPromise();
+  const suffix = `${process.pid}_${Date.now()}`;
+  const inventory = connection.db.collection(`booking_inventory_rollback_${suffix}`);
+  const bookings = connection.db.collection(`booking_rollback_records_${suffix}`);
+
+  try {
+    await inventory.insertMany([
+      { _id:"night-one", availableRooms:2, reservedRooms:0 },
+      { _id:"night-two", availableRooms:0, reservedRooms:0 },
+    ]);
+
+    const session = await connection.startSession();
+    try {
+      await assert.rejects(session.withTransaction(async () => {
+        const firstNight = await inventory.updateOne(
+          { _id:"night-one", availableRooms:{ $gt:0 } },
+          { $inc:{ availableRooms:-1, reservedRooms:1 } },
+          { session },
+        );
+        assert.equal(firstNight.modifiedCount,1);
+
+        const secondNight = await inventory.updateOne(
+          { _id:"night-two", availableRooms:{ $gt:0 } },
+          { $inc:{ availableRooms:-1, reservedRooms:1 } },
+          { session },
+        );
+        if (secondNight.modifiedCount !== 1) throw new Error("INSUFFICIENT_INVENTORY");
+        await bookings.insertOne({ _id:"booking-should-not-exist" }, { session });
+      }), /INSUFFICIENT_INVENTORY/);
+    } finally {
+      await session.endSession();
+    }
+
+    const [firstNight, secondNight, bookingCount] = await Promise.all([
+      inventory.findOne({ _id:"night-one" }),
+      inventory.findOne({ _id:"night-two" }),
+      bookings.countDocuments(),
+    ]);
+    assert.deepEqual(
+      { availableRooms:firstNight.availableRooms, reservedRooms:firstNight.reservedRooms },
+      { availableRooms:2, reservedRooms:0 },
+    );
+    assert.deepEqual(
+      { availableRooms:secondNight.availableRooms, reservedRooms:secondNight.reservedRooms },
+      { availableRooms:0, reservedRooms:0 },
+    );
+    assert.equal(bookingCount,0);
+  } finally {
+    await inventory.drop().catch(() => undefined);
+    await bookings.drop().catch(() => undefined);
+    await connection.close();
+  }
+});
+
+test("refund rejection releases its reserved amount exactly once in a transaction", {
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; refund release integration runs in CI" : false,
+}, async () => {
+  assert.ok(uri, "MONGODB_URI is required when CI=true");
+  const connection = await mongoose.createConnection(uri).asPromise();
+  const suffix = `${process.pid}_${Date.now()}`;
+  const payments = connection.db.collection(`refund_release_payments_${suffix}`);
+  const refunds = connection.db.collection(`refund_release_records_${suffix}`);
+
+  try {
+    await payments.insertOne({ _id:"payment-a", amount:100, refundReservedAmount:40 });
+    await refunds.insertOne({ _id:"refund-a", paymentId:"payment-a", amount:40, status:"requested" });
+
+    const rejectRefund = async () => {
+      const session = await connection.startSession();
+      try {
+        await session.withTransaction(async () => {
+          const transition = await refunds.updateOne(
+            { _id:"refund-a", status:"requested" },
+            { $set:{ status:"rejected" } },
+            { session },
+          );
+          if (transition.modifiedCount !== 1) throw new Error("INVALID_REFUND_STATE");
+
+          const release = await payments.updateOne(
+            { _id:"payment-a", refundReservedAmount:{ $gte:40 } },
+            { $inc:{ refundReservedAmount:-40 } },
+            { session },
+          );
+          if (release.modifiedCount !== 1) throw new Error("REFUND_RESERVATION_RELEASE_FAILED");
+        });
+      } finally {
+        await session.endSession();
+      }
+    };
+
+    await rejectRefund();
+    await assert.rejects(rejectRefund(), /INVALID_REFUND_STATE/);
+
+    const [payment, refund] = await Promise.all([
+      payments.findOne({ _id:"payment-a" }),
+      refunds.findOne({ _id:"refund-a" }),
+    ]);
+    assert.equal(refund.status,"rejected");
+    assert.equal(payment.refundReservedAmount,0);
+    assert.ok(payment.refundReservedAmount >= 0);
+  } finally {
+    await payments.drop().catch(() => undefined);
+    await refunds.drop().catch(() => undefined);
+    await connection.close();
+  }
+});
