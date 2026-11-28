@@ -107,3 +107,15 @@ This is a recommendation, not approval to migrate. Before implementation, prove 
 ### Open decision: API precision
 
 The current API returns JSON numbers for money. Decimal128 cannot be represented natively in JSON without choosing a serialization policy. Before migration, decide whether the stable contract remains bounded JSON numbers or becomes decimal strings in a versioned API. Do not silently change this contract as part of a database-only migration.
+
+## Tax rounding policy
+
+Booking tax is calculated from the nightly-rate subtotal after converting the subtotal to currency minor units. Percentage multiplication now uses BigInt rational arithmetic and rounds half-up to the nearest currency minor unit. This avoids binary floating-point drift in expressions such as `subtotalMinor * taxRatePercent / 100`.
+
+The percentage helper validates:
+- non-negative safe-integer base amounts;
+- finite percentages in the inclusive 0–100 range;
+- exact decimal/scientific percentage representations;
+- safe-integer output bounds.
+
+The policy is applied per booking subtotal, once per stay. It does not introduce line-level tax rounding or tax-on-tax behavior. Any future jurisdiction-specific tax rules must be modeled explicitly rather than silently changing this rounding contract.
