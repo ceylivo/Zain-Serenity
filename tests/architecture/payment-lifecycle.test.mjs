@@ -20,7 +20,7 @@ test("payment amounts come from the booking and not request input", async () => 
   assert.doesNotMatch(route, /body\.amount|body\.totalPrice/);
   assert.match(service, /paymentStatus = "pending"/);
   assert.match(service, /toMinorUnits/);
-  assert.match(service, /paidMinor >= toMinorUnits/);
+  assert.match(service, /netMinor >= toMinorUnits/);
 });
 
 test("Stripe is explicitly unavailable until test checkout is implemented", async () => {
