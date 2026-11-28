@@ -36,7 +36,7 @@ export function toMinorUnits(value: number | string, currency: string): number {
     return rounded;
   }
   const raw = value.trim();
-  const match = /^(-?)(\\d+)(?:\\.(\\d+))?(?:[eE]([+-]?\\d+))?$/.exec(raw);
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(raw);
   if (!match) throw new RangeError("Money amount must be a decimal value.");
   const exponent = Number(match[4] ?? 0);
   if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 1000) {
