@@ -21,7 +21,7 @@ test("booking price is calculated from a tenant-owned active rate plan", async (
   assert.ok(service.includes("propertyId: input.propertyId"));
   assert.ok(service.includes("isActive: true"));
   assert.ok(service.includes("const subtotalMinor = nightlyMinor * nights.length"));
-  assert.ok(service.includes("const taxMinor = Math.round(subtotalMinor * rate.taxRatePercent / 100)"));
+  assert.ok(service.includes("const taxMinor = percentageOfMinorUnits(subtotalMinor, rate.taxRatePercent)"));
   assert.ok(!service.includes("input.totalPrice"));
 });
 
