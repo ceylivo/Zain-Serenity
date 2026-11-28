@@ -25,7 +25,9 @@ export function currencyMinorUnitDigits(currency: string): number {
     // Use runtime ISO currency metadata for other currencies, with explicit
     // overrides only where CI has demonstrated an ICU metadata discrepancy.
     const formatter = new Intl.NumberFormat("en", { style: "currency", currency: normalized });
-    return formatter.resolvedOptions().maximumFractionDigits;
+    const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
+    if (fractionDigits === undefined) throw new RangeError("Currency precision metadata is unavailable.");
+    return fractionDigits;
   } catch {
     throw new RangeError(`Unsupported currency code: ${normalized}`);
   }
