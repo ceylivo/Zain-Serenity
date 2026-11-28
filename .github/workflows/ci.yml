@@ -29,7 +29,7 @@ jobs:
         options: >-
           --replSet rs0
           --bind_ip_all
-          --health-cmd "mongosh --quiet --eval 'try { const s = rs.status(); if (s.ok === 1 && s.myState === 1) quit(0); quit(1); } catch (e) { try { rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"localhost:27017\" }] }); quit(1); } catch (initError) { quit(1); } }'"
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 30
