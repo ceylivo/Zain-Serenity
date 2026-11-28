@@ -131,10 +131,19 @@ test("payment database indexes enforce idempotency and one active attempt per bo
       tenantId:"tenant-b", propertyId:"property-a", bookingId:"booking-a",
       idempotencyKey:"attempt-0", isActive:true, amount:100,
     });
+
+    const idempotencyRecord = {
+      tenantId:"tenant-a", propertyId:"property-a", bookingId:"booking-idempotency",
+      idempotencyKey:"known-idempotency-key", isActive:false, amount:100,
+    };
+    await collection.insertOne(idempotencyRecord);
     await assert.rejects(
-      collection.insertOne({ ...base, idempotencyKey:"attempt-0", isActive:false, amount:100 }),
+      collection.insertOne({
+        ...idempotencyRecord, bookingId:"different-booking",
+      }),
       error => error && error.code === 11000,
     );
+
     await collection.insertOne({ ...base, idempotencyKey:"retry-after-close", isActive:false, amount:100 });
     assert.equal(await collection.countDocuments({ ...base, isActive:false }),1);
   } finally {
