@@ -67,3 +67,9 @@ test("only one active payment attempt can exist per booking", async () => {
   assert.match(model, /partialFilterExpression: \{ isActive: true \}/);
   assert.match(service, /payment\.isActive = false/);
 });
+
+
+test("fully refunded bookings cannot start a new payment attempt", async () => {
+  const service = await read("../../src/lib/paymentLifecycle.ts");
+  assert.match(service, /booking\.paymentStatus === "partially_refunded" \|\| booking\.paymentStatus === "refunded"/);
+});
