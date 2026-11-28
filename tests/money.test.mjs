@@ -104,3 +104,20 @@ test("legacy monetary schemas remain unchanged until an approved migration", asy
     assert.match(model, pattern, `${path} must remain on legacy storage until migration approval`);
   }
 });
+
+test("percentage calculations use exact integer arithmetic and half-up minor-unit rounding", () => {
+  assert.equal(money.percentageOfMinorUnits(10000, 8.25), 825);
+  assert.equal(money.percentageOfMinorUnits(101, 2.5), 3);
+  assert.equal(money.percentageOfMinorUnits(1, 50), 1);
+  assert.equal(money.percentageOfMinorUnits(1, 49), 0);
+  assert.equal(money.percentageOfMinorUnits(999, 0), 0);
+  assert.equal(money.percentageOfMinorUnits(999, 100), 999);
+});
+
+test("percentage calculations reject invalid inputs and unsafe results", () => {
+  assert.throws(() => money.percentageOfMinorUnits(-1, 5), RangeError);
+  assert.throws(() => money.percentageOfMinorUnits(1, -0.01), RangeError);
+  assert.throws(() => money.percentageOfMinorUnits(1, 100.01), RangeError);
+  assert.throws(() => money.percentageOfMinorUnits(Number.MAX_SAFE_INTEGER, 100), RangeError);
+  assert.throws(() => money.percentageOfMinorUnits(1.5, 5), RangeError);
+});
