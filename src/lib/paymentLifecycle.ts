@@ -62,7 +62,8 @@ export async function createPaymentAttempt(input: {
       if (booking.paymentStatus === "paid" || booking.paymentStatus === "partially_paid" || booking.paymentStatus === "partially_refunded") {
         throw new PaymentLifecycleError("This booking is already paid or requires a refund workflow.", "PAYMENT_ALREADY_SETTLED");
       }
-      const currency = booking.currency || "PKR";
+      if (!booking.currency) throw new PaymentLifecycleError("Booking currency is missing; classify the legacy booking before accepting payment.", "PAYMENT_AMOUNT_INVALID");
+      const currency = booking.currency;
       let amount: number;
       try { amount = normalizeMoney(booking.totalPrice, currency); }
       catch { throw new PaymentLifecycleError("Booking amount or currency precision is invalid.", "PAYMENT_AMOUNT_INVALID"); }
@@ -174,7 +175,8 @@ async function settlePayment(input: {
           tenantId: input.tenantId, propertyId: input.propertyId,
           bookingId: booking._id, status: "succeeded",
         }).session(session);
-        const bookingCurrency = booking.currency || "PKR";
+        if (!booking.currency) throw new PaymentLifecycleError("Booking currency is missing; classify the legacy booking before settling payment.", "PAYMENT_AMOUNT_INVALID");
+        const bookingCurrency = booking.currency;
         if (successful.some((item) => item.currency !== bookingCurrency)) {
           throw new PaymentLifecycleError("Payments for a booking must use its original currency.", "PAYMENT_AMOUNT_INVALID");
         }
