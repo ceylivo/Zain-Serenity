@@ -4,6 +4,7 @@ import dbConnect from "@/lib/dbConnect";
 import Booking from "@/models/Booking";
 import Payment, { type PaymentMethod } from "@/models/Payment";
 import AuditLog from "@/models/AuditLog";
+import Refund from "@/models/Refund";
 import { normalizeMoney, sumMinorUnits, toMinorUnits } from "@/lib/money";
 
 export class PaymentLifecycleError extends Error {
@@ -28,6 +29,52 @@ function transactionError(error: unknown): never {
 function bookingFilter(input: { tenantId: mongoose.Types.ObjectId; propertyId: mongoose.Types.ObjectId; bookingId: string }) {
   if (!mongoose.isValidObjectId(input.bookingId)) throw new PaymentLifecycleError("Booking was not found.", "BOOKING_NOT_FOUND");
   return { _id: new mongoose.Types.ObjectId(input.bookingId), tenantId: input.tenantId, propertyId: input.propertyId };
+}
+
+async function refreshBookingPaymentStatus(input: {
+  tenantId: mongoose.Types.ObjectId;
+  propertyId: mongoose.Types.ObjectId;
+  booking: { _id: mongoose.Types.ObjectId; currency?: string; totalPrice: number; paymentStatus: string };
+  session: mongoose.ClientSession;
+}) {
+  const { booking, session, tenantId, propertyId } = input;
+  if (!booking.currency) {
+    throw new PaymentLifecycleError("Booking currency is missing; classify the legacy booking before settling payment.", "PAYMENT_AMOUNT_INVALID");
+  }
+  const currency = booking.currency;
+  const successful = await Payment.find({
+    tenantId, propertyId, bookingId: booking._id, status: { $in: ["succeeded", "refunded"] },
+  }).session(session);
+  const paymentIds = successful.map((payment) => payment._id);
+  const completedRefunds = paymentIds.length ? await Refund.find({
+    tenantId, propertyId, paymentId: { $in: paymentIds }, status: "completed",
+  }).session(session) : [];
+  if (successful.some((payment) => payment.currency !== currency) ||
+      completedRefunds.some((refund) => refund.currency !== currency)) {
+    throw new PaymentLifecycleError("Booking, payment and refund currencies must match.", "PAYMENT_AMOUNT_INVALID");
+  }
+  const grossMinor = sumMinorUnits(successful.map((payment) => payment.amount), currency);
+  const refundedMinor = sumMinorUnits(completedRefunds.map((refund) => refund.amount), currency);
+  if (refundedMinor > grossMinor) {
+    throw new PaymentLifecycleError("Completed refunds exceed the captured payments for this booking.", "PAYMENT_AMOUNT_INVALID");
+  }
+  const netMinor = grossMinor - refundedMinor;
+  if (netMinor === 0 && grossMinor > 0) {
+    booking.paymentStatus = "refunded";
+  } else if (refundedMinor > 0) {
+    booking.paymentStatus = "partially_refunded";
+  } else if (netMinor >= toMinorUnits(booking.totalPrice, currency)) {
+    booking.paymentStatus = "paid";
+  } else if (netMinor > 0) {
+    booking.paymentStatus = "partially_paid";
+  } else {
+    const pending = await Payment.exists({
+      tenantId, propertyId, bookingId: booking._id,
+      status: { $in: ["pending", "pending_verification"] },
+    }).session(session);
+    booking.paymentStatus = pending ? "pending" : "failed";
+  }
+  await booking.save({ session });
 }
 
 export async function createPaymentAttempt(input: {
@@ -170,29 +217,9 @@ async function settlePayment(input: {
       if (input.outcome === "failed") payment.failureReason = "Rejected or not received by property staff";
       await payment.save({ session });
 
-      if (input.outcome === "succeeded") {
-        const successful = await Payment.find({
-          tenantId: input.tenantId, propertyId: input.propertyId,
-          bookingId: booking._id, status: "succeeded",
-        }).session(session);
-        if (!booking.currency) throw new PaymentLifecycleError("Booking currency is missing; classify the legacy booking before settling payment.", "PAYMENT_AMOUNT_INVALID");
-        const bookingCurrency = booking.currency;
-        if (successful.some((item) => item.currency !== bookingCurrency)) {
-          throw new PaymentLifecycleError("Payments for a booking must use its original currency.", "PAYMENT_AMOUNT_INVALID");
-        }
-        const paidMinor = sumMinorUnits(successful.map((item) => item.amount), bookingCurrency);
-        booking.paymentStatus = paidMinor >= toMinorUnits(booking.totalPrice, bookingCurrency) ? "paid" : "partially_paid";
-      } else {
-        const otherPending = await Payment.exists({
-          _id: { $ne: payment._id }, tenantId: input.tenantId, propertyId: input.propertyId,
-          bookingId: booking._id, status: { $in: ["pending", "pending_verification"] },
-        }).session(session);
-        const successful = await Payment.exists({
-          tenantId: input.tenantId, propertyId: input.propertyId, bookingId: booking._id, status: "succeeded",
-        }).session(session);
-        booking.paymentStatus = successful ? "partially_paid" : otherPending ? "pending" : "failed";
-      }
-      await booking.save({ session });
+      await refreshBookingPaymentStatus({
+        tenantId: input.tenantId, propertyId: input.propertyId, booking, session,
+      });
       await AuditLog.create([{
         tenantId: input.tenantId, propertyId: input.propertyId,
         actorUserId: new mongoose.Types.ObjectId(input.actorUserId),
