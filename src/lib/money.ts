@@ -8,32 +8,19 @@
  * currencies.
  */
 
-const CURRENCY_MINOR_UNIT_OVERRIDES: Readonly<Record<string, number>> = {
-  // Zero-decimal currencies.
-  BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0,
-  KMF: 0, KRW: 0, PYG: 0, RWF: 0, UGX: 0, UYI: 0,
-  VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
-
-  // Three-decimal currencies.
-  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
-
-  // Four-decimal accounting units.
-  CLF: 4, UYW: 4,
-};
-
 export function currencyMinorUnitDigits(currency: string): number {
   const normalized = currency.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(normalized)) {
     throw new RangeError("Currency must be a three-letter ISO 4217 code.");
   }
   try {
-    // Validate that the runtime recognizes the currency code, but do not use
-    // ICU's default fraction digits as the source of truth for ISO precision.
-    new Intl.NumberFormat("en", { style: "currency", currency: normalized });
+    // Keep runtime calculations and the read-only database audit on the same
+    // ISO currency metadata source instead of maintaining divergent tables.
+    const formatter = new Intl.NumberFormat("en", { style: "currency", currency: normalized });
+    return formatter.resolvedOptions().maximumFractionDigits;
   } catch {
     throw new RangeError(`Unsupported currency code: ${normalized}`);
   }
-  return CURRENCY_MINOR_UNIT_OVERRIDES[normalized] ?? 2;
 }
 
 export function toMinorUnits(value: number | string, currency: string): number {
