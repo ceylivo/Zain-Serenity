@@ -79,3 +79,13 @@ test("legacy bookings without currency fail closed for payment operations", asyn
   assert.match(service, /if \(!booking\.currency\) throw new PaymentLifecycleError/);
   assert.doesNotMatch(service, /booking\.currency \|\| "PKR"/);
 });
+
+ 
+test("payment settlement recomputes booking state from completed refunds as well as captured payments", async () => {
+  const service = await read("../../src/lib/paymentLifecycle.ts");
+  assert.match(service, /Refund\.find\([\s\S]*?status: "completed"/);
+  assert.match(service, /const netMinor = grossMinor - refundedMinor/);
+  assert.match(service, /booking\.paymentStatus = "partially_refunded"/);
+  assert.match(service, /booking\.paymentStatus = "refunded"/);
+  assert.match(service, /await refreshBookingPaymentStatus\(/);
+});
