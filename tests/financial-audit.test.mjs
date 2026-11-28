@@ -73,3 +73,10 @@ test("audit derives currency precision from the runtime ISO currency metadata", 
   assert.equal(inspectMoneyValue("1.2345","CLF").status,"valid");
   assert.equal(inspectMoneyValue("1.001","USD").status,"excess_precision");
 });
+
+test("audit decimal parser accepts ordinary and scientific numeric notation", () => {
+  assert.equal(inspectMoneyValue("12.34","USD").minorUnits,"1234");
+  assert.equal(inspectMoneyValue(1.25e2,"USD").minorUnits,"12500");
+  assert.equal(inspectMoneyValue(1e-7,"USD").status,"excess_precision");
+  assert.equal(inspectMoneyValue("not-a-number","USD").status,"malformed_decimal");
+});
