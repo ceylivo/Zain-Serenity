@@ -36,18 +36,31 @@ export function toMinorUnits(value: number | string, currency: string): number {
     return rounded;
   }
   const raw = value.trim();
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
-  if (!match) throw new RangeError("Money amount must be a plain decimal value.");
-  const fraction = match[3] ?? "";
+  const match = /^(-?)(\\d+)(?:\\.(\\d+))?(?:[eE]([+-]?\\d+))?$/.exec(raw);
+  if (!match) throw new RangeError("Money amount must be a decimal value.");
+  const exponent = Number(match[4] ?? 0);
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 1000) {
+    throw new RangeError("Money amount has an invalid exponent.");
+  }
+  const digitsOnly = match[2] + (match[3] ?? "");
+  const decimalPosition = match[2].length + exponent;
+  const whole = decimalPosition <= 0 ? "0" :
+    decimalPosition >= digitsOnly.length ? digitsOnly + "0".repeat(decimalPosition - digitsOnly.length) :
+    digitsOnly.slice(0, decimalPosition);
+  const fraction = decimalPosition <= 0 ? "0".repeat(-decimalPosition) + digitsOnly :
+    decimalPosition >= digitsOnly.length ? "" : digitsOnly.slice(decimalPosition);
   const significantExtraPrecision = fraction.slice(digits);
   if (/[1-9]/.test(significantExtraPrecision)) {
     throw new RangeError(`Amount has more than ${digits} decimal places for ${currency.toUpperCase()}.`);
   }
-  const whole = Number(match[2]);
-  const fractional = Number((fraction.slice(0, digits) + "0".repeat(digits)).slice(0, digits) || "0");
-  const minor = whole * factor + fractional;
-  if (!Number.isSafeInteger(minor)) throw new RangeError("Money amount exceeds the safe calculation range.");
-  return match[1] === "-" ? -minor : minor;
+  const factorBigInt = 10n ** BigInt(digits);
+  const fractional = BigInt((fraction.slice(0, digits) + "0".repeat(digits)).slice(0, digits) || "0");
+  const minor = BigInt(whole || "0") * factorBigInt + fractional;
+  const signed = match[1] === "-" ? -minor : minor;
+  if (signed > BigInt(Number.MAX_SAFE_INTEGER) || signed < BigInt(Number.MIN_SAFE_INTEGER)) {
+    throw new RangeError("Money amount exceeds the safe calculation range.");
+  }
+  return Number(signed);
 }
 
 export function fromMinorUnits(value: number, currency: string): number {
@@ -59,6 +72,29 @@ export function fromMinorUnits(value: number, currency: string): number {
   const whole = Math.floor(absolute / factor);
   const fraction = absolute % factor;
   return Number(`${sign < 0 ? "-" : ""}${whole}${digits ? `.${String(fraction).padStart(digits, "0")}` : ""}`);
+}
+
+/** Return a canonical decimal string suitable for Decimal128.fromString(). */
+export function toDecimal128String(value: number | string, currency: string): string {
+  const digits = currencyMinorUnitDigits(currency);
+  const minor = BigInt(toMinorUnits(value, currency));
+  const negative = minor < 0n;
+  const absolute = negative ? -minor : minor;
+  const factor = 10n ** BigInt(digits);
+  const whole = absolute / factor;
+  const fraction = absolute % factor;
+  const decimal = digits === 0
+    ? whole.toString()
+    : `${whole}.${fraction.toString().padStart(digits, "0")}`;
+  return `${negative ? "-" : ""}${decimal}`;
+}
+
+/** Convert a BSON Decimal128-like value to exact minor units without Number coercion. */
+export function decimal128ToMinorUnits(value: { toString(): string }, currency: string): number {
+  if (!value || typeof value.toString !== "function") {
+    throw new TypeError("A Decimal128-compatible value is required.");
+  }
+  return toMinorUnits(value.toString(), currency);
 }
 
 export function normalizeMoney(value: number | string, currency: string): number {
