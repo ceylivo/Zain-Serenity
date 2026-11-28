@@ -13,10 +13,12 @@ const { decimal128ToMinorUnits, toDecimal128String } = await import(
 );
 
 const uri = process.env.MONGODB_URI;
+const skipWithoutDatabase = !uri && process.env.CI !== "true";
 
 test("MongoDB Decimal128 persists exact values and aggregates without floating-point drift", {
-  skip: !uri ? "MONGODB_URI is not configured; real MongoDB integration runs in CI" : false,
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; real MongoDB integration runs in CI" : false,
 }, async () => {
+  assert.ok(uri, "MONGODB_URI is required when CI=true");
   const connection = await mongoose.createConnection(uri).asPromise();
   const modelName = `MoneyIntegration_${process.pid}_${Date.now()}`;
   const collectionName = `money_integration_${process.pid}_${Date.now()}`;
@@ -39,12 +41,12 @@ test("MongoDB Decimal128 persists exact values and aggregates without floating-p
     assert.equal(stored[1].amount.toString(),"0.20");
 
     const totals = await Entry.aggregate([
-      { $group:{ _id:"$currency", total:{ $sum:"$amount" } } },
+      { $group:{ _id:"$currency", total:{ $sum:"$amount" }, count:{ $sum:1 } } },
       { $sort:{ _id:1 } },
     ]);
-    const byCurrency = new Map(totals.map(row => [row._id,row.total.toString()]));
-    assert.equal(byCurrency.get("USD"),"0.30");
-    assert.equal(byCurrency.get("PKR"),"123.45");
+    const byCurrency = new Map(totals.map(row => [row._id,{ total:row.total.toString(), count:row.count }]));
+    assert.deepEqual(byCurrency.get("USD"),{ total:"0.30", count:2 });
+    assert.deepEqual(byCurrency.get("PKR"),{ total:"123.45", count:1 });
 
     const pkr = await Entry.findOne({ currency:"PKR" }).lean();
     assert.equal(decimal128ToMinorUnits(pkr.amount,"PKR"),12345);
