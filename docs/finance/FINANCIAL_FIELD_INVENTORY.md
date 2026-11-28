@@ -68,3 +68,42 @@ The audit is an observational scan, not a transactionally frozen point-in-time s
 Use a MongoDB account with read-only privileges (for example, the built-in `read` role scoped to the target database). The script itself issues only collection `find` operations; `secondaryPreferred` is a read preference, not an authorization boundary and does not replace a read-only database role.
 
 The audit reports absent/null required monetary values for Booking.totalPrice, RatePlan.nightlyRate, Payment.amount, Payment.refundReservedAmount and Refund.amount. Optional legacy Booking.pricing subfields are only audited when present; their absence is not automatically treated as corruption.
+
+## Storage architecture decision (pre-migration)
+
+Status: design recommendation only. No schema or data migration is performed by this decision.
+
+### Options assessed
+
+| Option | Strengths | Risks / constraints |
+|---|---|---|
+| BSON Int64 minor units | Exact integer arithmetic; compact; natural for addition/subtraction; currency exponent is explicit | Requires strict currency exponent handling; JavaScript Number cannot safely represent the full Int64 range; Mongoose/driver BigInt mapping and JSON serialization need deliberate handling |
+| BSON Decimal128 major units | Exact base-10 decimal storage; natural fit for MongoDB aggregation and existing major-unit domain concepts | Application arithmetic must never coerce Decimal128 to Number before validation; API serialization and rounding policy need explicit rules; currency precision still needs validation |
+| Keep BSON Double/JS Number | Minimal migration and API changes | Not acceptable as canonical financial storage because binary floating-point cannot represent all decimal fractions exactly |
+
+### Recommended direction
+
+Use BSON Decimal128 as the canonical persisted representation for monetary values during the first safe migration, while retaining currency-aware integer minor-unit arithmetic at validated application boundaries. This aligns with the existing reconciliation pipeline's Decimal128 aggregation and avoids imposing JavaScript's safe-integer ceiling on persisted amounts.
+
+This is a recommendation, not approval to migrate. Before implementation, prove all of the following in integration tests against the deployed MongoDB/Mongoose versions:
+1. Decimal128 values round-trip through every affected Mongoose model without conversion to JS Number.
+2. All write paths validate currency exponent and construct Decimal128 from canonical decimal strings, never from an already-rounded floating-point intermediate.
+3. All read paths convert Decimal128 strings to exact minor units using BigInt, then serialize API values according to an explicit compatibility contract.
+4. Aggregation outputs remain Decimal128 and currency-separated.
+5. Bounds, negative values, zero values, tax rounding and partial-refund calculations are specified per currency.
+6. Existing API consumers remain compatible during dual-read/dual-write rollout.
+
+### API and migration compatibility
+
+- Keep existing public response fields and types unchanged during the initial compatibility phase only if the amount is within the established safe minor-unit range; reject/report values outside it rather than silently round.
+- Add versioned/internal Decimal128 fields first; do not overwrite legacy Number fields in the initial backfill.
+- Backfill from the canonical string representation of the legacy stored value and record source ID, source hash/value, currency, converted Decimal128 string, migration version and timestamp in an append-only migration audit record.
+- Use deterministic batches, checkpoints and idempotent upserts. A repeated batch must produce the same target value and must not create duplicate audit entries.
+- During dual-write, compare legacy and Decimal128 values by converting both to the currency's exact minor-unit representation; mismatches stop the batch/cutover.
+- Cut over readers only after full collection counts, per-field/per-currency totals, anomaly counts and sampled source-to-target comparisons reconcile.
+- Rollback switches readers to the untouched legacy fields. Do not reverse-write Decimal128 values into legacy Number fields and do not delete migration evidence.
+- No production migration until staging rehearsal, backup restore test, integration suite, and explicit user approval.
+
+### Open decision: API precision
+
+The current API returns JSON numbers for money. Decimal128 cannot be represented natively in JSON without choosing a serialization policy. Before migration, decide whether the stable contract remains bounded JSON numbers or becomes decimal strings in a versioned API. Do not silently change this contract as part of a database-only migration.
