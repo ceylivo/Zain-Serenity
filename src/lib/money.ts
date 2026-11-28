@@ -51,8 +51,10 @@ export function toMinorUnits(value: number | string, currency: string): number {
   if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 1000) {
     throw new RangeError("Money amount has an invalid exponent.");
   }
-  const digitsOnly = match[2] + (match[3] ?? "");
-  const decimalPosition = match[2].length + exponent;
+  const integerDigits = match[2];
+  if (integerDigits === undefined) throw new RangeError("Money amount must include an integer component.");
+  const digitsOnly = integerDigits + (match[3] ?? "");
+  const decimalPosition = integerDigits.length + exponent;
   const whole = decimalPosition <= 0 ? "0" :
     decimalPosition >= digitsOnly.length ? digitsOnly + "0".repeat(decimalPosition - digitsOnly.length) :
     digitsOnly.slice(0, decimalPosition);
