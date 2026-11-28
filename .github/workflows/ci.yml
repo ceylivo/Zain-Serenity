@@ -21,18 +21,6 @@ jobs:
     name: Validate SaaS foundation
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
-      mongodb:
-        image: mongo:7
-        ports:
-          - 27017:27017
-        options: >-
-          --replSet rs0
-          --bind_ip_all
-          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 30
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/zain_serenity_ci?replicaSet=rs0
       CI: "true"
@@ -44,22 +32,42 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Initialize MongoDB replica set
+      - name: Start MongoDB replica-set container
         shell: bash
         run: |
-          docker exec "${{ job.services.mongodb.id }}" mongosh --quiet --eval '
+          set -euo pipefail
+          docker run --detach --name zain-serenity-mongodb \
+            --publish 27017:27017 \
+            mongo:7 mongod --replSet rs0 --bind_ip_all
+
+          for attempt in {1..30}; do
+            if docker exec zain-serenity-mongodb mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              docker logs zain-serenity-mongodb
+              echo "MongoDB did not become ready" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+
+          docker exec zain-serenity-mongodb mongosh --quiet --eval '
             rs.initiate({
               _id: "rs0",
-              members: [{ _id: 0, host: "localhost:27017" }]
+              members: [{ _id: 0, host: "127.0.0.1:27017" }]
             })
           '
+
           for attempt in {1..30}; do
-            if docker exec "${{ job.services.mongodb.id }}" mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then
+            if docker exec zain-serenity-mongodb mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then
               echo "MongoDB replica set is PRIMARY"
               exit 0
             fi
             sleep 2
           done
+
+          docker logs zain-serenity-mongodb
           echo "MongoDB replica set did not become PRIMARY" >&2
           exit 1
       - name: Install dependencies
@@ -76,3 +84,6 @@ jobs:
           NEXTAUTH_SECRET: ci-only-not-a-production-secret
           NEXTAUTH_URL: http://localhost:3000
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
+      - name: Stop MongoDB container
+        if: always()
+        run: docker rm --force zain-serenity-mongodb || true
