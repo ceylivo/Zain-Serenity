@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import ts from "typescript";
 
 const permissions = await readFile(
   new URL("../../src/lib/permissions.ts", import.meta.url),
   "utf8",
 );
-const tenantAccess = await readFile(
+const compiledPermissions = ts.transpileModule(permissions, {\n  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },\n}).outputText;\nconst permissionApi = await import(`data:text/javascript;base64,${Buffer.from(compiledPermissions).toString("base64")}`);\nconst tenantAccess = await readFile(
   new URL("../../src/lib/tenantAccess.ts", import.meta.url),
   "utf8",
 );
@@ -31,4 +32,11 @@ test("non-owner membership cannot access properties outside its assignment", () 
 
 test("tenant-scoped filters cannot be overwritten by caller filters", () => {
   assert.match(tenantAccess, /return \{ \.\.\.filter, tenantId \}/);
+});
+
+test("permission API denies malformed roles at runtime", () => {
+  assert.equal(permissionApi.hasPermission("unknown_role", "tenant:read"), false);
+  assert.deepEqual(permissionApi.getRolePermissions("unknown_role"), []);
+  assert.equal(permissionApi.hasPermission("housekeeping", "payment:refund"), false);
+  assert.equal(permissionApi.hasPermission("tenant_owner", "payment:refund"), true);
 });
