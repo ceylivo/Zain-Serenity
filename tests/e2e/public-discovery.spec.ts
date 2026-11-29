@@ -37,3 +37,25 @@ test("property discovery has no horizontal overflow on a mobile viewport", async
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+test("public SEO endpoints exclude private routes and expose the public sitemap", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const robotsText = await robots.text();
+  expect(robotsText).toContain("Disallow: /workspace");
+  expect(robotsText).toContain("Disallow: /admin");
+  expect(robotsText).toContain("Disallow: /api/");
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const sitemapText = await sitemap.text();
+  expect(sitemapText).toContain("/properties");
+  expect(sitemapText).not.toContain("/workspace");
+});
+
+test("reduced-motion preference disables smooth scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/properties");
+  const scrollBehavior = await page.locator("html").evaluate((element) => getComputedStyle(element).scrollBehavior);
+  expect(scrollBehavior).toBe("auto");
+});
