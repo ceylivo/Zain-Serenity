@@ -119,6 +119,21 @@ test("public property directory and availability endpoints expose scoped, live M
       { date: "2026-12-10", availableRooms: 2 },
       { date: "2026-12-11", availableRooms: 1 },
     ]);
+
+    await InventoryDay.updateOne(
+      { tenantId, propertyId: property._id, roomTypeId: roomType._id, date: "2026-12-10" },
+      { $set: { availableRooms: 5 } },
+    );
+    const inconsistentResponse = await getAvailability(
+      new Request("http://localhost/api/public/availability?startDate=2026-12-10&endDate=2026-12-11"),
+      { params: Promise.resolve({ tenantSlug, propertySlug }) },
+    );
+    const inconsistentBody = await inconsistentResponse.json();
+    assert.equal(inconsistentResponse.status, 200);
+    assert.equal(inconsistentBody.data.roomTypes[0].available, false);
+    assert.deepEqual(inconsistentBody.data.roomTypes[0].nights[0], {
+      date: "2026-12-10", inventoryConsistent: false, availableRooms: 0,
+    });
   } finally {
     if (mongoose?.connection?.readyState && tenantId) {
       await Promise.all([
