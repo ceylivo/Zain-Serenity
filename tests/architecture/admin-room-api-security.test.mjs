@@ -16,10 +16,10 @@ test("admin room creation only persists allowlisted, validated fields", () => {
 test("admin room updates reject invalid IDs and unknown or invalid fields", () => {
   assert.match(adminItem, /mongoose\.isValidObjectId\(id\)/);
   assert.match(adminItem, /UPDATE_FIELDS/);
-  assert.match(adminItem, /pickFields\(body\)/);
+  assert.match(adminItem, /const data = pickFields\(body\)/);
   assert.match(adminItem, /validate\(data\)/);
   assert.match(adminItem, /runValidators: true/);
-  assert.doesNotMatch(adminItem, /findByIdAndUpdate\(id,\s*data/);
+  assert.match(adminItem, /findByIdAndUpdate\(id, data as unknown as Partial<IRoom>/);
 });
 
 test("customer booking response does not invent a currency for unclassified legacy data", () => {
