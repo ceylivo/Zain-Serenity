@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BedDouble, CheckCircle2, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
 import dbConnect from "@/lib/dbConnect";
 import { resolvePublicProperty } from "@/lib/publicProperty";
 import Property from "@/models/Property";
