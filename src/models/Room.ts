@@ -17,7 +17,7 @@ export interface IRoom extends Document {
   bedType: string;
   size: string;            // e.g., "350 sq ft"
   discount?: number;       // optional percentage
-  bookingLockVersion: number; // serializes legacy booking reservations per room
+  bookingLockVersion?: number; // serializes legacy booking reservations per room
   createdAt: Date;
   updatedAt: Date;
 }
