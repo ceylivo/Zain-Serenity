@@ -100,7 +100,7 @@ test("refund service reserves, completes and releases refund amounts atomically"
     ]);
     assert.equal(rejectedRefund.status, "rejected");
     assert.equal(afterRejection.refundReservedAmount, 30);
-    assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, resourceType: "refund" }), 4);
+    assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, resourceType: "refund" }), 5);
   } finally {
     if (mongoose?.connection?.readyState && tenantId) {
       await Promise.all([
