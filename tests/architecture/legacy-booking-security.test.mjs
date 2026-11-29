@@ -13,8 +13,8 @@ test("legacy booking endpoint rejects malformed input and validates ownership id
 
 test("legacy booking endpoint calculates totals from active server-side room rates", () => {
   assert.match(route, /Room\.findOne\(\{ _id: roomId, status: "active" \}\)/);
-  assert.match(route, /guests as number\) > room\.capacity/);
-  assert.match(route, /Math\.round\(room\.price \* 100/);
+  assert.match(route, /guests as number\) > lockedRoom\.capacity/);
+  assert.match(route, /Math\.round\(lockedRoom\.price \* 100/);
   assert.match(route, /totalPrice: totalMinor \/ 100/);
   assert.doesNotMatch(route, /totalPrice\s*[,}]/);
 });
