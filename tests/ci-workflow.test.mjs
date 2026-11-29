@@ -55,3 +55,7 @@ test("CI runs customer browser smoke tests after production build", () => {
   assert.match(browserWorkflow, /npm run test:e2e/);
   assert.match(packageJson.scripts["test:e2e"], /^playwright test$/);
 });
+
+test("CI pins the Playwright browser runner to a stable release", () => {
+  assert.match(workflow, /@playwright\/test@1\.65\.1/);
+});
