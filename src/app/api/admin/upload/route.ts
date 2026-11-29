@@ -9,37 +9,62 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+function detectImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e &&
+      bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a &&
+      bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
+  return null;
+}
+
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "admin") {
+  if (!session?.user?.id || session.user.role !== "admin") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const formData = await req.formData();
-  const file = formData.get("file") as File;
-  if (!file) {
-    return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+
+  let formData: FormData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json({ error: "A valid multipart upload is required." }, { status: 400 });
+  }
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json({ error: "A non-empty image file is required." }, { status: 400 });
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: "Image must be 5 MB or smaller." }, { status: 413 });
   }
 
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const detectedType = detectImageType(bytes);
+  if (!detectedType || file.type !== detectedType) {
+    return NextResponse.json({ error: "Only valid JPEG, PNG and WebP images are accepted." }, { status: 415 });
+  }
 
   try {
-    const result = await new Promise<any>((resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            folder: "guesthouse-rooms",
-            transformation: { quality: "auto", fetch_format: "auto" },
-          },
-          (error, result) => {
-            if (error) reject(error);
-            else resolve(result);
-          }
-        )
-        .end(buffer);
+    const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
+      cloudinary.uploader.upload_stream(
+        {
+          folder: "guesthouse-rooms",
+          resource_type: "image",
+          allowed_formats: ["jpg", "jpeg", "png", "webp"],
+          transformation: { quality: "auto", fetch_format: "auto" },
+        },
+        (error, uploaded) => {
+          if (error) reject(error);
+          else if (!uploaded?.secure_url) reject(new Error("Cloudinary returned no secure URL."));
+          else resolve(uploaded as { secure_url: string });
+        },
+      ).end(Buffer.from(bytes));
     });
     return NextResponse.json({ url: result.secure_url });
-  } catch (error) {
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Upload failed." }, { status: 502 });
   }
 }
