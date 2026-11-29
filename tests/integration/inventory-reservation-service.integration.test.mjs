@@ -101,12 +101,13 @@ test("inventory booking atomically reserves every night and rejects corrupted co
     assert.ok(days.every((day) => day.availableRooms === 0 && day.reservedRooms === 1));
     assert.equal(await Booking.countDocuments({ tenantId }), 1);
 
-    await InventoryDay.updateOne(
-      { tenantId, propertyId: property._id, roomTypeId: roomType._id, date: days[0].date },
-      { $set: { totalRooms: 1, availableRooms: 1, reservedRooms: 1, blockedRooms: 0 } },
-    );
+    const corruptedDate = addDays(13);
+    await InventoryDay.create({
+      tenantId, propertyId: property._id, roomTypeId: roomType._id, date: corruptedDate,
+      totalRooms: 1, availableRooms: 1, reservedRooms: 1, blockedRooms: 0,
+    });
     await assert.rejects(
-      createInventoryBooking({ ...input, checkIn: new Date(`${addDays(13)}T00:00:00.000Z`), checkOut: new Date(`${addDays(14)}T00:00:00.000Z`) }),
+      createInventoryBooking({ ...input, checkIn: new Date(`${corruptedDate}T00:00:00.000Z`), checkOut: new Date(`${addDays(14)}T00:00:00.000Z`) }),
       (error) => error instanceof InventoryReservationError && error.code === "INVENTORY_INCONSISTENT",
     );
     assert.equal(await Booking.countDocuments({ tenantId }), 1);
