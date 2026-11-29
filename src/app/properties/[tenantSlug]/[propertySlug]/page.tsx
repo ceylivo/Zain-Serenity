@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
-import dbConnect from "@/lib/dbConnect";
 import { resolvePublicProperty } from "@/lib/publicProperty";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
@@ -21,7 +20,6 @@ export default async function PublicPropertyPage({ params }: Props) {
   const resolved = await resolvePublicProperty({ tenantSlug, propertySlug });
   if (!resolved.ok) notFound();
 
-  await dbConnect();
   const [property, rooms, rates] = await Promise.all([
     Property.findOne({ _id: resolved.propertyId, tenantId: resolved.tenantId, status: "active" })
       .select("name description address currency locale checkInTime checkOutTime timezone").lean(),
