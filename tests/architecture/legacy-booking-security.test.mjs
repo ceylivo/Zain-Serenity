@@ -28,3 +28,10 @@ test("legacy admin booking listing cannot read tenant-scoped SaaS bookings", () 
   assert.match(route, /Booking\.find\(\{ tenantId: null \}\)/);
   assert.doesNotMatch(route, /Booking\.find\(\{\}\)/);
 });
+
+test("legacy admin listing is restricted to non-tenant bookings and typed identifiers", () => {
+  assert.match(route, /Booking\.find\(\{ tenantId: null \}\)/);
+  assert.doesNotMatch(route, /Booking\.find\(\{\}\)/);
+  assert.match(route, /const roomIds: string\[\]/);
+  assert.match(route, /const userIds: string\[\]/);
+});
