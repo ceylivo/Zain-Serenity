@@ -43,6 +43,8 @@ Do not commit .env files, real credentials, production database dumps, or custom
 
 ## 4. Backup and restore readiness
 
+For local browser tests, install the pinned CI runner with `npm install --no-save --package-lock=false @playwright/test@1.65.1`, then install Chromium with `npx playwright install chromium` before running `npm run test:e2e`.
+
 The deployment owner must confirm the selected MongoDB provider's backup schedule, retention, encryption, access controls, and point-in-time recovery capability. These are infrastructure requirements, not capabilities inferred from this repository.
 
 For every release that changes booking or financial persistence:
