@@ -52,41 +52,60 @@ export async function POST(req: Request) {
   ]);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!room) return NextResponse.json({ error: "Room not available." }, { status: 404 });
-  if ((guests as number) > room.capacity) {
-    return NextResponse.json({ error: "Guest count exceeds this room's capacity." }, { status: 400 });
-  }
-  if (!Number.isFinite(room.price) || room.price <= 0) {
-    return NextResponse.json({ error: "This room cannot currently be booked." }, { status: 409 });
-  }
+  const sessionDb = await mongoose.startSession();
+  let booking: Record<string, unknown> | null = null;
+  try {
+    await sessionDb.withTransaction(async () => {
+      // Serialize all legacy bookings for this room. Concurrent requests write the
+      // same room document, forcing one transaction to retry against fresh inventory.
+      const lockedRoom = await Room.findOneAndUpdate(
+        { _id: roomId, status: "active" },
+        { $inc: { bookingLockVersion: 1 } },
+        { new: true, session: sessionDb }
+      );
+      if (!lockedRoom) throw new Error("ROOM_UNAVAILABLE");
+      if ((guests as number) > lockedRoom.capacity) throw new Error("GUEST_CAPACITY_EXCEEDED");
+      if (!Number.isFinite(lockedRoom.price) || lockedRoom.price <= 0) throw new Error("ROOM_PRICE_INVALID");
 
-  const nights = Math.round((Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) -
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())) / 86_400_000);
-  if (!Number.isInteger(nights) || nights < 1 || nights > 365) {
-    return NextResponse.json({ error: "Stay must be between 1 and 365 nights." }, { status: 400 });
-  }
+      const nights = Math.round((Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()) -
+        Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())) / 86_400_000);
+      if (!Number.isInteger(nights) || nights < 1 || nights > 365) throw new Error("INVALID_STAY_LENGTH");
 
-  const discountPercent = Number.isFinite(room.discount) ? Math.min(100, Math.max(0, room.discount ?? 0)) : 0;
-  const nightlyMinor = Math.round(room.price * 100 * (1 - discountPercent / 100));
-  const totalMinor = nightlyMinor * nights;
-  if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
-    return NextResponse.json({ error: "Calculated booking amount is invalid." }, { status: 409 });
-  }
+      const discountPercent = Number.isFinite(lockedRoom.discount) ? Math.min(100, Math.max(0, lockedRoom.discount ?? 0)) : 0;
+      const nightlyMinor = Math.round(lockedRoom.price * 100 * (1 - discountPercent / 100));
+      const totalMinor = nightlyMinor * nights;
+      if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) throw new Error("INVALID_BOOKING_AMOUNT");
 
-  const available = await isRoomAvailable(roomId, start, end);
-  if (!available) {
-    return NextResponse.json({ error: "Room not available for selected dates" }, { status: 409 });
-  }
+      const available = await isRoomAvailable(roomId, start, end, sessionDb);
+      if (!available) throw new Error("ROOM_DATE_CONFLICT");
 
-  const booking = await Booking.create({
-    userId: session.user.id,
-    roomId,
-    checkIn: start,
-    checkOut: end,
-    guests,
-    children: children ?? 0,
-    totalPrice: totalMinor / 100,
-    specialRequests: typeof specialRequests === "string" ? specialRequests.trim() : "",
-  });
+      const [created] = await Booking.create([{
+        userId: session.user.id,
+        roomId,
+        checkIn: start,
+        checkOut: end,
+        guests,
+        children: children ?? 0,
+        totalPrice: totalMinor / 100,
+        specialRequests: typeof specialRequests === "string" ? specialRequests.trim() : "",
+      }], { session: sessionDb });
+      booking = created.toObject() as unknown as Record<string, unknown>;
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "ROOM_UNAVAILABLE") return NextResponse.json({ error: "Room not available." }, { status: 404 });
+    if (message === "GUEST_CAPACITY_EXCEEDED") return NextResponse.json({ error: "Guest count exceeds this room's capacity." }, { status: 400 });
+    if (message === "ROOM_PRICE_INVALID" || message === "INVALID_BOOKING_AMOUNT") return NextResponse.json({ error: "This room cannot currently be booked." }, { status: 409 });
+    if (message === "INVALID_STAY_LENGTH") return NextResponse.json({ error: "Stay must be between 1 and 365 nights." }, { status: 400 });
+    if (message === "ROOM_DATE_CONFLICT") return NextResponse.json({ error: "Room not available for selected dates." }, { status: 409 });
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      return NextResponse.json({ error: "Room not available for selected dates." }, { status: 409 });
+    }
+    throw error;
+  } finally {
+    await sessionDb.endSession();
+  }
+  if (!booking) return NextResponse.json({ error: "Unable to create booking." }, { status: 409 });
 
   return NextResponse.json(booking, { status: 201 });
 }
