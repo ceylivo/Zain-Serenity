@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
 import { resolvePublicProperty } from "@/lib/publicProperty";
@@ -53,7 +54,7 @@ export default async function PublicPropertyPage({ params }: Props) {
           {rooms.map((room) => {
             const plans = rateByRoom.get(room._id.toString()) ?? [];
             return <article key={room._id.toString()} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              {room.images?.[0] ? <img src={room.images[0]} alt={room.name} className="h-56 w-full object-cover" loading="lazy"/> : <div className="flex h-44 items-center justify-center bg-gradient-to-br from-slate-900 to-teal-800 text-teal-100"><BedDouble size={42} strokeWidth={1.2}/></div>}
+              {room.images?.[0] ? <Image unoptimized src={room.images[0]} alt={room.name} width={1200} height={560} sizes="(max-width: 768px) 100vw, 50vw" className="h-56 w-full object-cover"/> : <div className="flex h-44 items-center justify-center bg-gradient-to-br from-slate-900 to-teal-800 text-teal-100"><BedDouble size={42} strokeWidth={1.2}/></div>}
               <div className="space-y-4 p-5"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-xl font-bold text-slate-950">{room.name}</h3><span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600"><Users size={14}/>Up to {room.maxAdults} adults</span></div>
                 {room.description && <p className="text-sm leading-6 text-slate-600">{room.description}</p>}
                 {!!room.amenities?.length && <div className="flex flex-wrap gap-2">{room.amenities.slice(0,10).map((amenity) => <span key={amenity} className="rounded-full bg-teal-50 px-2.5 py-1 text-xs text-teal-900">{amenity}</span>)}</div>}
