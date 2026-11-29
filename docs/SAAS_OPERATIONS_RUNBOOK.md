@@ -13,7 +13,8 @@ Before deploying a release:
 5. Verify tenant/property access with at least two separate tenants and a restricted property-level membership.
 6. Verify a customer booking from availability through cancellation, and an operations booking through assignment, check-in, check-out, and turnover housekeeping.
 7. Verify payment collection and refund procedures against the configured provider or manual payment workflow. Do not treat a database status transition as proof that an external bank/provider transfer occurred.
-8. Obtain an explicit release approval and a rollback owner.
+8. Complete browser-based customer booking E2E tests and review public/workspace interfaces at mobile breakpoints. Record keyboard navigation, focus visibility, form labels/errors, contrast, reduced-motion behavior, and Urdu RTL results; static architecture tests are not substitutes.
+9. Obtain an explicit release approval and a rollback owner.
 
 ## 2. Environment configuration
 
