@@ -29,6 +29,15 @@ export function rateLimit(
   limit = 5,
   windowMs = 60_000
 ): { ok: boolean; remaining: number } {
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError("Rate limit must be a positive integer.");
+  }
+  if (!Number.isFinite(windowMs) || windowMs <= 0) {
+    throw new RangeError("Rate limit window must be a positive finite duration.");
+  }
+  if (!key.trim()) {
+    throw new TypeError("Rate limit key must not be empty.");
+  }
   const now = Date.now();
   const record = rateMap.get(key);
 
