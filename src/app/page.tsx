@@ -57,6 +57,17 @@ export default async function HomePage() {
 
       <WhyChooseUs />
 
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:py-20">
+        <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-7 text-white shadow-xl sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-10">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[.2em] text-teal-300">More places to discover</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">Find your next stay in one place.</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-300">Explore published properties, compare rooms and book directly with your chosen host.</p>
+          </div>
+          <Link href="/properties" className="mt-6 inline-flex shrink-0 items-center justify-center rounded-xl bg-teal-400 px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-teal-300 sm:mt-0">Explore properties</Link>
+        </div>
+      </section>
+
       {/* Featured Rooms Section */}
       <section className="py-16 max-w-7xl mx-auto px-4">
         <ScrollReveal>
