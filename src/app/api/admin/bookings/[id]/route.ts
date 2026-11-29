@@ -9,6 +9,22 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import nodemailer from "nodemailer";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] ?? character);
+}
+
+function safeImageUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? escapeHtml(url.toString()) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Refined Professional Badge System ----------
 const AMENITY_BADGES: Record<string, string> = {
   wifi: "WiFi",
@@ -102,7 +118,8 @@ export async function PATCH(
     ]);
 
     if (user?.email) {
-      const roomName = room?.name || "Your Room";
+      const roomName = escapeHtml(room?.name || "Your Room");
+      const guestName = escapeHtml(user.name || "Guest");
       const checkIn = new Date(updatedBooking.checkIn).toLocaleDateString("en-US", {
         weekday: "long", year: "numeric", month: "long", day: "numeric",
       });
@@ -110,7 +127,7 @@ export async function PATCH(
         weekday: "long", year: "numeric", month: "long", day: "numeric",
       });
       const price = updatedBooking.totalPrice;
-      const mainPhoto = room?.images?.[0] || null;
+      const mainPhoto = safeImageUrl(room?.images?.[0]);
       const amenities: string[] = room?.amenities || [];
 
       // --- Build amenities HTML (polished badges + text) ---
@@ -121,7 +138,7 @@ export async function PATCH(
             const badge = getAmenityBadge(a);
             return `<span style="display:inline-block; margin-right:14px; margin-bottom:10px; white-space:nowrap; vertical-align:middle;">
               ${badge}
-              <span style="font-size:14px; color:#374151; vertical-align:middle; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${a}</span>
+              <span style="font-size:14px; color:#374151; vertical-align:middle; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${safeAmenity}</span>
             </span>`;
           })
           .join("");
@@ -147,7 +164,7 @@ export async function PATCH(
         subject = "Booking Confirmed – Zain's Serenity";
         title = "Your Booking is Confirmed!";
         message = `
-          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${user.name || "Guest"},</p>
+          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${guestName},</p>
           <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Great news! Your stay at <strong>Zain's Serenity</strong> has been confirmed.</p>
           ${photoHtml}
           <p style="font-size:15px; color:#374151; margin-top:16px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><strong>Booking Summary:</strong></p>
