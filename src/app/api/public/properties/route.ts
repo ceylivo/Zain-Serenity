@@ -38,9 +38,11 @@ export async function GET(request: Request) {
     const key = room.propertyId.toString();
     if (!coverByProperty.has(key) && room.images?.[0]) coverByProperty.set(key, room.images[0]);
   }
+  const propertyCurrencyById = new Map(items.map((property) => [property._id.toString(), property.currency]));
   const startingRateByProperty = new Map<string, { amount: number; currency: string }>();
   for (const rate of ratePlans) {
     const key = rate.propertyId.toString();
+    if (rate.currency !== propertyCurrencyById.get(key)) continue;
     if (!startingRateByProperty.has(key)) startingRateByProperty.set(key, { amount: rate.nightlyRate, currency: rate.currency });
   }
   const tenantById = new Map(tenants.map((tenant) => [tenant._id.toString(), { name: tenant.name, slug: tenant.slug }]));
