@@ -4,7 +4,7 @@ import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { welcomeNewAccountEmail, welcomeBackEmail } from "@/lib/emailTemplates";
 
 export const authOptions: AuthOptions = {
