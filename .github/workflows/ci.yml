@@ -10,7 +10,7 @@ on:
       - "work/**"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -27,9 +27,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref }}
-          persist-credentials: true
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -75,28 +72,6 @@ jobs:
           exit 1
       - name: Install dependencies
         run: npm ci
-      - name: Remediate audited dependencies on the release-candidate PR
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/hospitality-saas-foundation'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cat > .npmrc <<'EOF'
-          # NextAuth's optional EmailProvider Nodemailer peer is unused; application mail uses the patched nodemailer10 alias.
-          legacy-peer-deps=true
-          EOF
-          npm pkg set 'dependencies.next=16.4.6' 'devDependencies.eslint-config-next=16.4.6'
-          npm pkg delete dependencies.nodemailer
-          npm pkg set 'dependencies.nodemailer10=npm:nodemailer@10.6.1'
-          npm install --package-lock-only --ignore-scripts
-          npm ci
-          npm audit fix
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json .npmrc
-          if ! git diff --cached --quiet; then
-            git commit -m "fix(deps): remediate audited framework and mail vulnerabilities"
-            git push origin "HEAD:$GITHUB_HEAD_REF"
-          fi
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
       - name: Lint SaaS foundation
