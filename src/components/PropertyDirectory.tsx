@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { MapPin, Search, Building2, ArrowRight, Loader2 } from "lucide-react";
 
@@ -68,7 +69,7 @@ export default function PropertyDirectory() {
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
         {loading ? <div className="flex min-h-48 items-center justify-center text-sm text-slate-500"><Loader2 className="mr-2 animate-spin"/>Finding properties…</div> : properties.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {properties.map((property) => <article key={property.id} className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-            {property.coverImage ? <img src={property.coverImage} alt={property.name} className="h-52 w-full object-cover transition duration-500 group-hover:scale-[1.02]" loading="lazy"/> : <div className="flex h-52 items-center justify-center bg-gradient-to-br from-slate-900 via-teal-950 to-teal-800 text-white"><Building2 size={44} strokeWidth={1.2} className="text-teal-200"/></div>}
+            {property.coverImage ? <Image unoptimized src={property.coverImage} alt={property.name} width={960} height={416} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="h-52 w-full object-cover transition duration-500 group-hover:scale-[1.02]"/> : <div className="flex h-52 items-center justify-center bg-gradient-to-br from-slate-900 via-teal-950 to-teal-800 text-white"><Building2 size={44} strokeWidth={1.2} className="text-teal-200"/></div>}
             <div className="flex flex-1 flex-col p-5"><p className="text-xs font-semibold uppercase tracking-wide text-teal-700">{property.tenant?.name}</p><h3 className="mt-2 text-xl font-bold text-slate-950">{property.name}</h3><p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500"><MapPin size={15}/>{property.address.city}{property.address.region ? `, ${property.address.region}` : ""} · {property.address.countryCode}</p><p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{property.description || "Discover rooms, amenities and direct booking options at this property."}</p>{property.startingRate && <p className="mt-4 text-sm font-semibold text-teal-800">From {formatMoney(property.startingRate.amount, property.startingRate.currency)} <span className="font-normal text-slate-500">/ night</span></p>}<Link href={`/properties/${encodeURIComponent(property.tenant?.slug ?? "")}/${encodeURIComponent(property.slug)}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950">Explore property <ArrowRight size={16} className="transition group-hover:translate-x-1"/></Link></div>
           </article>)}
         </div> : <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center"><Building2 className="mx-auto text-slate-400" size={32}/><h3 className="mt-4 font-semibold text-slate-900">No properties found</h3><p className="mt-2 text-sm text-slate-500">{query ? "Try another property name or destination." : "Published properties will appear here when they are ready to welcome guests."}</p></div>}
