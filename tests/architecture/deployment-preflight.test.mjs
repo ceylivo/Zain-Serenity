@@ -45,3 +45,25 @@ test("production environment preflight rejects weak secrets, insecure origins an
     "MONGODB_MIN_POOL_SIZE must not exceed",
   ]) assert.ok(result.stderr.includes(expected), `Expected preflight error: ${expected}`);
 });
+
+test("production MongoDB URI requires TLS and replica-set transaction support", () => {
+  const insecure = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: { ...baseEnv, MONGODB_URI: "mongodb://db.example/zain_serenity?replicaSet=rs0" },
+  });
+  assert.equal(insecure.status, 1);
+  assert.match(insecure.stderr, /must enable TLS/);
+
+  const standalone = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: { ...baseEnv, MONGODB_URI: "mongodb://db.example/zain_serenity?tls=true" },
+  });
+  assert.equal(standalone.status, 1);
+  assert.match(standalone.stderr, /must configure a replica set/);
+
+  const secureReplicaSet = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: { ...baseEnv, MONGODB_URI: "mongodb://db.example/zain_serenity?replicaSet=rs0&tls=true" },
+  });
+  assert.equal(secureReplicaSet.status, 0, secureReplicaSet.stderr);
+});
