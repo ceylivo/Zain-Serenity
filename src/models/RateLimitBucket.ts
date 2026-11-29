@@ -10,7 +10,7 @@ export interface IRateLimitBucket {
 const RateLimitBucketSchema = new Schema<IRateLimitBucket>({
   key: { type: String, required: true, maxlength: 64 },
   windowStart: { type: Date, required: true },
-  count: { type: Number, required: true, min: 0, default: 0 },
+  count: { type: Number, required: true, min: 0 },
   expiresAt: { type: Date, required: true },
 }, { versionKey: false });
 
