@@ -81,9 +81,9 @@ Never test restore procedures against the production database. Never copy produc
 
 ## 6. Rate limiting and edge protection
 
-The repository's current rate limiter is an in-process memory map. It bounds local memory and protects an individual process, but it is not a distributed limiter: limits can diverge across instances and reset on restart.
+Authentication registration, password-reset, and forgot-password endpoints now use an atomic MongoDB-backed fixed-window counter. Counters are shared across application instances, keys are SHA-256 hashed before storage, and expired buckets are removed by a MongoDB TTL index. The limiter fails closed when the shared database cannot enforce the limit.
 
-Before horizontally scaling or exposing authentication endpoints to meaningful public traffic, configure a shared atomic rate-limit store at the edge or application layer. Trust forwarded client IP headers only when they are set by a known, trusted reverse proxy; clients must not be able to choose the identity used for rate-limit keys. Verify the provider's outage behavior and alert on rate-limit store failures.
+The limiter currently derives its client identity from `x-forwarded-for`. In production, configure the ingress/reverse proxy to strip untrusted inbound forwarding headers and set a canonical client IP. Never allow a public client to choose the identity used for rate-limit keys. Monitor database latency, TTL index health, and rate-limit storage failures.
 
 ## 7. Monitoring and alerting
 
