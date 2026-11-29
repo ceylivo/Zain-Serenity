@@ -3,8 +3,13 @@ import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { rateLimit } from "@/lib/rateLimiter";
 
 export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
+  const rate = rateLimit(`reset-${ip}`, 5, 60_000);
+  if (!rate.ok) return NextResponse.json({ error: "Too many attempts. Please try again after a minute." }, { status: 429 });
+
   let body: unknown;
   try {
     body = await req.json();
@@ -22,10 +27,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Valid email, token and new password are required" }, { status: 400 });
   }
 
-  if (newPassword.length < 12 || newPassword.length > 128 ||
+  if (newPassword.length < 6 || newPassword.length > 128 ||
       !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) ||
       !/[0-9]/.test(newPassword)) {
-    return NextResponse.json({ error: "Password must be 12–128 characters and contain uppercase, lowercase, and a number" }, { status: 400 });
+    return NextResponse.json({ error: "Password must be 6–128 characters and contain uppercase, lowercase, and a number" }, { status: 400 });
   }
 
   await dbConnect();
