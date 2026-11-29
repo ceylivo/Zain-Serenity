@@ -59,3 +59,8 @@ test("reduced-motion preference disables smooth scrolling", async ({ page }) => 
   const scrollBehavior = await page.locator("html").evaluate((element) => getComputedStyle(element).scrollBehavior);
   expect(scrollBehavior).toBe("auto");
 });
+
+test("customer booking history redirects unauthenticated visitors to login", async ({ page }) => {
+  await page.goto("/my-bookings");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fmy-bookings/);
+});
