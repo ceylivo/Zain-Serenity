@@ -36,6 +36,7 @@ type PaymentSettings = {
 };
 type CreatedBooking = { _id: string; totalPrice: number; currency: string; status: string; paymentStatus: string };
 type CreatedPayment = { _id: string; method: PaymentMethod; status: string; amount: number; currency: string };
+type Availability = { roomTypeId: string; available: boolean; minimumAvailable: number; nights: { date: string; availableRooms: number }[] };
 
 const methodLabels: Record<PaymentMethod, string> = {
   bank_transfer: "Bank transfer",
@@ -62,7 +63,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(1);
   const [children, setChildren] = useState(0);
-  const [specialRequests, setSpecialRequests] = useState("");
+  const [specialRequests, setSpecialRequests] = useState("");\n  const [availability, setAvailability] = useState<Availability[]>([]);\n  const [availabilityLoading, setAvailabilityLoading] = useState(false);\n  const [availabilityError, setAvailabilityError] = useState("");
   const [booking, setBooking] = useState<CreatedBooking | null>(null);
   const [payment, setPayment] = useState<CreatedPayment | null>(null);
   const [method, setMethod] = useState<PaymentMethod | "">("");
@@ -110,6 +111,42 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
     void load();
     return () => { active = false; };
   }, [base]);
+
+  useEffect(() => {
+    if (!checkIn || !checkOut || checkOut <= checkIn) {
+      setAvailability([]);
+      setAvailabilityError("");
+      return;
+    }
+    const nights = Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000);
+    if (nights < 1 || nights > 31) {
+      setAvailability([]);
+      setAvailabilityError("Choose a stay between 1 and 31 nights to check live availability.");
+      return;
+    }
+    const controller = new AbortController();
+    setAvailabilityLoading(true);
+    setAvailabilityError("");
+    void (async () => {
+      try {
+        const params = new URLSearchParams({ startDate: checkIn, endDate: new Date(Date.parse(`${checkOut}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) });
+        const response = await fetch(`/api/public/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/availability?${params}`, { cache: "no-store", signal: controller.signal });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error?.message || "Availability could not be checked.");
+        setAvailability(Array.isArray(body.data?.roomTypes) ? body.data.roomTypes as Availability[] : []);
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setAvailability([]);
+          setAvailabilityError(cause instanceof Error ? cause.message : "Availability could not be checked.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setAvailabilityLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [checkIn, checkOut, tenantSlug, propertySlug]);
+
+  const selectedAvailability = availability.find((item) => item.roomTypeId === roomTypeId);
 
   const createBooking = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -188,21 +225,41 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-12">
       <div className="mx-auto max-w-3xl space-y-6">
-        <header><p className="text-sm font-semibold uppercase tracking-wide text-teal-700">Property reservation</p><h1 className="mt-1 text-3xl font-bold text-slate-950">Book your stay</h1><p className="mt-2 text-sm text-slate-600">Availability and final pricing are confirmed securely by the property booking service.</p></header>
+        <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-6 text-white shadow-xl sm:p-9">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[.22em] text-teal-300">Zain Serenity · Direct booking</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Make room for a better stay.</h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Choose your room, check live availability and reserve directly with the property. Your final price is calculated securely by the booking service.</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium text-slate-200">
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Live room availability</span>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Secure reservation</span>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Flexible payment options</span>
+            </div>
+          </div>
+        </header>
         {error && <div role="alert" className="flex gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertCircle size={18} />{error}</div>}
         {notice && <div role="status" className="flex gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"><CheckCircle2 size={18} />{notice}</div>}
         {!rooms.length && <div className="rounded-2xl bg-white p-8 text-center text-slate-600">This property has no active room types available for online booking.</div>}
-        {!booking && rooms.length > 0 && <form onSubmit={createBooking} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        {!booking && rooms.length > 0 && <form onSubmit={createBooking} className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,.35)] sm:p-8">
           <label className="block text-sm font-semibold text-slate-700">Room type<select value={roomTypeId} onChange={(event) => { const nextRoomTypeId = event.target.value; setRoomTypeId(nextRoomTypeId); setRatePlanId(rates.find((item) => item.roomTypeId === nextRoomTypeId)?._id ?? ""); }} required className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3">{rooms.map((room) => <option key={room._id} value={room._id}>{room.name} · up to {room.maxAdults} adults{room.maxChildren ? ` + ${room.maxChildren} children` : ""}</option>)}</select></label>
-          {selectedRoom?.description && <p className="text-sm text-slate-600">{selectedRoom.description}</p>}
+          {selectedRoom && <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            {selectedRoom.images?.[0] && <img src={selectedRoom.images[0]} alt={selectedRoom.name} className="h-52 w-full object-cover" loading="lazy"/>}
+            <div className="p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-slate-950">{selectedRoom.name}</h2><span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600">Up to {selectedRoom.maxAdults} adults</span></div>
+              {selectedRoom.description && <p className="mt-2 text-sm leading-6 text-slate-600">{selectedRoom.description}</p>}
+              {!!selectedRoom.amenities?.length && <div className="mt-3 flex flex-wrap gap-2">{selectedRoom.amenities.slice(0,8).map((amenity) => <span key={amenity} className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">{amenity}</span>)}</div>}
+            </div>
+          </div>}
           <label className="block text-sm font-semibold text-slate-700">Rate plan<select value={ratePlanId} onChange={(event) => setRatePlanId(event.target.value)} required className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3">{availableRates.map((rate) => <option key={rate._id} value={rate._id}>{rate.name} · {money(rate.nightlyRate, rate.currency)} / night · tax {rate.taxRatePercent}%</option>)}</select></label>
           {selectedRate && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Rate: {money(selectedRate.nightlyRate, selectedRate.currency)} per night. Final total and taxes are calculated by the server when you reserve.</p>}
           <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold text-slate-700">Check-in<input type="date" min={new Date().toISOString().slice(0,10)} value={checkIn} onChange={(event) => setCheckIn(event.target.value)} required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label><label className="text-sm font-semibold text-slate-700">Check-out<input type="date" min={checkIn || new Date().toISOString().slice(0,10)} value={checkOut} onChange={(event) => setCheckOut(event.target.value)} required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label></div>
+          {checkIn && checkOut && <div role="status" aria-live="polite" className={`rounded-2xl border p-4 text-sm ${availabilityError ? "border-amber-200 bg-amber-50 text-amber-900" : selectedAvailability?.available ? "border-emerald-200 bg-emerald-50 text-emerald-900" : selectedAvailability && !selectedAvailability.available ? "border-rose-200 bg-rose-50 text-rose-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+            {availabilityLoading ? "Checking live room availability…" : availabilityError || (selectedAvailability ? selectedAvailability.available ? `Available for all selected nights · ${selectedAvailability.minimumAvailable} room(s) remaining on the tightest night.` : "This room type is unavailable for one or more selected nights." : "Availability information is not available yet. The booking service will recheck before confirming.")}
+          </div>}
           <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold text-slate-700">Adults<input type="number" min={1} max={selectedRoom?.maxAdults ?? 30} value={guests} onChange={(event) => setGuests(Number(event.target.value))} required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label><label className="text-sm font-semibold text-slate-700">Children<input type="number" min={0} max={selectedRoom?.maxChildren ?? 30} value={children} onChange={(event) => setChildren(Number(event.target.value))} className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label></div>
           <label className="block text-sm font-semibold text-slate-700">Special requests (optional)<textarea value={specialRequests} onChange={(event) => setSpecialRequests(event.target.value)} maxLength={2000} rows={3} className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label>
-          <button disabled={submitting || !ratePlanId || authStatus === "loading"} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50">{submitting ? <Loader2 className="animate-spin" size={18} /> : null}Reserve room</button>
+          <button disabled={submitting || !ratePlanId || authStatus === "loading" || availabilityLoading || (selectedAvailability !== undefined && !selectedAvailability.available)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50">{submitting ? <Loader2 className="animate-spin" size={18} /> : null}Reserve room</button>
         </form>}
-        {booking && <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        {booking && <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-xl sm:p-8">
           <div><p className="text-sm text-slate-500">Booking reference</p><p className="break-all text-lg font-bold text-slate-950">{booking._id}</p><p className="mt-2 text-2xl font-bold text-teal-800">{money(booking.totalPrice, booking.currency)}</p><p className="text-sm text-slate-500">Server-calculated booking total · {booking.paymentStatus.replaceAll("_", " ")}</p></div>
           {!payment && <><h2 className="text-xl font-bold text-slate-900">Choose payment method</h2>{settings.enabledMethods.length === 0 ? <p className="text-sm text-slate-600">Online payment methods are not configured for this property. Your reservation is created; please contact the property to arrange payment.</p> : <><div className="grid gap-2 sm:grid-cols-2">{settings.enabledMethods.map((item) => <label key={item} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${method === item ? "border-teal-600 bg-teal-50" : "border-slate-200"}`}><input type="radio" name="paymentMethod" value={item} checked={method === item} onChange={() => setMethod(item)} /><span className="font-medium text-slate-800">{methodLabels[item]}</span></label>)}</div><button onClick={createPayment} disabled={!method || submitting} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50"><CreditCard size={18} />Continue to payment</button></>}</>}
           {payment && <div className="space-y-4"><p className="font-semibold text-slate-900">{methodLabels[payment.method]} · {payment.status.replaceAll("_", " ")}</p>{payment.method === "bank_transfer" && settings.bankTransfer && <div className="rounded-xl bg-slate-50 p-4 text-sm"><p className="font-semibold">{settings.bankTransfer.bankName}</p><p>{settings.bankTransfer.accountTitle}</p><p>{settings.bankTransfer.accountNumber || settings.bankTransfer.iban}</p><p>{settings.bankTransfer.instructions}</p></div>}{payment.method === "easypaisa" && settings.easypaisa && <div className="rounded-xl bg-slate-50 p-4 text-sm"><p className="font-semibold">Easypaisa · {settings.easypaisa.accountTitle}</p><p>{settings.easypaisa.accountNumber}</p><p>{settings.easypaisa.instructions}</p></div>}{payment.method === "jazzcash" && settings.jazzcash && <div className="rounded-xl bg-slate-50 p-4 text-sm"><p className="font-semibold">JazzCash · {settings.jazzcash.accountTitle}</p><p>{settings.jazzcash.accountNumber}</p><p>{settings.jazzcash.instructions}</p></div>}{payment.method === "cash_on_arrival" && <p className="rounded-xl bg-slate-50 p-4 text-sm">{settings.cashInstructions || "Pay at the property. Staff will record the cash collection when received."}</p>}{payment.method !== "cash_on_arrival" && payment.status === "pending" && <div className="space-y-3"><label className="block text-sm font-semibold">Transaction reference (optional)<input value={reference} onChange={(event) => setReference(event.target.value)} maxLength={120} className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label><label className="block text-sm font-semibold">Receipt image (JPEG, PNG or WebP · max 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setReceipt(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" /></label><button onClick={submitReceipt} disabled={!receipt || submitting} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50"><UploadCloud size={18} />Submit receipt</button></div>}</div>}
