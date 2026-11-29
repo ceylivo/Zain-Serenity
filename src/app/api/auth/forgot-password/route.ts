@@ -13,7 +13,7 @@ const GENERIC_RESPONSE = {
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const { ok } = rateLimit(`forgot-${ip}`, 3, 60_000);
+  const { ok } = await rateLimit(`forgot-${ip}`, 3, 60_000);
   if (!ok) return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
 
   let body: unknown;
