@@ -31,6 +31,7 @@ export async function GET(request: Request, context: Context) {
   }
   const start = new Date(`${startDate}T00:00:00.000Z`);
   const end = new Date(`${endDate}T00:00:00.000Z`);
+  const endExclusive = new Date(`${addDays(endDate, 1)}T00:00:00.000Z`);
   const days = Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
   if (days < 1 || days > 31) {
     return NextResponse.json({ error: { code: "INVALID_DATE_RANGE", message: "Availability ranges must contain between 1 and 31 days." } }, { status: 422 });
@@ -45,7 +46,7 @@ export async function GET(request: Request, context: Context) {
     Booking.find({
       ...scope,
       status: { $in: ["pending", "confirmed", "checked_in"] },
-      checkIn: { $lt: end },
+      checkIn: { $lt: endExclusive },
       checkOut: { $gt: start },
     }).select("roomTypeId checkIn checkOut").lean(),
   ]);
