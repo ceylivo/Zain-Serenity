@@ -44,9 +44,16 @@ for (const group of optionalPairs) {
 
 for (const name of ["MONGODB_MAX_POOL_SIZE", "MONGODB_MIN_POOL_SIZE"]) {
   const value = process.env[name];
-  if (value && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
-    errors.push(`${name} must be a non-negative integer`);
+  const minimum = name === "MONGODB_MAX_POOL_SIZE" ? 1 : 0;
+  if (value && (!Number.isInteger(Number(value)) || Number(value) < minimum)) {
+    errors.push(`${name} must be an integer greater than or equal to ${minimum}`);
   }
+}
+
+const maxPoolSize = Number(process.env.MONGODB_MAX_POOL_SIZE ?? 10);
+const minPoolSize = Number(process.env.MONGODB_MIN_POOL_SIZE ?? 0);
+if (minPoolSize > maxPoolSize) {
+  errors.push("MONGODB_MIN_POOL_SIZE must not exceed MONGODB_MAX_POOL_SIZE");
 }
 
 if (errors.length) {
