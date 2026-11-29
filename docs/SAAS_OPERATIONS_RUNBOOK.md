@@ -34,6 +34,7 @@ Do not commit .env files, real credentials, production database dumps, or custom
 - Use a replica set or sharded cluster; a standalone MongoDB server is not sufficient for transactional workflows.
 - Monitor connection pool saturation, transaction aborts, write conflicts, primary elections, replication lag, disk pressure, and slow queries.
 - Ensure indexes are created and verified before traffic is routed. In particular, preserve the unique inventory-day key, tenant/property membership keys, and payment/refund idempotency constraints.
+- Inventory reservations atomically decrement available capacity only when the sum of available, reserved and blocked counters does not exceed total capacity. Missing rows, negative/non-integer counters, and over-capacity rows are rejected as inconsistent rather than sold through.
 - Do not manually edit availableRooms, reservedRooms, or blockedRooms in production. Use the inventory correction workflow with its review/approval and audit trail.
 - Before any schema/index migration, take a verified backup and test the migration against a recent staging restore.
 - Avoid deleting legacy booking records or changing financial precision in place without an approved migration and reconciliation plan.
@@ -83,7 +84,7 @@ Never test restore procedures against the production database. Never copy produc
 
 Authentication registration, password-reset, and forgot-password endpoints now use an atomic MongoDB-backed fixed-window counter. Counters are shared across application instances, keys are SHA-256 hashed before storage, and expired buckets are removed by a MongoDB TTL index. The limiter fails closed when the shared database cannot enforce the limit.
 
-The limiter currently derives its client identity from `x-forwarded-for`. In production, configure the ingress/reverse proxy to strip untrusted inbound forwarding headers and set a canonical client IP. Never allow a public client to choose the identity used for rate-limit keys. Monitor database latency, TTL index health, and rate-limit storage failures.
+The limiter currently derives its client identity from `x-forwarded-for`. In production, configure the ingress/reverse proxy to strip untrusted inbound forwarding headers and set a canonical client IP. Never allow a public client to choose the identity used for rate-limit keys. Contact, registration, password-reset and forgot-password endpoints share the database-backed fixed-window mechanism but use independent action prefixes. Monitor database latency, TTL index health, and rate-limit storage failures.
 
 ## 7. Monitoring and alerting
 
