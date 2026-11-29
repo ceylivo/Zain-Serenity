@@ -6,6 +6,8 @@ const register = await readFile(new URL("../../src/app/api/auth/register/route.t
 const verify = await readFile(new URL("../../src/app/api/auth/verify/route.ts", import.meta.url), "utf8");
 const forgot = await readFile(new URL("../../src/app/api/auth/forgot-password/route.ts", import.meta.url), "utf8");
 const reset = await readFile(new URL("../../src/app/api/auth/reset-password/route.ts", import.meta.url), "utf8");
+const auth = await readFile(new URL("../../src/app/api/auth/[...nextauth]/route.ts", import.meta.url), "utf8");
+const userModel = await readFile(new URL("../../src/models/User.ts", import.meta.url), "utf8");
 
 test("new email verification tokens are hashed before persistence", () => {
   assert.match(register, /crypto\.createHash\("sha256"\)\.update\(verificationToken\)\.digest\("hex"\)/);
@@ -27,13 +29,23 @@ test("password reset tokens are hashed at rest and expire after one hour", () =>
   assert.match(forgot, /Date\.now\(\) \+ 3600_000/);
 });
 
-test("password reset atomically consumes a valid token and changes the password", () => {
+test("password reset atomically consumes a valid token, changes password and increments session version", () => {
   assert.match(reset, /resetToken: \{ \$in: \[tokenHash, token\] \}/);
   assert.match(reset, /resetTokenExpiry: \{ \$gt: Date\.now\(\) \}/);
   assert.match(reset, /User\.findOneAndUpdate\(/);
   assert.match(reset, /\$set: \{ passwordHash \}/);
+  assert.match(reset, /\$inc: \{ tokenVersion: 1 \}/);
   assert.match(reset, /\$unset: \{ resetToken: 1, resetTokenExpiry: 1 \}/);
   assert.match(reset, /rateLimit\(`reset-/);
+});
+
+test("JWT sessions are invalidated when the persisted user token version changes", () => {
+  assert.match(userModel, /tokenVersion: \{ type: Number, default: 0, min: 0 \}/);
+  assert.match(auth, /token\.tokenVersion = user\.tokenVersion \?\? 0/);
+  assert.match(auth, /User\.findById\(token\.id\)/);
+  assert.match(auth, /currentUser\.tokenVersion \?\? 0\) !== \(token\.tokenVersion \?\? 0\)/);
+  assert.match(auth, /token\.sessionInvalidated = true/);
+  assert.match(auth, /session\.user\.id = token\.sessionInvalidated \? "" : token\.id/);
 });
 
 test("verification and reset keep a legacy-token compatibility path during rollout", () => {
