@@ -64,3 +64,28 @@ test("customer booking history redirects unauthenticated visitors to login", asy
   await page.goto("/my-bookings");
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fmy-bookings/);
 });
+
+test("tenant booking API rejects unauthenticated reservation attempts", async ({ request }) => {
+  const response = await request.post("/api/tenants/demo/properties/demo/bookings", {
+    data: {},
+  });
+  expect(response.status()).toBe(401);
+  const body = await response.json();
+  expect(body.error.code).toBe("UNAUTHENTICATED");
+});
+
+test("published property details lead into the live booking journey", async ({ page, request }) => {
+  const response = await request.get("/api/public/properties?limit=1");
+  expect(response.status()).toBe(200);
+  const payload = await response.json();
+  const property = payload.data?.[0];
+  test.skip(!property?.tenant?.slug || !property?.slug, "No published property fixture is configured in this environment");
+
+  await page.goto(`/properties/${encodeURIComponent(property.tenant.slug)}/${encodeURIComponent(property.slug)}`);
+  await expect(page.getByRole("heading", { name: property.name })).toBeVisible();
+  const bookingLink = page.getByRole("link", { name: /Check dates and book/ }).first();
+  test.skip(await bookingLink.count() === 0, "Published property has no active room/rate plan fixture");
+  await bookingLink.click();
+  await expect(page).toHaveURL(new RegExp(`/book/${property.tenant.slug}/${property.slug}$`));
+  await expect(page.getByRole("heading", { name: "Make room for a better stay." })).toBeVisible();
+});
