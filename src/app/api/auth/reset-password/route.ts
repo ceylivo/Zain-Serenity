@@ -7,7 +7,7 @@ import { rateLimit } from "@/lib/rateLimiter";
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const rate = rateLimit(`reset-${ip}`, 5, 60_000);
+  const rate = await rateLimit(`reset-${ip}`, 5, 60_000);
   if (!rate.ok) return NextResponse.json({ error: "Too many attempts. Please try again after a minute." }, { status: 429 });
 
   let body: unknown;
