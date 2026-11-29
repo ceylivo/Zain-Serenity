@@ -59,3 +59,10 @@ test("CI runs customer browser smoke tests after production build", () => {
 test("CI pins the Playwright browser runner to a stable release", () => {
   assert.match(workflow, /@playwright\/test@1\.65\.1/);
 });
+
+const tsconfig = JSON.parse(await readFile(new URL("../tsconfig.json", import.meta.url), "utf8"));
+
+test("browser-only Playwright config is excluded from application TypeScript compilation", () => {
+  assert.ok(tsconfig.exclude.includes("playwright.config.ts"));
+  assert.ok(tsconfig.exclude.includes("tests/e2e"));
+});
