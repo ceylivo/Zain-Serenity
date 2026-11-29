@@ -94,6 +94,13 @@ test("cancelTenantBooking commits inventory release and rolls back missing-night
     assert.equal(releasedDays.length, 2);
     assert.ok(releasedDays.every(day => day.availableRooms === 2 && day.reservedRooms === 0));
     assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, action: "booking.cancelled" }), 1);
+
+    // Retrying a successful cancellation is idempotent and must not release inventory twice.
+    const repeated = await cancelTenantBooking(cancellationInput(validBooking));
+    assert.equal(repeated.status, "cancelled");
+    const afterRetry = await InventoryDay.find({ tenantId, propertyId, roomTypeId }).lean();
+    assert.ok(afterRetry.every(day => day.availableRooms === 2 && day.reservedRooms === 0));
+    assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, action: "booking.cancelled" }), 1);
   } finally {
     if (mongoose?.connection?.readyState && tenantId) {
       await Promise.all([
