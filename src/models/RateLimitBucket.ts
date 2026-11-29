@@ -14,8 +14,8 @@ const RateLimitBucketSchema = new Schema<IRateLimitBucket>({
   expiresAt: { type: Date, required: true },
 }, { versionKey: false });
 
-RateLimitBucketSchema.index({ key: 1, windowStart: 1 }, { unique: true });
-RateLimitBucketSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+RateLimitBucketSchema.index({ key: 1, windowStart: 1 }, { unique: true, name: "rate_limit_key_window_unique" });
+RateLimitBucketSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "rate_limit_expiry_ttl" });
 
 const RateLimitBucket: Model<IRateLimitBucket> =
   mongoose.models.RateLimitBucket || mongoose.model<IRateLimitBucket>("RateLimitBucket", RateLimitBucketSchema);
