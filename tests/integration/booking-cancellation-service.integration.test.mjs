@@ -57,9 +57,9 @@ test("cancelTenantBooking commits inventory release and rolls back missing-night
     checkIn.setUTCHours(0, 0, 0, 0);
     const checkOut = new Date(checkIn.getTime() + 2 * 86400000);
     const dates = [checkIn.toISOString().slice(0, 10), new Date(checkIn.getTime() + 86400000).toISOString().slice(0, 10)];
-    const createBooking = () => Booking.create({
+    const createBooking = (selectedRoomTypeId = roomTypeId) => Booking.create({
       tenantId, propertyId, userId: new mongoose.Types.ObjectId().toString(),
-      roomId: roomTypeId.toString(), roomTypeId, checkIn, checkOut,
+      roomId: selectedRoomTypeId.toString(), roomTypeId: selectedRoomTypeId, checkIn, checkOut,
       guests: 1, children: 0, totalPrice: 200, currency: "USD",
       status: "confirmed", paymentStatus: "unpaid",
     });
@@ -83,14 +83,15 @@ test("cancelTenantBooking commits inventory release and rolls back missing-night
     assert.equal(unchangedBooking.status, "confirmed");
     assert.deepEqual([unchangedDay.availableRooms, unchangedDay.reservedRooms], [1, 1]);
 
-    const validBooking = await createBooking();
+    const validRoomTypeId = new mongoose.Types.ObjectId();
+    const validBooking = await createBooking(validRoomTypeId);
     await InventoryDay.create(dates.map(date => ({
-      tenantId, propertyId, roomTypeId, date,
+      tenantId, propertyId, roomTypeId: validRoomTypeId, date,
       totalRooms: 2, availableRooms: 1, reservedRooms: 1, blockedRooms: 0,
     })));
     const cancelled = await cancelTenantBooking(cancellationInput(validBooking));
     assert.equal(cancelled.status, "cancelled");
-    const releasedDays = await InventoryDay.find({ tenantId, propertyId, roomTypeId }).sort({ date: 1 }).lean();
+    const releasedDays = await InventoryDay.find({ tenantId, propertyId, roomTypeId: validRoomTypeId }).sort({ date: 1 }).lean();
     assert.equal(releasedDays.length, 2);
     assert.ok(releasedDays.every(day => day.availableRooms === 2 && day.reservedRooms === 0));
     assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, action: "booking.cancelled" }), 1);
@@ -98,7 +99,7 @@ test("cancelTenantBooking commits inventory release and rolls back missing-night
     // Retrying a successful cancellation is idempotent and must not release inventory twice.
     const repeated = await cancelTenantBooking(cancellationInput(validBooking));
     assert.equal(repeated.status, "cancelled");
-    const afterRetry = await InventoryDay.find({ tenantId, propertyId, roomTypeId }).lean();
+    const afterRetry = await InventoryDay.find({ tenantId, propertyId, roomTypeId: validRoomTypeId }).lean();
     assert.ok(afterRetry.every(day => day.availableRooms === 2 && day.reservedRooms === 0));
     assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, action: "booking.cancelled" }), 1);
   } finally {
