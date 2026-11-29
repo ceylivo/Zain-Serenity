@@ -32,6 +32,12 @@ test("rate limiter resets expired windows", () => {
   }
 });
 
+test("rate limiter rejects invalid limits, windows and empty keys", () => {
+  assert.throws(() => rateLimit("invalid-limit", 0, 60_000), /positive integer/);
+  assert.throws(() => rateLimit("invalid-window", 1, 0), /positive finite duration/);
+  assert.throws(() => rateLimit("   ", 1, 60_000), /key must not be empty/);
+});
+
 test("rate limiter evicts old keys instead of growing without a bound", () => {
   assert.equal(rateLimit("bounded-oldest-key", 1, 60_000).ok, true);
   for (let index = 0; index < 10_001; index++) {
