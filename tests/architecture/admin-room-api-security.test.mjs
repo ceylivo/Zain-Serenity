@@ -26,3 +26,14 @@ test("customer booking response does not invent a currency for unclassified lega
   assert.match(customerBookings, /currency: booking\.currency \?\? property\?\.currency \?\? null/);
   assert.doesNotMatch(customerBookings, /currency: booking\.currency \?\? property\?\.currency \?\? "PKR"/);
 });
+
+test("admin room deletion is a reversible soft-disable that preserves booking history", () => {
+  assert.match(adminItem, /status: "inactive"/);
+  assert.match(adminItem, /findByIdAndUpdate/);
+  assert.doesNotMatch(adminItem, /findByIdAndDelete/);
+});
+
+test("email verification initializes JWT token version for immediate revocation checks", async () => {
+  const verifyRoute = await readFile(new URL("../../src/app/api/auth/verify/route.ts", import.meta.url), "utf8");
+  assert.match(verifyRoute, /tokenVersion: user\.tokenVersion \?\? 0/);
+});
