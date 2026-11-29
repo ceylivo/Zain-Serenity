@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Valid email, token and new password are required" }, { status: 400 });
   }
 
-  if (newPassword.length < 6 || newPassword.length > 128 ||
+  if (newPassword.length < 6 || Buffer.byteLength(newPassword, "utf8") > 72 ||
       !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) ||
       !/[0-9]/.test(newPassword)) {
     return NextResponse.json({ error: "Password must be 6–128 characters and contain uppercase, lowercase, and a number" }, { status: 400 });
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   // in one conditional database write. Only one request can consume this token.
   const user = await User.findOneAndUpdate(
     {
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       resetToken: { $in: [tokenHash, token] },
       resetTokenExpiry: { $gt: Date.now() },
     },
