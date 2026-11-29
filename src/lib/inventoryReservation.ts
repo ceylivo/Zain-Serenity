@@ -6,6 +6,7 @@ import RoomType from "@/models/RoomType";
 import Booking from "@/models/Booking";
 import RatePlan from "@/models/RatePlan";
 import { fromMinorUnits, normalizeMoney, percentageOfMinorUnits, toMinorUnits } from "@/lib/money";
+import { getDateKeyInTimeZone } from "@/lib/propertyTime";
 
 export class InventoryReservationError extends Error {
   constructor(message: string, public readonly code: "INVALID_STAY" | "ROOM_TYPE_UNAVAILABLE" | "RATE_PLAN_UNAVAILABLE" | "INSUFFICIENT_INVENTORY" | "TRANSACTION_UNAVAILABLE" | "RESERVATION_FAILED") {
@@ -21,6 +22,7 @@ export interface CreateInventoryBookingInput {
   ratePlanId: string;
   checkIn: Date;
   checkOut: Date;
+  timezone: string;
   guests: number;
   children: number;
   specialRequests?: string;
@@ -40,6 +42,16 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
       !Number.isFinite(input.checkIn.getTime()) || !Number.isFinite(input.checkOut.getTime()) || input.checkOut <= input.checkIn) {
     throw new InventoryReservationError("The requested stay or guest details are invalid.", "INVALID_STAY");
   }
+  let propertyToday: string;
+  try {
+    propertyToday = getDateKeyInTimeZone(new Date(), input.timezone);
+  } catch {
+    throw new InventoryReservationError("The property time zone is invalid.", "INVALID_STAY");
+  }
+  if (dateKey(input.checkIn) < propertyToday) {
+    throw new InventoryReservationError("Check-in must be today or a future date in the property time zone.", "INVALID_STAY");
+  }
+
   const nights = getNights(input.checkIn, input.checkOut);
   if (nights.length < 1 || nights.length > 90) throw new InventoryReservationError("Stays must be between 1 and 90 nights.", "INVALID_STAY");
 
