@@ -45,7 +45,7 @@ test("JWT sessions are invalidated when the persisted user token version changes
   assert.match(auth, /User\.findById\(token\.id\)/);
   assert.match(auth, /currentUser\.tokenVersion \?\? 0\) !== \(token\.tokenVersion \?\? 0\)/);
   assert.match(auth, /token\.sessionInvalidated = true/);
-  assert.match(auth, /session\.user\.id = token\.sessionInvalidated \? "" : token\.id/);
+  assert.match(auth, /token\.sessionInvalidated \|\| typeof token\.id !== "string"/);\n  assert.match(auth, /user: undefined/);
 });
 
 test("verification and reset keep a legacy-token compatibility path during rollout", () => {
