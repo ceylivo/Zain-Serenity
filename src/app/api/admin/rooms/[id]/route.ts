@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/dbConnect";
-import Room from "@/models/Room";
+import Room, { IRoom } from "@/models/Room";
 
 const UPDATE_FIELDS = [
   "name", "description", "price", "image", "images", "capacity", "amenities",
