@@ -66,3 +66,27 @@ test("browser-only Playwright config is excluded from application TypeScript com
   assert.ok(tsconfig.exclude.includes("playwright.config.ts"));
   assert.ok(tsconfig.exclude.includes("tests/e2e"));
 });
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const config = await readFile(new URL("../../next.config.ts", import.meta.url), "utf8");
+const script = await readFile(new URL("../../scripts/check-deployment-env.mjs", import.meta.url), "utf8");
+const pkg = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+
+test("application sends baseline browser security headers", () => {
+  for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy"]) {
+    assert.ok(config.includes(header), `Missing ${header}`);
+  }
+  assert.match(config, /poweredByHeader: false/);
+});
+
+test("production preflight checks required secrets, HTTPS origins and optional integration pairs", () => {
+  for (const name of ["MONGODB_URI", "NEXTAUTH_SECRET", "NEXTAUTH_URL", "NEXT_PUBLIC_BASE_URL", "EMAIL_USER", "EMAIL_PASS"]) {
+    assert.ok(script.includes(name), `Missing validation for ${name}`);
+  }
+  assert.match(script, /32 bytes/);
+  assert.match(script, /https:/);
+  assert.match(script, /Configure all or none/);
+  assert.equal(pkg.scripts["check:deployment-env"], "node scripts/check-deployment-env.mjs");
+});
