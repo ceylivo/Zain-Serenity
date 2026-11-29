@@ -28,6 +28,12 @@ test("receipt evidence is private and served only through short-lived authorized
   assert.match(route, /expires_at: Math\.floor\(Date\.now\(\) \/ 1000\) \+ 300/);
 });
 
+test("failed proof submission compensates by deleting private storage and receipt metadata", () => {
+  assert.match(route, /await cloudinary\.uploader\.destroy\(uploaded\.public_id/);
+  assert.match(route, /if \(savedReceiptId\) await PaymentReceipt\.deleteOne\(\{ _id: savedReceiptId \}\)/);
+  assert.match(route, /submitPaymentProof\(\{/);
+});
+
 test("receipt metadata is tenant/property scoped and unique per payment", () => {
   assert.match(model, /tenantId: \{ type: Schema\.Types\.ObjectId, ref: "Tenant", required: true/);
   assert.match(model, /propertyId: \{ type: Schema\.Types\.ObjectId, ref: "Property", required: true/);
