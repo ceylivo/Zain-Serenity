@@ -20,5 +20,6 @@ test("forgot-password uses a generic response and never leaves a failed-delivery
 
 test("forgot-password escapes the reset URL before HTML interpolation", () => {
   assert.match(route, /safeResetUrl/);
-  assert.match(route, /styledButton\(safeResetUrl,/);\n  assert.match(route, /href="\\$\\{safeResetUrl\\}"/);
+  assert.match(route, /styledButton\(safeResetUrl,/);
+  assert.match(route, /href=.*safeResetUrl/);
 });
