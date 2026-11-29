@@ -25,6 +25,9 @@ test("unknown runtime tenant roles fail closed for permission checks", () => {
 test("tenant access requires an active membership scoped to the requested tenant", () => {
   assert.match(tenantAccess, /Tenant\.findOne\(\{ slug: input\.tenantSlug \}\)/);
   assert.match(tenantAccess, /tenant\.status !== "active"/);
+  assert.match(tenantAccess, /if \(!isTenantRole\(membership\.role\)\) \{[\s\S]*?reason: "permission_denied"/);
+  assert.match(tenantAccess, /role: membership\.role,/);
+  assert.doesNotMatch(tenantAccess, /membership\.role as TenantRole/);
   assert.match(tenantAccess, /tenantId: tenant\._id,[\s\S]*?userId: new mongoose\.Types\.ObjectId\(input\.userId\),[\s\S]*?status: "active"/);
 });
 
