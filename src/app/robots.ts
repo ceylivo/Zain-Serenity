@@ -9,8 +9,8 @@ export default function robots(): MetadataRoute.Robots {
       allow: ["/", "/properties"],
       disallow: [
         "/api/",
-        "/admin/",
-        "/workspace/",
+        "/admin",
+        "/workspace",
         "/login",
         "/register",
         "/forgot-password",
