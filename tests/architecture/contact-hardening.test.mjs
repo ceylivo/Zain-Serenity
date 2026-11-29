@@ -20,3 +20,16 @@ test("contact email HTML escapes user-controlled fields and keeps reply address 
   assert.match(contact, /replyTo: cleanEmail/);
   assert.doesNotMatch(contact, /subject:.*cleanName/);
 });
+
+test("mail delivery uses the patched isolated Nodemailer 10 alias", async () => {
+  const [register, forgot, packageJson] = await Promise.all([
+    readFile(new URL("../../src/app/api/auth/register/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../src/app/api/auth/forgot-password/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../package.json", import.meta.url), "utf8").then(JSON.parse),
+  ]);
+  assert.match(contact, /from "nodemailer10"/);
+  assert.match(register, /from "nodemailer10"/);
+  assert.match(forgot, /from "nodemailer10"/);
+  assert.equal(packageJson.dependencies.nodemailer10, "npm:nodemailer@10.6.1");
+  assert.equal(packageJson.dependencies.nodemailer, undefined);
+});
