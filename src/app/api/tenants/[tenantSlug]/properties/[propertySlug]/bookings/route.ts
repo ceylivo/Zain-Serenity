@@ -74,7 +74,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ data: booking }, { status: 201 });
   } catch (error) {
     if (error instanceof InventoryReservationError) {
-      const status = error.code === "INSUFFICIENT_INVENTORY" ? 409
+      const status = error.code === "INSUFFICIENT_INVENTORY" || error.code === "INVENTORY_INCONSISTENT" ? 409
         : error.code === "TRANSACTION_UNAVAILABLE" ? 503
         : error.code === "RESERVATION_FAILED" ? 500
         : 422;
