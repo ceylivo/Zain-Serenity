@@ -23,3 +23,8 @@ test("legacy booking reads are bounded to prevent unbounded result payloads", ()
   assert.match(route, /\.limit\(500\)/);
   assert.match(route, /\.limit\(200\)/);
 });
+
+test("legacy admin booking listing cannot read tenant-scoped SaaS bookings", () => {
+  assert.match(route, /Booking\.find\(\{ tenantId: null \}\)/);
+  assert.doesNotMatch(route, /Booking\.find\(\{\}\)/);
+});
