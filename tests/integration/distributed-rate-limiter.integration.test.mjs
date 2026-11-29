@@ -19,6 +19,7 @@ test("MongoDB rate limiter enforces one atomic shared counter across concurrent 
   let mongoose, dbConnect, rateLimit, RateLimitBucket;
   const key = `rate-limit-integration:${randomUUID()}`;
   const digest = createHash("sha256").update(key).digest("hex");
+  const windowMs = 60_000_000;
 
   Module._resolveFilename = function(request, parent, isMain, options) {
     if (request.startsWith("@/")) request = path.join(process.cwd(), "src", request.slice(2));
@@ -47,16 +48,16 @@ test("MongoDB rate limiter enforces one atomic shared counter across concurrent 
     ({ default: RateLimitBucket } = projectRequire("./src/models/RateLimitBucket.ts"));
     await dbConnect();
 
-    const results = await Promise.all(Array.from({ length: 10 }, () => rateLimit(key, 3, 60_000)));
+    const results = await Promise.all(Array.from({ length: 10 }, () => rateLimit(key, 3, windowMs)));
     assert.equal(results.filter((result) => result.ok).length, 3);
     assert.equal(results.filter((result) => !result.ok).length, 7);
     const now = new Date();
-    const windowStart = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+    const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
     const bucket = await RateLimitBucket.findOne({ key: digest, windowStart }).lean();
     assert.equal(bucket.count, 10);
     assert.equal(typeof bucket.expiresAt.getTime(), "number");
-    await assert.rejects(rateLimit(" ", 3, 60_000), TypeError);
-    await assert.rejects(rateLimit("invalid-limit", 0, 60_000), RangeError);
+    await assert.rejects(rateLimit(" ", 3, windowMs), TypeError);
+    await assert.rejects(rateLimit("invalid-limit", 0, windowMs), RangeError);
   } finally {
     if (mongoose?.connection?.readyState) {
       await RateLimitBucket?.deleteMany({ key: digest });
