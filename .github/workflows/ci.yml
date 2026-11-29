@@ -98,6 +98,14 @@ jobs:
           NEXTAUTH_SECRET: ci-only-not-a-production-secret
           NEXTAUTH_URL: http://127.0.0.1:3000
           NEXT_PUBLIC_BASE_URL: http://127.0.0.1:3000
+      - name: Upload browser test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Stop MongoDB container
         if: always()
         run: docker rm --force zain-serenity-mongodb || true
