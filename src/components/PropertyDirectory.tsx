@@ -51,7 +51,7 @@ export default function PropertyDirectory() {
     return () => { clearTimeout(debounce); controller.abort(); };
   }, [query, page]);
 
-  return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#ccfbf1_0%,_#f8fafc_42%,_#f8fafc_100%)] px-4 py-12 sm:py-16">
+  return <section className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#ccfbf1_0%,_#f8fafc_42%,_#f8fafc_100%)] px-4 py-12 sm:py-16">
     <div className="mx-auto max-w-7xl space-y-8">
       <header className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 px-6 py-12 text-white shadow-xl sm:px-10 sm:py-16">
         <p className="text-xs font-bold uppercase tracking-[.24em] text-teal-300">Discover your next stay</p>
@@ -75,5 +75,5 @@ export default function PropertyDirectory() {
         {pages > 1 && <nav aria-label="Property pages" className="flex items-center justify-center gap-3"><button type="button" disabled={page <= 1 || loading} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-40">Previous</button><span className="text-sm text-slate-500">Page {page} of {pages}</span><button type="button" disabled={page >= pages || loading} onClick={() => setPage((value) => Math.min(pages, value + 1))} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-40">Next</button></nav>}
       </section>
     </div>
-  </main>;
+  </section>;
 }
