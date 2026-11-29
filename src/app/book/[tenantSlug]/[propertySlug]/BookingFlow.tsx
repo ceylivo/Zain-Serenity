@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, CreditCard, Loader2, UploadCloud } from "lucide-react";
@@ -64,9 +65,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const [guests, setGuests] = useState(1);
   const [children, setChildren] = useState(0);
   const [specialRequests, setSpecialRequests] = useState("");
-  const [availability, setAvailability] = useState<Availability[]>([]);
-  const [availabilityLoading, setAvailabilityLoading] = useState(false);
-  const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityState, setAvailabilityState] = useState<{ key: string; roomTypes: Availability[]; error: string }>({ key: "", roomTypes: [], error: "" });
   const [booking, setBooking] = useState<CreatedBooking | null>(null);
   const [payment, setPayment] = useState<CreatedPayment | null>(null);
   const [method, setMethod] = useState<PaymentMethod | "">("");
@@ -115,37 +114,53 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
     return () => { active = false; };
   }, [base]);
 
+  const availabilityKey = `${tenantSlug}|${propertySlug}|${checkIn}|${checkOut}`;
+  const validDateRange = Boolean(checkIn && checkOut && checkOut > checkIn);
+  const requestedNights = validDateRange
+    ? Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000)
+    : 0;
+  const availabilityRangeError = validDateRange && (requestedNights < 1 || requestedNights > 31)
+    ? "Choose a stay between 1 and 31 nights to check live availability."
+    : "";
+  const hasCurrentAvailability = availabilityState.key === availabilityKey;
+  const availabilityLoading = validDateRange && !availabilityRangeError && !hasCurrentAvailability;
+  const availabilityError = availabilityRangeError || (hasCurrentAvailability ? availabilityState.error : "");
+  const availability = hasCurrentAvailability ? availabilityState.roomTypes : [];
+
   useEffect(() => {
-    if (!checkIn || !checkOut || checkOut <= checkIn) {
-      setAvailability([]);
-      setAvailabilityError("");
-      setAvailabilityLoading(false);
-      return;
-    }
+    if (!checkIn || !checkOut || checkOut <= checkIn) return;
     const nights = Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000);
-    if (nights < 1 || nights > 31) {
-      setAvailability([]);
-      setAvailabilityError("Choose a stay between 1 and 31 nights to check live availability.");
-      setAvailabilityLoading(false);
-      return;
-    }
+    if (nights < 1 || nights > 31) return;
+
+    const requestKey = `${tenantSlug}|${propertySlug}|${checkIn}|${checkOut}`;
     const controller = new AbortController();
-    setAvailabilityLoading(true);
-    setAvailabilityError("");
     void (async () => {
       try {
-        const params = new URLSearchParams({ startDate: checkIn, endDate: new Date(Date.parse(`${checkOut}T00:00:00Z`) - 86400000).toISOString().slice(0, 10) });
-        const response = await fetch(`/api/public/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/availability?${params}`, { cache: "no-store", signal: controller.signal });
+        const params = new URLSearchParams({
+          startDate: checkIn,
+          endDate: new Date(Date.parse(`${checkOut}T00:00:00Z`) - 86400000).toISOString().slice(0, 10),
+        });
+        const response = await fetch(
+          `/api/public/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/availability?${params}`,
+          { cache: "no-store", signal: controller.signal },
+        );
         const body = await response.json();
         if (!response.ok) throw new Error(body.error?.message || "Availability could not be checked.");
-        setAvailability(Array.isArray(body.data?.roomTypes) ? body.data.roomTypes as Availability[] : []);
+        if (!controller.signal.aborted) {
+          setAvailabilityState({
+            key: requestKey,
+            roomTypes: Array.isArray(body.data?.roomTypes) ? body.data.roomTypes as Availability[] : [],
+            error: "",
+          });
+        }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setAvailability([]);
-          setAvailabilityError(cause instanceof Error ? cause.message : "Availability could not be checked.");
+          setAvailabilityState({
+            key: requestKey,
+            roomTypes: [],
+            error: cause instanceof Error ? cause.message : "Availability could not be checked.",
+          });
         }
-      } finally {
-        if (!controller.signal.aborted) setAvailabilityLoading(false);
       }
     })();
     return () => controller.abort();
@@ -261,7 +276,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
         {!booking && rooms.length > 0 && <form onSubmit={createBooking} className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_18px_55px_-35px_rgba(15,23,42,.35)] sm:p-8">
           <label className="block text-sm font-semibold text-slate-700">Room type<select value={roomTypeId} onChange={(event) => { const nextRoomTypeId = event.target.value; setRoomTypeId(nextRoomTypeId); setRatePlanId(rates.find((item) => item.roomTypeId === nextRoomTypeId)?._id ?? ""); }} required className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3">{rooms.map((room) => <option key={room._id} value={room._id}>{room.name} · up to {room.maxAdults} adults{room.maxChildren ? ` + ${room.maxChildren} children` : ""}</option>)}</select></label>
           {selectedRoom && <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-            {selectedRoom.images?.[0] && <img src={selectedRoom.images[0]} alt={selectedRoom.name} className="h-52 w-full object-cover" loading="lazy"/>}
+            {selectedRoom.images?.[0] && <Image unoptimized src={selectedRoom.images[0]} alt={selectedRoom.name} width={1200} height={480} sizes="(max-width: 640px) 100vw, 720px" className="h-52 w-full object-cover"/>}
             <div className="p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-slate-950">{selectedRoom.name}</h2><span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600">Up to {selectedRoom.maxAdults} adults</span></div>
               {selectedRoom.description && <p className="mt-2 text-sm leading-6 text-slate-600">{selectedRoom.description}</p>}
               {!!selectedRoom.amenities?.length && <div className="mt-3 flex flex-wrap gap-2">{selectedRoom.amenities.slice(0,8).map((amenity) => <span key={amenity} className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">{amenity}</span>)}</div>}
