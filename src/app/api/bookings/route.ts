@@ -120,8 +120,8 @@ export async function GET() {
 
   if (session.user.role === "admin") {
     // This legacy endpoint is not tenant-contextualized. Keep it restricted to legacy\n    // bookings without a tenant so platform-wide reads cannot expose SaaS tenant data.\n    const allBookings = await Booking.find({ tenantId: null }).sort({ createdAt: -1 }).limit(500).lean();
-    const roomIds = [...new Set(allBookings.map((b) => b.roomId))];
-    const userIds = [...new Set(allBookings.map((b) => b.userId))];
+    const roomIds: string[] = [...new Set(allBookings.map((b) => b.roomId))];
+    const userIds: string[] = [...new Set(allBookings.map((b) => b.userId))];
     const rooms = await Room.find({ _id: { $in: roomIds } }, "name").lean();
     const users = await User.find({ _id: { $in: userIds } }, "email").lean();
     const roomMap: Record<string, string> = {};
@@ -139,7 +139,7 @@ export async function GET() {
     .sort({ createdAt: -1 })
     .limit(200)
     .lean();
-  const roomIds = [...new Set(userBookings.map((b) => b.roomId))];
+  const roomIds: string[] = [...new Set(userBookings.map((b) => b.roomId))];
   const rooms = await Room.find({ _id: { $in: roomIds } }, "name").lean();
   const roomMap: Record<string, string> = {};
   rooms.forEach((r) => (roomMap[r._id.toString()] = r.name));
