@@ -33,3 +33,10 @@ test("mail delivery uses the patched isolated Nodemailer 10 alias", async () => 
   assert.equal(packageJson.dependencies.nodemailer10, "npm:nodemailer@10.6.1");
   assert.equal(packageJson.dependencies.nodemailer, undefined);
 });
+
+test("npm install intentionally omits NextAuth's unused optional Nodemailer peer", async () => {
+  const fs = await import("node:fs/promises");
+  const npmrc = await fs.readFile(new URL("../../.npmrc", import.meta.url), "utf8");
+  assert.match(npmrc, /NextAuth's optional EmailProvider Nodemailer peer is unused/);
+  assert.match(npmrc, /legacy-peer-deps=true/);
+});
