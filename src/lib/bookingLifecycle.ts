@@ -109,11 +109,10 @@ export async function cancelTenantBooking(input: {
             { new: true, session }
           );
           if (!released) {
-            const exists = await InventoryDay.exists({
-              tenantId: input.tenantId, propertyId: input.propertyId,
-              roomTypeId: booking.roomTypeId, date,
-            }).session(session);
-            if (exists) throw new BookingLifecycleError("Inventory counters are inconsistent; cancellation was rolled back.", "INVENTORY_INCONSISTENT");
+            // A room-type booking must have a matching inventory-day reservation.
+            // Missing rows and invalid counters both indicate drift; never cancel
+            // the booking while silently losing the reserved capacity.
+            throw new BookingLifecycleError("Inventory reservation is missing or inconsistent; cancellation was rolled back.", "INVENTORY_INCONSISTENT");
           }
         }
       }
