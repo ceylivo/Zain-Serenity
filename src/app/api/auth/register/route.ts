@@ -45,6 +45,7 @@ export async function POST(req: Request) {
 
   const passwordHash = await bcrypt.hash(password, 12);
   const verificationToken = crypto.randomBytes(32).toString("hex");
+  const verificationTokenHash = crypto.createHash("sha256").update(verificationToken).digest("hex");
 
   // Save user with token and expiry (1 hour)
   await User.create({
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
     email,
     passwordHash,
     role: "customer",
-    verificationToken,
+    verificationToken: verificationTokenHash,
     verificationTokenExpiry: Date.now() + 3600_000,
     isVerified: false,
   });
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
     },
   });
 
-  const verifyUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/verify?token=${verificationToken}&email=${email}`;
+  const verifyUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/verify?token=${verificationToken}&email=${encodeURIComponent(email)}`;
 
   await transporter.sendMail({
     from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
