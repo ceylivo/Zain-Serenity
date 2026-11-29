@@ -3,6 +3,7 @@ import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import { encode } from "next-auth/jwt";
 import { cookies } from "next/headers";
+import crypto from "crypto";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -14,21 +15,25 @@ export async function GET(req: Request) {
   }
 
   await dbConnect();
-  const user = await User.findOne({ email, verificationToken: token });
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  // Require an unexpired token and consume it atomically. The raw-token fallback
+  // supports verification links issued before token hashing was introduced.
+  const user = await User.findOneAndUpdate(
+    {
+      email,
+      verificationToken: { $in: [tokenHash, token] },
+      verificationTokenExpiry: { $gt: Date.now() },
+      isVerified: false,
+    },
+    {
+      $set: { isVerified: true },
+      $unset: { verificationToken: 1, verificationTokenExpiry: 1 },
+    },
+    { new: true, runValidators: true },
+  );
   if (!user) {
-    return NextResponse.redirect(new URL("/login?error=invalid_token", req.url));
+    return NextResponse.redirect(new URL("/login?error=invalid_or_expired_token", req.url));
   }
-
-  // Check expiry
-  if (user.verificationTokenExpiry && user.verificationTokenExpiry < Date.now()) {
-    return NextResponse.redirect(new URL("/login?error=expired_token", req.url));
-  }
-
-  // Mark verified
-  user.isVerified = true;
-  user.verificationToken = undefined;
-  user.verificationTokenExpiry = undefined;
-  await user.save();
 
   // Auto‑login: create a JWT session token
   const sessionToken = await encode({
@@ -42,7 +47,7 @@ export async function GET(req: Request) {
   });
 
   const cookieStore = await cookies();
-  cookieStore.set("next-auth.session-token", sessionToken, {
+  cookieStore.set(process.env.NODE_ENV === "production" ? "__Secure-next-auth.session-token" : "next-auth.session-token", sessionToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
