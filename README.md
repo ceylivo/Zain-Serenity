@@ -96,7 +96,7 @@
 
 ## ✨ Overview
 
-**Zain's Serenity** is a complete luxury coastal retreat website that offers a seamless booking experience for guests while providing a powerful admin dashboard for managing rooms, bookings, users, gallery images, and analytics. Built with cutting-edge technologies, the website delivers a premium user experience with smooth animations, 3D room tours, and real-time availability management.
+**Zain's Serenity** is evolving from a single-property hospitality website into a multi-tenant hospitality SaaS foundation. The workspace includes tenant/property management, role-scoped operations, room-type inventory, transactional booking and cancellation workflows, payment/refund records, housekeeping and maintenance operations, and a public property discovery and booking journey. Runtime readiness still depends on the release gates and deployment configuration below; a code path alone does not imply that external payments, backups, or production monitoring are configured.
 
 The project represents the vision of **Zain Shah** — a sanctuary where nature, culture, and luxury coexist. From the initial discovery of Crystal Cove in 2009 to a world-class resort recognized among the **Top 10 Luxury Resorts Worldwide** in 2025, this digital platform brings that dream to life.
 
@@ -1156,3 +1156,36 @@ SOFTWARE.
 
 </div>
 ```
+
+## SaaS workspace and release status
+
+The development workspace is maintained on `ceylivo/Zain-Serenity`, branch `feat/hospitality-saas-foundation`. The canonical repository `zainshah3464/Zain-Serenity` is not modified by workspace development; changes are review artifacts for the owner to transfer deliberately.
+
+Customer-facing SaaS routes include:
+
+- `/properties` — searchable, paginated active property directory.
+- `/properties/{tenantSlug}/{propertySlug}` — public property details, active room types and active rate plans.
+- `/book/{tenantSlug}/{propertySlug}` — authenticated booking journey with server-side rate calculation and transactional inventory reservation.
+- `/my-bookings` — customer reservation history.
+
+The operational workspace includes tenant/property-scoped booking, inventory, room assignment, housekeeping, maintenance, payment verification, refunds, and reconciliation screens.
+
+### Payment and deployment boundaries
+
+- Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival are operational methods only when configured by the tenant; staff verification/collection is distinct from an automatic provider charge.
+- Stripe/live card processing is not enabled merely by the existence of payment records or refund workflows. Provider credentials, signed webhook integration, idempotency and end-to-end test evidence are separate release requirements.
+- Multi-document booking, cancellation, assignment and financial workflows require MongoDB replica-set or sharded-cluster transaction support.
+- Production release requires the exact-commit CI pipeline, tenant-isolation verification, staging customer journey, dependency audit, backup/restore drill, monitoring, and an owner-approved deployment.
+- Do not interpret legacy resort marketing statements or screenshots as proof that the SaaS workspace has been deployed or that external integrations are configured.
+
+Run the local quality gates with:
+
+```bash
+npm ci
+npm run lint:saas
+npm run typecheck
+npm test
+npm run build
+```
+
+The GitHub Actions workflow runs these gates with a MongoDB replica-set service. See [the SaaS Operations and Recovery Runbook](docs/SAAS_OPERATIONS_RUNBOOK.md) for release and recovery requirements.
