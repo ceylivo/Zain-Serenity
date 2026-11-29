@@ -70,7 +70,7 @@ export async function PUT(req: Request, context: { params: Promise<{ id: string 
   if (error) return NextResponse.json({ error }, { status: 422 });
   await dbConnect();
   try {
-    const room = await Room.findByIdAndUpdate(id, { $set: data } as Partial<IRoom>, { new: true, runValidators: true });
+    const room = await Room.findByIdAndUpdate(id, data as unknown as Partial<IRoom>, { new: true, runValidators: true });
     if (!room) return NextResponse.json({ error: "Room not found." }, { status: 404 });
     return NextResponse.json(room);
   } catch {
