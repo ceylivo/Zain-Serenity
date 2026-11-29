@@ -24,6 +24,7 @@ test("customer booking page checks live availability and cancels stale requests"
   assert.match(bookingFlow, /AbortController/);
   assert.match(bookingFlow, /availabilityLoading/);
   assert.match(bookingFlow, /selectedAvailability\.available/);
+  assert.match(bookingFlow, /sold out for one or more selected nights/);
   assert.match(bookingFlow, /aria-live="polite"/);
   assert.match(bookingFlow, /Make room for a better stay/);
 });
