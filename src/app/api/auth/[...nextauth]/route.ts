@@ -118,9 +118,14 @@ export const authOptions: AuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      // Returning no user makes existing API guards (session?.user) fail closed
+      // after revocation; an empty ID on a still-present user object is unsafe.
+      if (token.sessionInvalidated || typeof token.id !== "string" || !token.id) {
+        return { ...session, user: undefined };
+      }
       if (session.user) {
-        session.user.id = token.sessionInvalidated ? "" : token.id;
-        session.user.role = token.sessionInvalidated ? "" : token.role;
+        session.user.id = token.id;
+        session.user.role = token.role;
       }
       return session;
     },
