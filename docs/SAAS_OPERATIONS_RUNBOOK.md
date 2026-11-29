@@ -6,15 +6,16 @@ This runbook is a deployment checklist for the SaaS foundation. It does not asse
 
 Before deploying a release:
 
-1. Confirm the exact commit SHA and review its diff.
-2. Require the CI workflow to pass on that exact SHA: npm audit --audit-level=high, npm run lint:saas, npm run typecheck, npm test, and npm run build.
-3. Confirm MongoDB runs as a replica set or sharded cluster. Booking, cancellation, room assignment, payment, refund, and inventory correction flows rely on transactions.
-4. Confirm the deployment environment has the required secrets and valid URLs; never copy CI-only secrets into production.
-5. Verify tenant/property access with at least two separate tenants and a restricted property-level membership.
-6. Verify a customer booking from availability through cancellation, and an operations booking through assignment, check-in, check-out, and turnover housekeeping.
-7. Verify payment collection and refund procedures against the configured provider or manual payment workflow. Do not treat a database status transition as proof that an external bank/provider transfer occurred.
-8. Complete browser-based customer booking E2E tests and review public/workspace interfaces at mobile breakpoints. Record keyboard navigation, focus visibility, form labels/errors, contrast, reduced-motion behavior, and Urdu RTL results; static architecture tests are not substitutes.
-9. Obtain an explicit release approval and a rollback owner.
+1. Run `npm run check:deployment-env` in the production deployment environment and resolve every reported configuration error.
+2. Confirm the exact commit SHA and review its diff.
+3. Require the CI workflow to pass on that exact SHA: npm audit --audit-level=high, npm run lint:saas, npm run typecheck, npm test, and npm run build.
+4. Confirm MongoDB runs as a replica set or sharded cluster. Booking, cancellation, room assignment, payment, refund, and inventory correction flows rely on transactions.
+5. Confirm the deployment environment has the required secrets and valid URLs; never copy CI-only secrets into production.
+6. Verify tenant/property access with at least two separate tenants and a restricted property-level membership.
+7. Verify a customer booking from availability through cancellation, and an operations booking through assignment, check-in, check-out, and turnover housekeeping.
+8. Verify payment collection and refund procedures against the configured provider or manual payment workflow. Do not treat a database status transition as proof that an external bank/provider transfer occurred.
+9. Complete browser-based customer booking E2E tests and review public/workspace interfaces at mobile breakpoints. Record keyboard navigation, focus visibility, form labels/errors, contrast, reduced-motion behavior, and Urdu RTL results; static architecture tests are not substitutes.
+10. Obtain an explicit release approval and a rollback owner.
 
 ## 2. Environment configuration
 
@@ -29,7 +30,7 @@ Required application configuration is documented in .env.example. Validate value
 - CLOUDINARY_*: only when image upload integration is enabled.
 - MONGODB_MAX_POOL_SIZE and MONGODB_MIN_POOL_SIZE: tune against deployment concurrency and MongoDB connection limits.
 
-Do not commit .env files, real credentials, production database dumps, or customer data. Keep staging and production credentials separate.
+Do not commit .env files, real credentials, production database dumps, or customer data. The environment preflight validates required secrets and HTTPS origins; it does not prove that credentials work or that external services are reachable. Keep staging and production credentials separate.
 
 ## 3. Database and transaction requirements
 
