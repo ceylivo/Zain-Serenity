@@ -39,3 +39,18 @@ test("cash-on-arrival remains pending until staff collection", async () => {
   assert.ok(page.includes("Property staff will record cash when received."));
   assert.ok(page.includes('payment.method === "cash_on_arrival"'));
 });
+
+test("customer cannot reserve until live availability and a valid rate plan are confirmed", async () => {
+  const page = await read("../../src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx");
+  assert.match(page, /availabilityLoading \|\| availabilityError \|\| !selectedAvailability/);
+  assert.match(page, /!selectedAvailability\?\.available/);
+  assert.match(page, /!selectedRate/);
+});
+
+test("customer guest counts are checked against the selected room occupancy", async () => {
+  const page = await read("../../src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx");
+  assert.match(page, /guests > selectedRoom\.maxAdults/);
+  assert.match(page, /children > selectedRoom\.maxChildren/);
+  assert.match(page, /Number\.isInteger\(guests\)/);
+  assert.match(page, /Number\.isInteger\(children\)/);
+});
