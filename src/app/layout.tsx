@@ -50,7 +50,7 @@ const appleIconDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(appleIcon
 
 // ─── Professional Metadata ───────────────────────────────
 export const metadata: Metadata = {
-  metadataBase: new URL("https://zainserenity.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app"),
   title: {
     default: "Zain Serenity | Hospitality Operations Platform",
     template: "%s | Zain Serenity",
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
   publisher: "Zain Serenity",
   openGraph: {
     type: "website",
-    url: "https://zainserenity.vercel.app",
+    url: process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app",
     siteName: "Zain Serenity",
     title: "Zain Serenity | Hospitality Operations Platform",
     description: "Manage reservations, rooms, payments and property operations in one hospitality platform.",
@@ -118,21 +118,25 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-gradient-to-b from-white via-green-50/10 to-gray-50 text-gray-800 antialiased">
-        {/* GA4 Tracking Scripts */}
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID}`}
-          strategy="afterInteractive"
-        />
-        <Script id="ga4-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${process.env.NEXT_PUBLIC_GA_ID}', {
-              page_path: window.location.pathname,
-            });
-          `}
-        </Script>
+        {/* Load analytics only when an explicit measurement ID is configured. */}
+        {process.env.NEXT_PUBLIC_GA_ID ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${process.env.NEXT_PUBLIC_GA_ID}', {
+                  page_path: window.location.pathname,
+                });
+              `}
+            </Script>
+          </>
+        ) : null}
 
         <HeroLoadingProvider>
           <Providers>
