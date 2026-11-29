@@ -161,6 +161,13 @@ test("createInventoryBooking enforces real MongoDB reservation and rollback beha
     assert.equal(await InventoryDay.countDocuments({
       tenantId: invalid.tenantId, propertyId: invalid.propertyId,
     }), 0);
+    await assert.rejects(
+      createInventoryBooking({ ...invalid.input, timezone: "Invalid/Property_Zone" }),
+      error => error && error.code === "INVALID_STAY",
+    );
+    assert.equal(await InventoryDay.countDocuments({
+      tenantId: invalid.tenantId, propertyId: invalid.propertyId,
+    }), 0);
   } finally {
     if (mongoose?.connection?.readyState) {
       for (const tenantId of tenantIds) {
