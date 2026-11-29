@@ -1,0 +1,111 @@
+name: Dependency Remediation Candidate
+
+on:
+  push:
+    branches:
+      - feat/hospitality-saas-foundation
+    paths:
+      - .github/workflows/dependency-remediation.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-remediation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  remediate:
+    name: Update vulnerable dependencies and validate compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "true"
+      MONGODB_URI: mongodb://127.0.0.1:27017/zain_serenity_ci?replicaSet=rs0
+    steps:
+      - name: Checkout workspace branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start MongoDB replica-set container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name zain-serenity-mongodb \
+            --publish 127.0.0.1:27017:27017 \
+            mongo:7 mongod --replSet rs0 --bind_ip_all
+          for attempt in {1..30}; do
+            if docker exec zain-serenity-mongodb mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'; then break; fi
+            if [ "$attempt" -eq 30 ]; then docker logs zain-serenity-mongodb; exit 1; fi
+            sleep 2
+          done
+          docker exec zain-serenity-mongodb mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in {1..30}; do
+            if docker exec zain-serenity-mongodb mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then exit 0; fi
+            sleep 2
+          done
+          docker logs zain-serenity-mongodb
+          exit 1
+      - name: Update known vulnerable direct packages
+        run: |
+          npm pkg set 'dependencies.next=16.4.6' 'devDependencies.eslint-config-next=16.4.6' 'dependencies.nodemailer=^10.6.1'
+          npm install --package-lock-only --ignore-scripts
+      - name: Install updated locked dependencies
+        run: npm ci
+      - name: Apply non-breaking transitive security fixes
+        run: npm audit fix
+      - name: Commit dependency remediation candidate to workspace branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes to commit"
+          else
+            git commit -m "fix(deps): remediate audited framework and mail vulnerabilities"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+      - name: Audit updated dependency tree
+        run: npm audit --audit-level=high
+      - name: Lint SaaS foundation
+        run: npm run lint:saas
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit and MongoDB integration tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+        env:
+          NEXTAUTH_SECRET: ci-only-not-a-production-secret
+          NEXTAUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_BASE_URL: http://localhost:3000
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.65.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Customer-facing browser smoke tests
+        run: npm run test:e2e
+        env:
+          NEXTAUTH_SECRET: ci-only-not-a-production-secret
+          NEXTAUTH_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_BASE_URL: http://127.0.0.1:3000
+      - name: Upload remediation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-diagnostics
+          path: |
+            npm-audit.json
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stop MongoDB container
+        if: always()
+        run: docker rm --force zain-serenity-mongodb || true
