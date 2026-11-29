@@ -9,7 +9,7 @@ import { fromMinorUnits, normalizeMoney, percentageOfMinorUnits, toMinorUnits } 
 import { getDateKeyInTimeZone } from "@/lib/propertyTime";
 
 export class InventoryReservationError extends Error {
-  constructor(message: string, public readonly code: "INVALID_STAY" | "ROOM_TYPE_UNAVAILABLE" | "RATE_PLAN_UNAVAILABLE" | "INSUFFICIENT_INVENTORY" | "TRANSACTION_UNAVAILABLE" | "RESERVATION_FAILED") {
+  constructor(message: string, public readonly code: "INVALID_STAY" | "ROOM_TYPE_UNAVAILABLE" | "RATE_PLAN_UNAVAILABLE" | "INSUFFICIENT_INVENTORY" | "INVENTORY_INCONSISTENT" | "TRANSACTION_UNAVAILABLE" | "RESERVATION_FAILED") {
     super(message);
     this.name = "InventoryReservationError";
   }
@@ -113,11 +113,32 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
     await session.withTransaction(async () => {
       for (const date of nights) {
         const claimed = await InventoryDay.findOneAndUpdate(
-          { tenantId: input.tenantId, propertyId: input.propertyId, roomTypeId, date, availableRooms: { $gt: 0 } },
+          {
+            tenantId: input.tenantId, propertyId: input.propertyId, roomTypeId, date,
+            availableRooms: { $gt: 0 },
+            $expr: {
+              $lte: [
+                { $add: ["$availableRooms", "$reservedRooms", "$blockedRooms"] },
+                "$totalRooms",
+              ],
+            },
+          },
           { $inc: { availableRooms: -1, reservedRooms: 1 } },
           { new: true, session }
         );
-        if (!claimed) throw new InventoryReservationError("No inventory remains for one or more selected nights.", "INSUFFICIENT_INVENTORY");
+        if (!claimed) {
+          const current = await InventoryDay.findOne({
+            tenantId: input.tenantId, propertyId: input.propertyId, roomTypeId, date,
+          }).session(session).lean();
+          if (!current ||
+              ![current.totalRooms, current.availableRooms, current.reservedRooms, current.blockedRooms].every(Number.isSafeInteger) ||
+              current.totalRooms < 0 || current.availableRooms < 0 || current.reservedRooms < 0 ||
+              current.blockedRooms < 0 ||
+              current.availableRooms + current.reservedRooms + current.blockedRooms > current.totalRooms) {
+            throw new InventoryReservationError("Inventory counters are missing or inconsistent; reservation was rolled back.", "INVENTORY_INCONSISTENT");
+          }
+          throw new InventoryReservationError("No inventory remains for one or more selected nights.", "INSUFFICIENT_INVENTORY");
+        }
       }
 
       const [booking] = await Booking.create([{
