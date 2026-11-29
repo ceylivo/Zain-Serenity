@@ -46,3 +46,12 @@ test("global accessibility styles provide visible focus and reduced-motion suppo
   assert.match(styles, /scroll-behavior: auto/);
   assert.match(styles, /\.skip-link:focus/);
 });
+
+const browserWorkflow = workflow;
+
+test("CI runs customer browser smoke tests after production build", () => {
+  assert.match(browserWorkflow, /npm install --no-save --package-lock=false @playwright\/test/);
+  assert.match(browserWorkflow, /npx playwright install --with-deps chromium/);
+  assert.match(browserWorkflow, /npm run test:e2e/);
+  assert.match(packageJson.scripts["test:e2e"], /^playwright test$/);
+});
