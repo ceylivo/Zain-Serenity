@@ -34,6 +34,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     </Link>;
   });
   return <div className="min-h-screen bg-[#f6f8fb] text-slate-900">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:flex lg:flex-col">
       <Link href="/workspace" className="flex h-16 items-center gap-3 border-b border-slate-100 px-5">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-sm font-bold text-white">ZS</span>
@@ -48,7 +49,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
         <Link href="/" className="text-xs font-medium text-slate-500 hover:text-teal-700">Public site</Link>
       </header>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[min(19rem,85vw)] bg-white p-4 shadow-xl" onClick={(event) => event.stopPropagation()}><div className="mb-5 flex items-center justify-between"><span className="font-bold">Zain Serenity</span><button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 hover:bg-slate-100"><X size={18}/></button></div><nav aria-label="Mobile workspace navigation" className="space-y-1">{links(true)}</nav></aside></div>}
-      <main className="min-h-[calc(100vh-4rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-4rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
     </div>
   </div>;
 }
