@@ -4,8 +4,7 @@ on:
   push:
     branches:
       - feat/hospitality-saas-foundation
-    paths:
-      - .github/workflows/dependency-remediation.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
