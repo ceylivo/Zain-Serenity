@@ -12,7 +12,7 @@ const userModel = await readFile(new URL("../../src/models/User.ts", import.meta
 test("new email verification tokens are hashed before persistence", () => {
   assert.match(register, /crypto\.createHash\("sha256"\)\.update\(verificationToken\)\.digest\("hex"\)/);
   assert.match(register, /verificationToken: verificationTokenHash/);
-  assert.match(register, /encodeURIComponent\(email\)/);
+  assert.match(register, /verifyUrl\\.searchParams\\.set\\("email", email\\)/);\n  assert.match(register, /escapeHtml\\(verifyUrl\\.toString\\(\\)\\)/);
 });
 
 test("email verification requires an unexpired token and consumes it atomically once", () => {
