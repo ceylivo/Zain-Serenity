@@ -11,7 +11,7 @@ const navbar = await readFile(new URL("../../src/components/Navbar.tsx", import.
 
 test("public directory only lists active properties belonging to active tenants", () => {
   assert.match(listingApi, /Tenant\.find\(\{ status: "active" \}\)/);
-  assert.match(listingApi, /tenantId: \{ \$in: tenantIds \ }, status: "active"/);
+  assert.match(listingApi, /tenantId: \{ \$in: tenantIds \ }, status: "active" \}/);
   assert.match(listingApi, /escapeRegex/);
   assert.match(listingApi, /RoomType\.find/);
   assert.match(listingApi, /RatePlan\.find/);
