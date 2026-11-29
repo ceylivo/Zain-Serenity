@@ -11,5 +11,5 @@ test("inventory reservation atomically enforces capacity and rejects corrupted c
   assert.match(reservation, /\$lte:/);
   assert.match(reservation, /Number\.isSafeInteger/);
   assert.match(reservation, /INVENTORY_INCONSISTENT/);
-  assert.match(route, /error\.code === "INVENTORY_INCONSISTENT" \? 409/);
+  assert.match(route, /error\.code === "INSUFFICIENT_INVENTORY" \|\| error\.code === "INVENTORY_INCONSISTENT" \? 409/);
 });
