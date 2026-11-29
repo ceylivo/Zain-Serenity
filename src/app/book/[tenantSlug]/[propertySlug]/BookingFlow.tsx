@@ -119,12 +119,14 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
     if (!checkIn || !checkOut || checkOut <= checkIn) {
       setAvailability([]);
       setAvailabilityError("");
+      setAvailabilityLoading(false);
       return;
     }
     const nights = Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000);
     if (nights < 1 || nights > 31) {
       setAvailability([]);
       setAvailabilityError("Choose a stay between 1 and 31 nights to check live availability.");
+      setAvailabilityLoading(false);
       return;
     }
     const controller = new AbortController();
