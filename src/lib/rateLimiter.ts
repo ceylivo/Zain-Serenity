@@ -41,7 +41,7 @@ export async function rateLimit(
     bucket = await RateLimitBucket.findOneAndUpdate(
       filter,
       { $inc: { count: 1 }, $setOnInsert: { expiresAt } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, new: true },
     ).select("count").lean();
   } catch (error) {
     // Concurrent first requests can race on the unique (key, window) index.
