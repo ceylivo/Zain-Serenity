@@ -28,10 +28,10 @@ export async function GET(request: Request) {
     Property.find(filter).select("tenantId name slug description timezone locale currency address.city address.region address.countryCode").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Property.countDocuments(filter),
   ]);
-  const propertyIds = items.map((property) => property._id);
+  const propertyScopes = items.map((property) => ({ tenantId: property.tenantId, propertyId: property._id }));
   const [roomTypes, ratePlans] = await Promise.all([
-    propertyIds.length ? RoomType.find({ propertyId: { $in: propertyIds }, status: "active" }).select("propertyId images").sort({ createdAt: 1 }).lean() : [],
-    propertyIds.length ? RatePlan.find({ propertyId: { $in: propertyIds }, isActive: true }).select("propertyId currency nightlyRate").sort({ nightlyRate: 1 }).lean() : [],
+    propertyScopes.length ? RoomType.find({ $or: propertyScopes, status: "active" }).select("tenantId propertyId images").sort({ createdAt: 1 }).lean() : [],
+    propertyScopes.length ? RatePlan.find({ $or: propertyScopes, isActive: true }).select("tenantId propertyId currency nightlyRate").sort({ nightlyRate: 1 }).lean() : [],
   ]);
   const coverByProperty = new Map<string, string>();
   for (const room of roomTypes) {
