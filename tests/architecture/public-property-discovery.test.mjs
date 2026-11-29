@@ -15,6 +15,9 @@ test("public directory only lists active properties belonging to active tenants"
   assert.match(listingApi, /escapeRegex/);
   assert.match(listingApi, /RoomType\.find/);
   assert.match(listingApi, /RatePlan\.find/);
+  assert.match(listingApi, /propertyScopes = items\.map\(\(property\) => \(\{ tenantId: property\.tenantId, propertyId: property\._id \}\)\)/);
+  assert.match(listingApi, /RoomType\.find\(\{ \$or: propertyScopes, status: "active" \}\)/);
+  assert.match(listingApi, /RatePlan\.find\(\{ \$or: propertyScopes, isActive: true \}\)/);
   assert.match(listingApi, /coverImage/);
   assert.match(listingApi, /startingRate/);
   assert.match(listingApi, /rate\.currency !== propertyCurrencyById\.get\(key\)/);
