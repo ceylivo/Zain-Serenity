@@ -62,7 +62,7 @@ test("reduced-motion preference disables smooth scrolling", async ({ page }) => 
 
 test("customer booking history redirects unauthenticated visitors to login", async ({ page }) => {
   await page.goto("/my-bookings");
-  await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fmy-bookings/);
+  await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("callbackUrl") === "/my-bookings");
 });
 
 test("tenant booking API rejects unauthenticated reservation attempts", async ({ request }) => {
@@ -79,13 +79,20 @@ test("published property details lead into the live booking journey", async ({ p
   expect(response.status()).toBe(200);
   const payload = await response.json();
   const property = payload.data?.[0];
-  test.skip(!property?.tenant?.slug || !property?.slug, "No published property fixture is configured in this environment");
+  if (!property?.tenant?.slug || !property?.slug) {
+    test.skip(true, "No published property fixture is configured in this environment");
+    return;
+  }
 
   await page.goto(`/properties/${encodeURIComponent(property.tenant.slug)}/${encodeURIComponent(property.slug)}`);
   await expect(page.getByRole("heading", { name: property.name })).toBeVisible();
   const bookingLink = page.getByRole("link", { name: /Check dates and book/ }).first();
-  test.skip(await bookingLink.count() === 0, "Published property has no active room/rate plan fixture");
+  if (await bookingLink.count() === 0) {
+    test.skip(true, "Published property has no active room/rate plan fixture");
+    return;
+  }
   await bookingLink.click();
-  await expect(page).toHaveURL(new RegExp(`/book/${property.tenant.slug}/${property.slug}$`));
+  const expectedBookingPath = `/book/${encodeURIComponent(property.tenant.slug)}/${encodeURIComponent(property.slug)}`;
+  await expect(page).toHaveURL((url) => url.pathname === expectedBookingPath);
   await expect(page.getByRole("heading", { name: "Make room for a better stay." })).toBeVisible();
 });
