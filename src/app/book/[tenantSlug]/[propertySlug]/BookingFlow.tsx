@@ -159,6 +159,10 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
       router.push(`/login?callbackUrl=${encodeURIComponent(`/book/${tenantSlug}/${propertySlug}`)}`);
       return;
     }
+    if (selectedAvailability && !selectedAvailability.available) {
+      setError("This room type is sold out for one or more selected nights. Choose another room type or dates.");
+      return;
+    }
     if (!roomTypeId || !ratePlanId || !checkIn || !checkOut || checkOut <= checkIn) {
       setError("Select a room, rate plan and valid check-in/check-out dates.");
       return;
