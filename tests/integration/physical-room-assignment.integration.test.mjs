@@ -36,19 +36,20 @@ test("assignPhysicalRoom serializes concurrent overlapping assignments on MongoD
     module._compile(output, filename);
   };
 
-  let mongoose, dbConnect, assignPhysicalRoom;
-  let Booking, RoomType, PhysicalRoom, AuditLog;
+  let mongoose, dbConnect, assignPhysicalRoom, transitionBookingStay;
+  let Booking, RoomType, PhysicalRoom, AuditLog, HousekeepingTask;
   let tenantId, propertyId, roomTypeId;
   try {
     mongoose = projectRequire("mongoose");
     ({ default: dbConnect } = projectRequire("./src/lib/dbConnect.ts"));
-    ({ assignPhysicalRoom } = projectRequire("./src/lib/bookingLifecycle.ts"));
+    ({ assignPhysicalRoom, transitionBookingStay } = projectRequire("./src/lib/bookingLifecycle.ts"));
     ({ default: Booking } = projectRequire("./src/models/Booking.ts"));
     ({ default: RoomType } = projectRequire("./src/models/RoomType.ts"));
     ({ default: PhysicalRoom } = projectRequire("./src/models/PhysicalRoom.ts"));
     ({ default: AuditLog } = projectRequire("./src/models/AuditLog.ts"));
+    ({ default: HousekeepingTask } = projectRequire("./src/models/HousekeepingTask.ts"));
     await dbConnect();
-    await Promise.all([Booking.init(), RoomType.init(), PhysicalRoom.init(), AuditLog.init()]);
+    await Promise.all([Booking.init(), RoomType.init(), PhysicalRoom.init(), AuditLog.init(), HousekeepingTask.init()]);
 
     tenantId = new mongoose.Types.ObjectId();
     propertyId = new mongoose.Types.ObjectId();
@@ -87,10 +88,35 @@ test("assignPhysicalRoom serializes concurrent overlapping assignments on MongoD
     assert.equal(persistedRoom.status, "ready");
     assert.equal(persistedRoom.assignmentVersion, 1);
     assert.equal(await AuditLog.countDocuments({ tenantId, propertyId, action: "booking.physical_room.assigned" }), 1);
+
+    // Exercise the real stay lifecycle on the successfully assigned booking.
+    const assignedBooking = persistedBookings.find(booking => booking.physicalRoomId?.toString() === room._id.toString());
+    assert.ok(assignedBooking);
+    await transitionBookingStay({
+      tenantId, propertyId, bookingId: assignedBooking._id.toString(),
+      actorUserId: actorUserId.toString(), action: "check_in",
+    });
+    const occupiedRoom = await PhysicalRoom.findById(room._id).lean();
+    assert.equal(occupiedRoom.status, "occupied");
+
+    await transitionBookingStay({
+      tenantId, propertyId, bookingId: assignedBooking._id.toString(),
+      actorUserId: actorUserId.toString(), action: "check_out",
+    });
+    const [checkedOutBooking, turnoverRoom, turnoverTasks] = await Promise.all([
+      Booking.findById(assignedBooking._id).lean(),
+      PhysicalRoom.findById(room._id).lean(),
+      HousekeepingTask.find({ tenantId, propertyId, physicalRoomId: room._id }).lean(),
+    ]);
+    assert.equal(checkedOutBooking.status, "checked_out");
+    assert.equal(turnoverRoom.status, "cleaning");
+    assert.equal(turnoverTasks.length, 1);
+    assert.equal(turnoverTasks[0].status, "open");
   } finally {
     if (mongoose?.connection?.readyState && tenantId) {
       await Promise.all([
         AuditLog.deleteMany({ tenantId }),
+        HousekeepingTask.deleteMany({ tenantId }),
         Booking.deleteMany({ tenantId }),
         PhysicalRoom.deleteMany({ tenantId }),
         RoomType.deleteMany({ tenantId }),
