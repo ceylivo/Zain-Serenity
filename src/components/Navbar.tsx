@@ -17,7 +17,7 @@ const MotionLink = motion(Link);
 
 const navLinks = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/rooms", label: "Rooms", icon: BedDouble },
+  { href: "/properties", label: "Stays", icon: BedDouble },
   { href: "/gallery", label: "Gallery", icon: Camera },
   { href: "/about", label: "About", icon: Star },
   { href: "/contact", label: "Contact", icon: Phone },
