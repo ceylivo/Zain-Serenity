@@ -87,7 +87,7 @@ jobs:
           NEXTAUTH_URL: http://localhost:3000
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
       - name: Install browser test runner
-        run: npm install --no-save --package-lock=false @playwright/test
+        run: npm install --no-save --package-lock=false @playwright/test@1.65.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run customer-facing browser smoke tests
