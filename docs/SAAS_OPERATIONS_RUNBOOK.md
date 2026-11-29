@@ -22,6 +22,7 @@ Required application configuration is documented in .env.example. Validate value
 
 - MONGODB_URI: production MongoDB connection string; use TLS and least-privilege database credentials.
 - NEXTAUTH_SECRET: high-entropy secret unique to the environment.
+- NEXT_PUBLIC_GA_ID: optional GA4 measurement ID; analytics scripts remain disabled when it is unset.
 - NEXTAUTH_URL and NEXT_PUBLIC_BASE_URL: canonical HTTPS origins for the environment.
 - EMAIL_USER and EMAIL_PASS: dedicated mail credentials; rotate after suspected exposure.
 - GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET: only when Google OAuth is enabled.
