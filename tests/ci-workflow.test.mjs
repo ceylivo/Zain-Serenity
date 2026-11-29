@@ -31,3 +31,18 @@ test("reconciliation never silently assigns a default currency to legacy booking
   assert.match(reconciliation, /Bookings with missing currency are excluded from monetary outstanding totals/);
   assert.doesNotMatch(reconciliation, /\$ifNull: \["\$currency", "PKR"\]/);
 });
+
+const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+const styles = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
+
+test("CI enforces high-severity dependency audit before application validation", () => {
+  assert.match(workflow, /npm audit --audit-level=high/);
+  assert.match(packageJson.scripts["validate:saas"], /^npm audit --audit-level=high &&/);
+});
+
+test("global accessibility styles provide visible focus and reduced-motion support", () => {
+  assert.match(styles, /:focus-visible/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /scroll-behavior: auto/);
+  assert.match(styles, /\.skip-link:focus/);
+});
