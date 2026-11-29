@@ -116,8 +116,8 @@ test("public property directory and availability endpoints expose scoped, live M
     assert.equal(availabilityResponse.status, 200);
     const availabilityBody = await availabilityResponse.json();
     assert.deepEqual(availabilityBody.data.roomTypes[0].nights, [
-      { date: "2026-12-10", availableRooms: 2 },
-      { date: "2026-12-11", availableRooms: 1 },
+      { date: "2026-12-10", inventoryConsistent: true, availableRooms: 2 },
+      { date: "2026-12-11", inventoryConsistent: true, availableRooms: 1 },
     ]);
 
     await InventoryDay.updateOne(
