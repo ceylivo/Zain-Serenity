@@ -15,7 +15,7 @@ function escapeHtml(value: string): string {
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const { ok } = rateLimit(`register-${ip}`, 5, 60_000);
+  const { ok } = await rateLimit(`register-${ip}`, 5, 60_000);
   if (!ok) {
     return NextResponse.json(
       { error: "Too many attempts. Please try again after a minute." },
