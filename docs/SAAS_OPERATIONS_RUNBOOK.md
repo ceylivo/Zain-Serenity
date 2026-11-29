@@ -7,7 +7,7 @@ This runbook is a deployment checklist for the SaaS foundation. It does not asse
 Before deploying a release:
 
 1. Confirm the exact commit SHA and review its diff.
-2. Require the CI workflow to pass on that exact SHA: npm run lint:saas, npm run typecheck, npm test, and npm run build.
+2. Require the CI workflow to pass on that exact SHA: npm audit --audit-level=high, npm run lint:saas, npm run typecheck, npm test, and npm run build.
 3. Confirm MongoDB runs as a replica set or sharded cluster. Booking, cancellation, room assignment, payment, refund, and inventory correction flows rely on transactions.
 4. Confirm the deployment environment has the required secrets and valid URLs; never copy CI-only secrets into production.
 5. Verify tenant/property access with at least two separate tenants and a restricted property-level membership.
