@@ -118,3 +118,29 @@ Keep these records outside the repository in the organization's approved operati
 - Release approvals and deployed commit SHAs.
 - Incident reports and reconciliation approvals.
 - Payment-provider settlement and refund evidence.
+
+## Public customer journey
+
+The public SaaS discovery and booking surfaces are served by the application:
+
+- `/properties` lists active properties belonging to active tenants. Search is bounded and paginated.
+- `/properties/{tenantSlug}/{propertySlug}` displays an active property's public details, active room types, and active rate plans.
+- `/book/{tenantSlug}/{propertySlug}` loads public room/rate/payment options, checks selected dates through the public availability endpoint, and submits reservations through the authenticated transactional booking service.
+- `/my-bookings` shows the authenticated customer's own reservations and payment history.
+
+Public discovery is not a substitute for publication review: only active tenants, active properties, active room types, and active rate plans should be made visible. Configure accurate property addresses, timezone, currency, room imagery, occupancy, inventory, and rate rules before advertising a listing.
+
+### Customer release verification
+
+Before opening customer traffic, verify on the deployed environment:
+
+1. A published property appears in `/properties` and inactive/suspended tenant data does not.
+2. Property details show only that property's active rooms and rates.
+3. Availability is correct across check-in/check-out boundaries, blocked inventory, existing bookings, and timezone changes.
+4. Two concurrent customer attempts cannot oversell the final available unit.
+5. An unauthenticated customer is sent through login and returned to the intended property booking journey.
+6. Payment settings expose only the configured customer payment instructions; no provider charge is implied for manual bank/mobile-wallet methods.
+7. Booking creation, cancellation, receipt submission, verification, and customer history are verified in a staging environment with test accounts.
+8. Keyboard navigation, screen-reader announcements, small-screen layouts, and Urdu RTL are manually reviewed before release.
+
+The directory and booking interfaces are code-complete as application surfaces only after the CI checks pass; real production usability also depends on correctly configured property content and staging verification.
