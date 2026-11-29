@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/dbConnect";
-import Room from "@/models/Room";
+import Room, { IRoom } from "@/models/Room";
 
 const CREATE_FIELDS = [
   "name", "description", "price", "image", "images", "capacity", "amenities",
@@ -63,12 +63,13 @@ export async function POST(req: Request) {
   if (validationError) return NextResponse.json({ error: validationError }, { status: 422 });
   await dbConnect();
   try {
-    const room = await Room.create({
+    const roomData = {
       ...data,
       status: data.status ?? "active",
       isFeatured: data.isFeatured ?? false,
       isNewRoom: data.isNewRoom ?? true,
-    });
+    } as Partial<IRoom>;
+    const room = await Room.create(roomData);
     return NextResponse.json(room, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to create room." }, { status: 400 });
