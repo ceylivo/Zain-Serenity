@@ -6,7 +6,7 @@ import Room from "@/models/Room";
 import User from "@/models/User";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 
 function escapeHtml(value: string): string {
