@@ -1,0 +1,58 @@
+import process from "node:process";
+
+const errors = [];
+const required = ["MONGODB_URI", "NEXTAUTH_SECRET", "NEXTAUTH_URL", "NEXT_PUBLIC_BASE_URL", "EMAIL_USER", "EMAIL_PASS"];
+
+for (const name of required) {
+  if (!process.env[name]?.trim()) errors.push(`${name} is required`);
+}
+
+const secret = process.env.NEXTAUTH_SECRET ?? "";
+if (secret && Buffer.byteLength(secret, "utf8") < 32) {
+  errors.push("NEXTAUTH_SECRET must contain at least 32 bytes");
+}
+
+for (const name of ["NEXTAUTH_URL", "NEXT_PUBLIC_BASE_URL"]) {
+  const value = process.env[name];
+  if (!value) continue;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") errors.push(`${name} must use HTTPS in production`);
+    if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
+      errors.push(`${name} must not point to localhost in production`);
+    }
+  } catch {
+    errors.push(`${name} must be a valid absolute URL`);
+  }
+}
+
+const mongoUri = process.env.MONGODB_URI ?? "";
+if (mongoUri && !/^mongodb(\+srv)?:\/\//i.test(mongoUri)) {
+  errors.push("MONGODB_URI must use mongodb:// or mongodb+srv://");
+}
+
+const optionalPairs = [
+  ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+  ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"],
+];
+for (const group of optionalPairs) {
+  const configured = group.filter((name) => Boolean(process.env[name]?.trim()));
+  if (configured.length > 0 && configured.length !== group.length) {
+    errors.push(`Configure all or none of: ${group.join(", ")}`);
+  }
+}
+
+for (const name of ["MONGODB_MAX_POOL_SIZE", "MONGODB_MIN_POOL_SIZE"]) {
+  const value = process.env[name];
+  if (value && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+    errors.push(`${name} must be a non-negative integer`);
+  }
+}
+
+if (errors.length) {
+  process.stderr.write("Production environment preflight failed:\n");
+  for (const error of errors) process.stderr.write(`- ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write("Production environment values passed static validation. External connectivity and credential validity still require staging checks.\n");
+}
