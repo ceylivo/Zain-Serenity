@@ -13,7 +13,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "chromium-mobile", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
+    { name: "chromium-mobile", use: { ...devices["iPhone 13"], browserName: "chromium" } },
   ],
   webServer: {
     command: "npm run start",
