@@ -9,6 +9,8 @@ const bookingApi = await readFile(new URL("../../src/app/api/tenants/[tenantSlug
 test("public availability endpoint is scoped to a published property and validates bounded date ranges", () => {
   assert.match(availabilityApi, /resolvePublicProperty\(\{ tenantSlug, propertySlug \}\)/);
   assert.match(availabilityApi, /days > 31/);
+  assert.match(availabilityApi, /endExclusive = new Date\(`\$\{addDays\(endDate, 1\)\}/);
+  assert.match(availabilityApi, /checkIn: \{ \$lt: endExclusive \}/);
   assert.match(availabilityApi, /isValidDateOnly\(startDate\)/);
   assert.match(availabilityApi, /isValidDateOnly\(endDate\)/);
   assert.match(availabilityApi, /tenantId: property\.tenantId, propertyId: property\.propertyId/);
