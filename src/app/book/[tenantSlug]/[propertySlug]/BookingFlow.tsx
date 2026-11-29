@@ -63,7 +63,10 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(1);
   const [children, setChildren] = useState(0);
-  const [specialRequests, setSpecialRequests] = useState("");\n  const [availability, setAvailability] = useState<Availability[]>([]);\n  const [availabilityLoading, setAvailabilityLoading] = useState(false);\n  const [availabilityError, setAvailabilityError] = useState("");
+  const [specialRequests, setSpecialRequests] = useState("");
+  const [availability, setAvailability] = useState<Availability[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
   const [booking, setBooking] = useState<CreatedBooking | null>(null);
   const [payment, setPayment] = useState<CreatedPayment | null>(null);
   const [method, setMethod] = useState<PaymentMethod | "">("");
