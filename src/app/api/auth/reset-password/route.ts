@@ -37,8 +37,8 @@ export async function POST(req: Request) {
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   const passwordHash = await bcrypt.hash(newPassword, 12);
 
-  // Consume the token and change the password in one conditional database write.
-  // Only one concurrent request can match the still-valid token.
+  // Consume the token, update the password and revoke existing JWT sessions
+  // in one conditional database write. Only one request can consume this token.
   const user = await User.findOneAndUpdate(
     {
       email: email.trim(),
@@ -47,14 +47,15 @@ export async function POST(req: Request) {
     },
     {
       $set: { passwordHash },
+      $inc: { tokenVersion: 1 },
       $unset: { resetToken: 1, resetTokenExpiry: 1 },
     },
     { new: true, runValidators: true },
-  ).select("_id");
+  ).select("_id tokenVersion");
 
   if (!user) {
     return NextResponse.json({ error: "Invalid or expired token" }, { status: 400 });
   }
 
-  return NextResponse.json({ success: true, message: "Password reset successful. Please login." });
+  return NextResponse.json({ success: true, message: "Password reset successful. Please login again on all devices." });
 }
