@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
+import RoomType from "@/models/RoomType";
+import RatePlan from "@/models/RatePlan";
 
 export const runtime = "nodejs";
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -26,11 +28,28 @@ export async function GET(request: Request) {
     Property.find(filter).select("tenantId name slug description timezone locale currency address").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Property.countDocuments(filter),
   ]);
+  const propertyIds = items.map((property) => property._id);
+  const [roomTypes, ratePlans] = await Promise.all([
+    propertyIds.length ? RoomType.find({ propertyId: { $in: propertyIds }, status: "active" }).select("propertyId images").sort({ createdAt: 1 }).lean() : [],
+    propertyIds.length ? RatePlan.find({ propertyId: { $in: propertyIds }, isActive: true }).select("propertyId currency nightlyRate").sort({ nightlyRate: 1 }).lean() : [],
+  ]);
+  const coverByProperty = new Map<string, string>();
+  for (const room of roomTypes) {
+    const key = room.propertyId.toString();
+    if (!coverByProperty.has(key) && room.images?.[0]) coverByProperty.set(key, room.images[0]);
+  }
+  const startingRateByProperty = new Map<string, { amount: number; currency: string }>();
+  for (const rate of ratePlans) {
+    const key = rate.propertyId.toString();
+    if (!startingRateByProperty.has(key)) startingRateByProperty.set(key, { amount: rate.nightlyRate, currency: rate.currency });
+  }
   const tenantById = new Map(tenants.map((tenant) => [tenant._id.toString(), { name: tenant.name, slug: tenant.slug }]));
   const data = items.map((property) => ({
     id: property._id.toString(), name: property.name, slug: property.slug,
     description: property.description, currency: property.currency, locale: property.locale,
     address: property.address,
+    coverImage: coverByProperty.get(property._id.toString()) ?? null,
+    startingRate: startingRateByProperty.get(property._id.toString()) ?? null,
     tenant: tenantById.get(property.tenantId.toString()) ?? null,
   })).filter((property) => property.tenant !== null);
 
