@@ -29,6 +29,14 @@ for (const name of ["NEXTAUTH_URL", "NEXT_PUBLIC_BASE_URL"]) {
 const mongoUri = process.env.MONGODB_URI ?? "";
 if (mongoUri && !/^mongodb(\+srv)?:\/\//i.test(mongoUri)) {
   errors.push("MONGODB_URI must use mongodb:// or mongodb+srv://");
+} else if (mongoUri) {
+  const usesSrv = /^mongodb\+srv:\/\//i.test(mongoUri);
+  const query = mongoUri.includes("?") ? mongoUri.slice(mongoUri.indexOf("?") + 1) : "";
+  const options = new URLSearchParams(query);
+  const tlsEnabled = usesSrv || options.get("tls")?.toLowerCase() === "true" || options.get("ssl")?.toLowerCase() === "true";
+  const replicaSetConfigured = usesSrv || Boolean(options.get("replicaSet")?.trim());
+  if (!tlsEnabled) errors.push("Production MONGODB_URI must enable TLS (tls=true) or use mongodb+srv://");
+  if (!replicaSetConfigured) errors.push("Production MONGODB_URI must configure a replica set (replicaSet=...) or use mongodb+srv://");
 }
 
 const optionalPairs = [
