@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import crypto from "crypto";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
 import { getEmailWrapper, styledButton } from "@/lib/emailTemplates";
 
