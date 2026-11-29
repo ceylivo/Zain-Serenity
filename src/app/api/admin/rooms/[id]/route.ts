@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/dbConnect";
-import Room, { IRoom } from "@/models/Room";
+import Room from "@/models/Room";
 
 const UPDATE_FIELDS = [
   "name", "description", "price", "image", "images", "capacity", "amenities",
@@ -87,7 +87,7 @@ export async function DELETE(_req: Request, context: { params: Promise<{ id: str
   const id = await roomIdFrom(context);
   if (!id) return NextResponse.json({ error: "Invalid room ID." }, { status: 400 });
   await dbConnect();
-  const room = await Room.findByIdAndDelete(id);
+  const room = await Room.findByIdAndUpdate(id, { $set: { status: "inactive", isFeatured: false } }, { new: true, runValidators: true });
   if (!room) return NextResponse.json({ error: "Room not found." }, { status: 404 });
   return NextResponse.json({ success: true });
 }
