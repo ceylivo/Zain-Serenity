@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 import { rateLimit } from "@/lib/rateLimiter";
 
