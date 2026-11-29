@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   }
 
   const [items, total] = await Promise.all([
-    Property.find(filter).select("tenantId name slug description timezone locale currency address").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Property.find(filter).select("tenantId name slug description timezone locale currency address.city address.region address.countryCode").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Property.countDocuments(filter),
   ]);
   const propertyIds = items.map((property) => property._id);
