@@ -5,7 +5,7 @@ import dbConnect from "@/lib/dbConnect";
 import Membership, { type TenantRole } from "@/models/Membership";
 import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
-import { hasPermission, type Permission } from "@/lib/permissions";
+import { hasPermission, isTenantRole, type Permission } from "@/lib/permissions";
 
 export type TenantAccessResult =
   | {
@@ -50,6 +50,11 @@ export async function resolveTenantAccess(input: {
     .lean();
 
   if (!membership) return { ok: false, reason: "membership_required" };
+  // Membership documents are runtime data. Never trust a role cast from MongoDB:
+  // malformed or legacy role values must not gain access when a route omits permission.
+  if (!isTenantRole(membership.role)) {
+    return { ok: false, reason: "permission_denied" };
+  }
 
   let propertyId: mongoose.Types.ObjectId | undefined;
   if (input.propertySlug) {
@@ -75,7 +80,7 @@ export async function resolveTenantAccess(input: {
 
   if (
     input.permission &&
-    !hasPermission(membership.role as TenantRole, input.permission)
+    !hasPermission(membership.role, input.permission)
   ) {
     return { ok: false, reason: "permission_denied" };
   }
@@ -84,7 +89,7 @@ export async function resolveTenantAccess(input: {
     ok: true,
     tenantId: tenant._id,
     membershipId: membership._id,
-    role: membership.role as TenantRole,
+    role: membership.role,
     ...(propertyId ? { propertyId } : {}),
   };
 }
