@@ -17,6 +17,9 @@ test("public directory only lists active properties belonging to active tenants"
   assert.match(listingApi, /RatePlan\.find/);
   assert.match(listingApi, /coverImage/);
   assert.match(listingApi, /startingRate/);
+  assert.match(listingApi, /rate\.currency !== propertyCurrencyById\.get\(key\)/);
+  assert.match(listingApi, /address\.city address\.region address\.countryCode/);
+  assert.doesNotMatch(listingApi, /address\.line1/);
   assert.match(listingApi, /limit\(limit\)/);
   assert.match(listingApi, /Cache-Control.*no-store/);
 });
