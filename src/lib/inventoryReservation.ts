@@ -132,6 +132,7 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
           }).session(session).lean();
           if (!current ||
               ![current.totalRooms, current.availableRooms, current.reservedRooms, current.blockedRooms].every(Number.isSafeInteger) ||
+              !Number.isSafeInteger(current.availableRooms + current.reservedRooms + current.blockedRooms) ||
               current.totalRooms < 0 || current.availableRooms < 0 || current.reservedRooms < 0 ||
               current.blockedRooms < 0 ||
               current.availableRooms + current.reservedRooms + current.blockedRooms > current.totalRooms) {
