@@ -1,0 +1,120 @@
+# SaaS Operations and Recovery Runbook
+
+This runbook is a deployment checklist for the SaaS foundation. It does not assert that production infrastructure, backups, payment-provider webhooks, or disaster-recovery drills are already configured. Record evidence for each gate before enabling customer traffic.
+
+## 1. Release gates
+
+Before deploying a release:
+
+1. Confirm the exact commit SHA and review its diff.
+2. Require the CI workflow to pass on that exact SHA: npm run lint:saas, npm run typecheck, npm test, and npm run build.
+3. Confirm MongoDB runs as a replica set or sharded cluster. Booking, cancellation, room assignment, payment, refund, and inventory correction flows rely on transactions.
+4. Confirm the deployment environment has the required secrets and valid URLs; never copy CI-only secrets into production.
+5. Verify tenant/property access with at least two separate tenants and a restricted property-level membership.
+6. Verify a customer booking from availability through cancellation, and an operations booking through assignment, check-in, check-out, and turnover housekeeping.
+7. Verify payment collection and refund procedures against the configured provider or manual payment workflow. Do not treat a database status transition as proof that an external bank/provider transfer occurred.
+8. Obtain an explicit release approval and a rollback owner.
+
+## 2. Environment configuration
+
+Required application configuration is documented in .env.example. Validate values in the deployment secret manager:
+
+- MONGODB_URI: production MongoDB connection string; use TLS and least-privilege database credentials.
+- NEXTAUTH_SECRET: high-entropy secret unique to the environment.
+- NEXTAUTH_URL and NEXT_PUBLIC_BASE_URL: canonical HTTPS origins for the environment.
+- EMAIL_USER and EMAIL_PASS: dedicated mail credentials; rotate after suspected exposure.
+- GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET: only when Google OAuth is enabled.
+- CLOUDINARY_*: only when image upload integration is enabled.
+- MONGODB_MAX_POOL_SIZE and MONGODB_MIN_POOL_SIZE: tune against deployment concurrency and MongoDB connection limits.
+
+Do not commit .env files, real credentials, production database dumps, or customer data. Keep staging and production credentials separate.
+
+## 3. Database and transaction requirements
+
+- Use a replica set or sharded cluster; a standalone MongoDB server is not sufficient for transactional workflows.
+- Monitor connection pool saturation, transaction aborts, write conflicts, primary elections, replication lag, disk pressure, and slow queries.
+- Ensure indexes are created and verified before traffic is routed. In particular, preserve the unique inventory-day key, tenant/property membership keys, and payment/refund idempotency constraints.
+- Do not manually edit availableRooms, reservedRooms, or blockedRooms in production. Use the inventory correction workflow with its review/approval and audit trail.
+- Before any schema/index migration, take a verified backup and test the migration against a recent staging restore.
+- Avoid deleting legacy booking records or changing financial precision in place without an approved migration and reconciliation plan.
+
+## 4. Backup and restore readiness
+
+The deployment owner must confirm the selected MongoDB provider's backup schedule, retention, encryption, access controls, and point-in-time recovery capability. These are infrastructure requirements, not capabilities inferred from this repository.
+
+For every release that changes booking or financial persistence:
+
+1. Record the latest successful backup timestamp and retention window.
+2. Restore a backup into an isolated, access-restricted environment.
+3. Verify database consistency and required indexes.
+4. Run read-only reconciliation checks for booking/inventory counts, payment totals, completed refunds, and tenant ownership.
+5. Exercise a sample booking create/cancel and payment/refund lifecycle using test accounts only.
+6. Record restore duration, data-loss window, operator, and outcome.
+
+Never test restore procedures against the production database. Never copy production personal or payment data into a broadly accessible test environment.
+
+## 5. Incident response
+
+### Inventory mismatch or oversell report
+
+1. Stop inventory corrections and avoid manual counter edits.
+2. Capture the affected tenant, property, room type, date range, booking IDs, and audit events.
+3. Compare active bookings against inventory-day reserved and blocked counters.
+4. Use the reconciliation workflow to create a reviewed correction; require the designated approver.
+5. Confirm the correction and audit log before reopening inventory sales.
+
+### Payment or refund discrepancy
+
+1. Do not mark an external payment as collected or refunded solely to make the UI balance.
+2. Preserve provider/bank references and the internal payment/refund IDs.
+3. Reconcile captured amounts, reserved refund amounts, completed refunds, and booking payment status.
+4. Escalate uncertain transfers to the finance owner; use the refund lifecycle with independent review.
+5. Record the external transaction reference before recording a completed refund.
+
+### Authentication or tenant-isolation incident
+
+1. Disable the affected account or membership using the approved access process.
+2. Rotate compromised secrets and invalidate sessions where appropriate.
+3. Preserve audit and application logs with restricted access.
+4. Identify affected tenant/property scopes and review access events.
+5. Do not disclose another tenant's data while investigating.
+
+## 6. Rate limiting and edge protection
+
+The repository's current rate limiter is an in-process memory map. It bounds local memory and protects an individual process, but it is not a distributed limiter: limits can diverge across instances and reset on restart.
+
+Before horizontally scaling or exposing authentication endpoints to meaningful public traffic, configure a shared atomic rate-limit store at the edge or application layer. Trust forwarded client IP headers only when they are set by a known, trusted reverse proxy; clients must not be able to choose the identity used for rate-limit keys. Verify the provider's outage behavior and alert on rate-limit store failures.
+
+## 7. Monitoring and alerting
+
+At minimum, alert on:
+
+- CI failures and deployment rollback events.
+- MongoDB unavailability, replica-set elections, replication lag, pool saturation, and transaction failures.
+- Repeated inventory reservation/cancellation conflicts and reconciliation cases.
+- Payment verification backlog, failed provider callbacks, refund failures, and aged pending payments.
+- Authentication abuse, password reset spikes, and repeated authorization denials.
+- Email delivery failures and upload-provider errors.
+
+Logs should carry request IDs and tenant/property context where appropriate, but must not include passwords, reset tokens, session tokens, payment credentials, or unnecessary guest personal information.
+
+## 8. Rollback procedure
+
+1. Stop the rollout and record the deployed SHA, timestamp, and observed errors.
+2. Roll back the application artifact to the last known-good SHA using the deployment platform's approved process.
+3. Do not automatically roll back database migrations or restore an old backup as an application rollback.
+4. If a schema change is involved, follow its separately reviewed forward-fix or restore plan.
+5. Verify authentication, tenant isolation, booking reads, inventory availability, payment records, and audit logging after rollback.
+6. Record the incident, customer impact, data reconciliation, and follow-up actions.
+
+## 9. Required operational evidence
+
+Keep these records outside the repository in the organization's approved operations system:
+
+- Production architecture and service ownership.
+- Secret inventory and rotation dates (never secret values).
+- Backup policy and latest successful restore-drill evidence.
+- Database/index migration history.
+- Release approvals and deployed commit SHAs.
+- Incident reports and reconciliation approvals.
+- Payment-provider settlement and refund evidence.
