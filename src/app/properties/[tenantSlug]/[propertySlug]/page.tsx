@@ -22,7 +22,7 @@ export default async function PublicPropertyPage({ params }: Props) {
 
   const [property, rooms, rates] = await Promise.all([
     Property.findOne({ _id: resolved.propertyId, tenantId: resolved.tenantId, status: "active" })
-      .select("name description address currency locale checkInTime checkOutTime timezone").lean(),
+      .select("name description address.city address.region address.countryCode currency locale checkInTime checkOutTime timezone").lean(),
     RoomType.find({ tenantId: resolved.tenantId, propertyId: resolved.propertyId, status: "active" })
       .select("name slug description currency maxAdults maxChildren amenities images").sort({ name: 1 }).lean(),
     RatePlan.find({ tenantId: resolved.tenantId, propertyId: resolved.propertyId, isActive: true })
