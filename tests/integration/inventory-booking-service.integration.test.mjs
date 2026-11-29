@@ -149,6 +149,22 @@ test("createInventoryBooking enforces real MongoDB reservation and rollback beha
       tenantId: rollback.tenantId, propertyId: rollback.propertyId,
     }), 0);
 
+    // Counter drift must fail closed and must not create a booking.
+    const corrupted = await makeFixture(1);
+    const corruptedDate = corrupted.checkIn.toISOString().slice(0, 10);
+    await InventoryDay.create({
+      tenantId: corrupted.tenantId, propertyId: corrupted.propertyId,
+      roomTypeId: corrupted.roomType._id, date: corruptedDate,
+      totalRooms: 1, availableRooms: 1, reservedRooms: 1, blockedRooms: 0,
+    });
+    await assert.rejects(
+      createInventoryBooking(corrupted.input),
+      error => error && error.code === "INVENTORY_INCONSISTENT",
+    );
+    assert.equal(await Booking.countDocuments({
+      tenantId: corrupted.tenantId, propertyId: corrupted.propertyId,
+    }), 0);
+
     // Invalid property-local date is rejected before any inventory mutation.
     const invalid = await makeFixture(1);
     const yesterday = new Date();
