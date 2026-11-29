@@ -1,56 +1,61 @@
-type RateRecord = { count: number; start: number };
+import "server-only";
+import { createHash } from "node:crypto";
+import dbConnect from "@/lib/dbConnect";
+import RateLimitBucket from "@/models/RateLimitBucket";
 
-const rateMap = new Map<string, RateRecord>();
-const MAX_RATE_LIMIT_KEYS = 10_000;
-const CLEANUP_INTERVAL_MS = 10 * 60 * 1000;
+let indexesReady: Promise<unknown[]> | undefined;
 
-function pruneExpired(now: number, windowMs: number) {
-  const threshold = now - Math.max(CLEANUP_INTERVAL_MS, windowMs);
-  for (const [key, record] of rateMap) {
-    if (record.start < threshold) rateMap.delete(key);
+async function ensureIndexes() {
+  indexesReady ??= Promise.all([
+    RateLimitBucket.collection.createIndex({ key: 1, windowStart: 1 }, { unique: true, name: "rate_limit_key_window_unique" }),
+    RateLimitBucket.collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "rate_limit_expiry_ttl" }),
+  ]);
+  try {
+    await indexesReady;
+  } catch (error) {
+    indexesReady = undefined;
+    throw error;
   }
 }
 
-function makeRoom(now: number, windowMs: number) {
-  if (rateMap.size < MAX_RATE_LIMIT_KEYS) return;
-  pruneExpired(now, windowMs);
-  // Bound memory even during a high-cardinality request flood. Map insertion
-  // order makes this deterministic; distributed enforcement belongs in a
-  // shared store at deployment time, not this per-process fallback.
-  while (rateMap.size >= MAX_RATE_LIMIT_KEYS) {
-    const oldest = rateMap.keys().next();
-    if (oldest.done) break;
-    rateMap.delete(oldest.value);
-  }
-}
-
-export function rateLimit(
+export async function rateLimit(
   key: string,
   limit = 5,
   windowMs = 60_000
-): { ok: boolean; remaining: number } {
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new RangeError("Rate limit must be a positive integer.");
-  }
-  if (!Number.isFinite(windowMs) || windowMs <= 0) {
-    throw new RangeError("Rate limit window must be a positive finite duration.");
-  }
-  if (!key.trim()) {
-    throw new TypeError("Rate limit key must not be empty.");
-  }
+): Promise<{ ok: boolean; remaining: number }> {
+  if (!Number.isInteger(limit) || limit < 1) throw new RangeError("Rate limit must be a positive integer.");
+  if (!Number.isFinite(windowMs) || windowMs <= 0) throw new RangeError("Rate limit window must be a positive finite duration.");
+  if (!key.trim()) throw new TypeError("Rate limit key must not be empty.");
+
+  await dbConnect();
+  await ensureIndexes();
+
   const now = Date.now();
-  const record = rateMap.get(key);
+  const windowStart = new Date(Math.floor(now / windowMs) * windowMs);
+  const expiresAt = new Date(windowStart.getTime() + Math.max(windowMs * 2, 60_000));
+  const digest = createHash("sha256").update(key).digest("hex");
+  const filter = { key: digest, windowStart };
 
-  if (!record || now - record.start > windowMs) {
-    if (!record) makeRoom(now, windowMs);
-    rateMap.set(key, { count: 1, start: now });
-    return { ok: true, remaining: Math.max(0, limit - 1) };
+  let bucket;
+  try {
+    bucket = await RateLimitBucket.findOneAndUpdate(
+      filter,
+      { $inc: { count: 1 }, $setOnInsert: { expiresAt } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    ).select("count").lean();
+  } catch (error) {
+    // Concurrent first requests can race on the unique (key, window) index.
+    if (!(typeof error === "object" && error !== null && "code" in error && error.code === 11000)) throw error;
+    bucket = await RateLimitBucket.findOneAndUpdate(
+      filter,
+      { $inc: { count: 1 } },
+      { new: true },
+    ).select("count").lean();
   }
 
-  if (record.count >= limit) {
-    return { ok: false, remaining: 0 };
-  }
-
-  record.count++;
-  return { ok: true, remaining: Math.max(0, limit - record.count) };
+  if (!bucket) throw new Error("Rate limiter storage did not return a counter.");
+  return {
+    ok: bucket.count <= limit,
+    remaining: Math.max(0, limit - bucket.count),
+  };
 }
