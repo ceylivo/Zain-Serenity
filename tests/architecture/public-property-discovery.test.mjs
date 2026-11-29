@@ -13,6 +13,10 @@ test("public directory only lists active properties belonging to active tenants"
   assert.match(listingApi, /Tenant\.find\(\{ status: "active" \}\)/);
   assert.match(listingApi, /tenantId: \{ \$in: tenantIds \ }, status: "active"/);
   assert.match(listingApi, /escapeRegex/);
+  assert.match(listingApi, /RoomType\.find/);
+  assert.match(listingApi, /RatePlan\.find/);
+  assert.match(listingApi, /coverImage/);
+  assert.match(listingApi, /startingRate/);
   assert.match(listingApi, /limit\(limit\)/);
   assert.match(listingApi, /Cache-Control.*no-store/);
 });
@@ -24,6 +28,8 @@ test("public directory provides debounced search, cancellation, pagination and e
   assert.match(directory, /Previous/);
   assert.match(directory, /Next/);
   assert.match(directory, /No properties found/);
+  assert.match(directory, /property\.coverImage/);
+  assert.match(directory, /property\.startingRate/);
   assert.match(directory, /role="alert"/);
   assert.match(directoryPage, /PropertyDirectory/);
 });
