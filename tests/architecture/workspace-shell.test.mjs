@@ -12,6 +12,10 @@ test("workspace routes use a shared responsive navigation shell without the publ
   assert.ok(shell.includes("aria-current"));
   assert.ok(shell.includes("aria-label"));
   assert.ok(wrapper.includes("isWorkspaceRoute"));
+  assert.ok(wrapper.includes('href="#main-content"'));
+  assert.ok(wrapper.includes('id="main-content"'));
+  assert.ok(shell.includes('href="#main-content"'));
+  assert.ok(shell.includes('id="main-content"'));
 });
 
 test("application metadata describes the hospitality SaaS product, not a single resort", async () => {
