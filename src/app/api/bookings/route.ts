@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!room) return NextResponse.json({ error: "Room not available." }, { status: 404 });
   const sessionDb = await mongoose.startSession();
-  let booking: Record<string, unknown> | null = null;
+  const bookingResult: { value: Record<string, unknown> | null } = { value: null };
   try {
     await sessionDb.withTransaction(async () => {
       // Serialize all legacy bookings for this room. Concurrent requests write the
@@ -84,12 +84,12 @@ export async function POST(req: Request) {
         roomId,
         checkIn: start,
         checkOut: end,
-        guests,
-        children: children ?? 0,
+        guests: guests as number,
+        children: (children ?? 0) as number,
         totalPrice: totalMinor / 100,
         specialRequests: typeof specialRequests === "string" ? specialRequests.trim() : "",
       }], { session: sessionDb });
-      booking = created.toObject() as unknown as Record<string, unknown>;
+      bookingResult.value = created.toObject() as unknown as Record<string, unknown>;
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -105,9 +105,9 @@ export async function POST(req: Request) {
   } finally {
     await sessionDb.endSession();
   }
-  if (!booking) return NextResponse.json({ error: "Unable to create booking." }, { status: 409 });
+  if (!bookingResult.value) return NextResponse.json({ error: "Unable to create booking." }, { status: 409 });
 
-  return NextResponse.json(booking, { status: 201 });
+  return NextResponse.json(bookingResult.value, { status: 201 });
 }
 
 export async function GET() {
