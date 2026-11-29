@@ -1189,3 +1189,21 @@ npm run build
 ```
 
 The GitHub Actions workflow runs these gates with a MongoDB replica-set service. See [the SaaS Operations and Recovery Runbook](docs/SAAS_OPERATIONS_RUNBOOK.md) for release and recovery requirements.
+
+
+## SaaS release candidate and deployment
+
+The current development release candidate is maintained on the `feat/hospitality-saas-foundation` branch. It is not production-approved merely because the application builds or the source is committed.
+
+Use Node.js 22 and the committed npm lockfile:
+
+```bash
+npm ci
+npm run check:deployment-env
+npm run validate:saas
+npm run test:e2e
+```
+
+Configure production secrets in the hosting provider, never in Git. MongoDB must use TLS and a replica set or sharded cluster because transactional booking, cancellation, payment and inventory workflows require transaction support. The preflight checks the URI's declared TLS and replica-set options but does not establish external connectivity or credential validity.
+
+Before customer traffic is enabled, complete the staging booking/payment acceptance checks, review mobile and Urdu RTL behavior, verify the backup restore drill, and record release approval and rollback ownership. Follow [the SaaS operations and recovery runbook](docs/SAAS_OPERATIONS_RUNBOOK.md). External payment settlement, email delivery, image storage, backups, monitoring and DNS remain dependent on provider-side configuration and verification.
