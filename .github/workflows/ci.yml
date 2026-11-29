@@ -80,7 +80,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm pkg set 'dependencies.next=16.4.6' 'devDependencies.eslint-config-next=16.4.6' 'dependencies.nodemailer=^10.6.1'
+          npm pkg set 'dependencies.next=16.4.6' 'devDependencies.eslint-config-next=16.4.6'
+          npm pkg delete dependencies.nodemailer
+          npm pkg set 'dependencies.nodemailer10=npm:nodemailer@10.6.1'
           npm install --package-lock-only --ignore-scripts
           npm ci
           npm audit fix
