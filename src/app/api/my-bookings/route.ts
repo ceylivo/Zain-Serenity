@@ -64,7 +64,7 @@ export async function GET(request: Request) {
       tenant: tenant ?? null,
       property: property ?? null,
       roomName: booking.roomTypeId ? roomMap.get(booking.roomTypeId.toString()) ?? "Room" : "Legacy booking",
-      currency: booking.currency ?? property?.currency ?? "PKR",
+      currency: booking.currency ?? property?.currency ?? null,
       payments: paymentMap.get(booking._id.toString()) ?? [],
     };
   });
