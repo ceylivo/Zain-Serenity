@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   // Only one concurrent request can match the still-valid token.
   const user = await User.findOneAndUpdate(
     {
-      email: email.trim().toLowerCase(),
+      email: email.trim(),
       resetToken: { $in: [tokenHash, token] },
       resetTokenExpiry: { $gt: Date.now() },
     },
