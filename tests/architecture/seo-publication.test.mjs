@@ -7,7 +7,7 @@ const sitemap = await readFile(new URL("../../src/app/sitemap.ts", import.meta.u
 const layout = await readFile(new URL("../../src/app/layout.tsx", import.meta.url), "utf8");
 
 test("search crawlers are kept away from private application and API routes", () => {
-  for (const route of ["/api/", "/admin/", "/workspace/", "/my-bookings", "/reset-password"]) {
+  for (const route of ["/api/", "/admin", "/workspace", "/my-bookings", "/reset-password"]) {
     assert.ok(robots.includes(JSON.stringify(route)), `robots.txt should disallow ${route}`);
   }
 });
