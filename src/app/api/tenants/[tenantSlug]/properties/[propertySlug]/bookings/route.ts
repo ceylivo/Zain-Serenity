@@ -66,6 +66,7 @@ export async function POST(request: Request, context: RouteContext) {
       ratePlanId,
       checkIn: start,
       checkOut: end,
+      timezone: property.timezone,
       guests,
       children,
       specialRequests,
