@@ -66,17 +66,27 @@ export async function GET(request: Request, context: Context) {
         ).length
       );
       const blockedRooms = day?.blockedRooms ?? 0;
+      const inventoryConsistent = !day || (
+        [day.totalRooms, day.availableRooms, day.reservedRooms, day.blockedRooms].every(Number.isSafeInteger) &&
+        day.totalRooms >= 0 &&
+        day.availableRooms >= 0 &&
+        day.reservedRooms >= 0 &&
+        day.blockedRooms >= 0 &&
+        Number.isSafeInteger(day.availableRooms + day.reservedRooms + day.blockedRooms) &&
+        day.availableRooms + day.reservedRooms + day.blockedRooms <= day.totalRooms
+      );
       return {
         date,
-        availableRooms: Math.max(0, Math.min(
+        inventoryConsistent,
+        availableRooms: inventoryConsistent ? Math.max(0, Math.min(
           day?.availableRooms ?? totalRooms,
           totalRooms - reservedRooms - blockedRooms
-        )),
+        )) : 0,
       };
     });
     return {
       roomTypeId: roomType._id.toString(),
-      available: nightly.every((night) => night.availableRooms > 0),
+      available: nightly.every((night) => night.inventoryConsistent && night.availableRooms > 0),
       minimumAvailable: Math.min(...nightly.map((night) => night.availableRooms)),
       nights: nightly,
     };
