@@ -13,10 +13,16 @@ test("published-property directory renders a usable customer discovery surface",
   await expect(page.getByRole("heading", { name: "Available properties" })).toBeVisible();
   await expect(page.locator("main")).toHaveCount(1);
 
+  const searchResponse = await request.get("/api/public/properties?q=serenity&limit=12");
+  expect(searchResponse.status()).toBe(200);
+  const searchPayload = await searchResponse.json();
+  expect(Array.isArray(searchPayload.data)).toBeTruthy();
+
   const search = page.getByRole("textbox", { name: "Search properties" });
   await search.fill("serenity");
+  await expect(search).toHaveValue("serenity");
   await expect(page.getByRole("heading", { name: "Available properties" })).toBeVisible();
-  await expect(page.locator('[role="alert"]')).toHaveCount(0);
+  await expect(page.getByText("Properties could not be loaded.")).toHaveCount(0);
 });
 
 test("public customer pages expose keyboard skip navigation", async ({ page }) => {
