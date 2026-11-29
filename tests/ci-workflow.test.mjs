@@ -90,3 +90,9 @@ test("production preflight checks required secrets, HTTPS origins and optional i
   assert.match(script, /Configure all or none/);
   assert.equal(pkg.scripts["check:deployment-env"], "node scripts/check-deployment-env.mjs");
 });
+
+test("CI retains browser failure diagnostics as a short-lived artifact", () => {
+  assert.match(workflow, /name: Upload browser test diagnostics/);
+  assert.match(workflow, /path: test-results\//);
+  assert.match(workflow, /retention-days: 14/);
+});
