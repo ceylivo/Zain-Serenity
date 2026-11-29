@@ -10,6 +10,12 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   await dbConnect();
-  const users = await User.find({}).select("-passwordHash").sort({ createdAt: -1 }).lean();
+  // Explicit allowlist: never return password hashes, reset/verification tokens,
+  // token versions, or other authentication internals to the admin browser.
+  const users = await User.find({})
+    .select("_id name email role isVerified createdAt")
+    .sort({ createdAt: -1 })
+    .limit(500)
+    .lean();
   return NextResponse.json(users);
 }
