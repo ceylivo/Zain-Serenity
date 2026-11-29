@@ -3,7 +3,7 @@ import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 
