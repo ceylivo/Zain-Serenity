@@ -97,7 +97,7 @@ export default function Footer() {
           <h5 className="font-semibold text-gray-800 mb-3">Explore</h5>
           <ul className="space-y-2 text-sm">
             {[
-              { href: "/rooms", label: "Rooms & Suites" },
+              { href: "/properties", label: "Explore properties" },
               { href: "/gallery", label: "Gallery" },
               { href: "/about", label: "Our Story" },
               { href: "/contact", label: "Contact" },
