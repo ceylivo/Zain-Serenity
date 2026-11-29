@@ -25,8 +25,9 @@ export async function POST(req: Request) {
   }
 
   const resetToken = crypto.randomBytes(32).toString("hex");
+  const resetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
   const resetTokenExpiry = Date.now() + 3600_000; // 1 hour
-  user.resetToken = resetToken;
+  user.resetToken = resetTokenHash;
   user.resetTokenExpiry = resetTokenExpiry;
   await user.save();
 
