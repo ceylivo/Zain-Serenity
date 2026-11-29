@@ -3,7 +3,6 @@ import dbConnect from "@/lib/dbConnect";
 import Room from "@/models/Room";
 import Link from "next/link";
 import WhyChooseUs from "@/components/WhyChooseUs";
-import RoomCard from "@/components/RoomCard";
 import ReviewCarousel from "@/components/ReviewCarousel";
 import Gallery from "@/components/Gallery";
 import LocationMap from "@/components/LocationMap";
