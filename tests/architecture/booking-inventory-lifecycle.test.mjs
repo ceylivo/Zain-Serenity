@@ -28,7 +28,7 @@ test("inventory is claimed conditionally for every night in one MongoDB transact
   assert.match(inventory, /await session\.withTransaction\(async \(\) => \{/);
   assert.match(inventory, /availableRooms: \{ \$gt: 0 \}/);
   assert.match(inventory, /\$inc: \{ availableRooms: -1, reservedRooms: 1 \}/);
-  assert.match(inventory, /if \(!claimed\) throw new InventoryReservationError/);
+  assert.match(inventory, /if \(!claimed\) \{[\s\S]*?throw new InventoryReservationError/);
   assert.match(inventory, /Booking\.create\(\[[\s\S]*?\], \{ session \}\)/);
   assert.match(inventory, /readConcern: \{ level: "snapshot" \}/);
   assert.match(inventory, /writeConcern: \{ w: "majority" \}/);
