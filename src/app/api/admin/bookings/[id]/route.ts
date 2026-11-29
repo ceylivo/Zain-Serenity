@@ -91,7 +91,8 @@ export async function PATCH(
 
   await dbConnect();
 
-  // This legacy admin route has no tenant/property context. It must never mutate SaaS bookings.\n  const currentBooking = await Booking.findOne({ _id: id, tenantId: null });
+  // This legacy admin route has no tenant/property context. It must never mutate SaaS bookings.
+  const currentBooking = await Booking.findOne({ _id: id, tenantId: null });
   if (!currentBooking) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
@@ -102,7 +103,11 @@ export async function PATCH(
     );
   }
 
-  const updatedBooking = await Booking.findOneAndUpdate(\n    { _id: id, tenantId: null, status: "pending" },\n    { $set: { status } },\n    { new: true, runValidators: true }\n  );
+  const updatedBooking = await Booking.findOneAndUpdate(
+    { _id: id, tenantId: null, status: "pending" },
+    { $set: { status } },
+    { new: true, runValidators: true }
+  );
 
   if (!updatedBooking) {
     return NextResponse.json({ error: "Booking not found after update." }, { status: 404 });
@@ -135,7 +140,8 @@ export async function PATCH(
       if (amenities.length > 0) {
         const items = amenities
           .map((a) => {
-            const badge = getAmenityBadge(a);
+            const safeAmenity = escapeHtml(a);
+            const badge = getAmenityBadge(safeAmenity);
             return `<span style="display:inline-block; margin-right:14px; margin-bottom:10px; white-space:nowrap; vertical-align:middle;">
               ${badge}
               <span style="font-size:14px; color:#374151; vertical-align:middle; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${safeAmenity}</span>
@@ -198,7 +204,7 @@ export async function PATCH(
         subject = "Booking Cancelled – Zain's Serenity";
         title = "Booking Cancellation";
         message = `
-          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${user.name || "Guest"},</p>
+          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${guestName},</p>
           <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">We're sorry to inform you that your booking at <strong>Zain's Serenity</strong> has been cancelled.</p>
           <table cellpadding="0" cellspacing="0" style="width:100%; margin:12px 0; border-collapse:collapse; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
             <tr>
