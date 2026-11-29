@@ -16,6 +16,16 @@ export const dynamic = "force-dynamic";
 
 
 
+type FeaturedRoomRecord = {
+  _id: { toString(): string };
+  name: string;
+  price: number;
+  image: string;
+  isNewRoom?: boolean;
+  isFeatured?: boolean;
+  rating?: number;
+};
+
 interface RoomData {
   _id: string;
   name: string;
@@ -35,9 +45,9 @@ export default async function HomePage() {
       isFeatured: true,
     })
       .sort({ createdAt: -1 }) // optional, latest first
-      .lean();
+      .lean<FeaturedRoomRecord[]>();
 
-    rooms = rawRooms.map((room: any) => ({
+    rooms = rawRooms.map((room) => ({
       _id: room._id.toString(),
       name: room.name,
       price: room.price,
