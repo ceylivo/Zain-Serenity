@@ -52,7 +52,7 @@ export async function POST(req: Request) {
   ]);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!room) return NextResponse.json({ error: "Room not available." }, { status: 404 });
-  if (guests as number > room.capacity) {
+  if ((guests as number) > room.capacity) {
     return NextResponse.json({ error: "Guest count exceeds this room's capacity." }, { status: 400 });
   }
   if (!Number.isFinite(room.price) || room.price <= 0) {
