@@ -27,3 +27,16 @@ test("payment settings workspace sends configured fields to the server without a
   assert.ok(page.includes("JSON.stringify(settings)"));
   assert.ok(!page.includes("totalPrice"));
 });
+
+
+test("Stripe remains disabled when only one or two publishable test keys are available", async () => {
+  const envExample = await read("../../.env.example");
+  const preflight = await read("../../scripts/check-deployment-env.mjs");
+  assert.match(envExample, /^STRIPE_MODE=test$/m);
+  assert.match(envExample, /^STRIPE_ENABLED=false$/m);
+  assert.match(envExample, /^STRIPE_PUBLISHABLE_KEY=$/m);
+  assert.match(envExample, /^STRIPE_PUBLISHABLE_KEY_SECOND=$/m);
+  assert.match(preflight, /STRIPE_PUBLISHABLE_KEY_SECOND/);
+  assert.match(preflight, /Stripe is not integrated yet; STRIPE_ENABLED must remain false/);
+  assert.doesNotMatch(preflight, /STRIPE_SECRET_KEY.*required/);
+});
