@@ -43,15 +43,34 @@ export async function PATCH(request: Request, context: Context) {
   }
   if (Object.keys(update).length === 0) return fail("EMPTY_UPDATE", "At least one staff field must be changed.", 422);
   await dbConnect();
-  const membership = await Membership.findOne({ _id: new mongoose.Types.ObjectId(membershipId), tenantId: access.tenantId });
-  if (!membership) return fail("MEMBERSHIP_NOT_FOUND", "Staff membership not found.", 404);
-  if (membership.role === "tenant_owner" || membership.userId.toString() === session.user.id) return fail("OWNER_PROTECTED", "The tenant owner membership cannot be changed here.", 409);
-  Object.assign(membership, update);
-  await membership.save();
-  await AuditLog.create({
-    tenantId: access.tenantId, actorUserId: new mongoose.Types.ObjectId(session.user.id),
-    action: "membership.updated", resourceType: "membership", resourceId: membership._id.toString(),
-    outcome: "success", metadata: update,
-  });
-  return NextResponse.json({ data: { id: membership._id.toString(), role: membership.role, status: membership.status, propertyIds: membership.propertyIds.map((id) => id.toString()) } });
+  const dbSession = await mongoose.startSession();
+  try {
+    let result: { id: string; role: string; status: string; propertyIds: string[] } | undefined;
+    await dbSession.withTransaction(async () => {
+      const membership = await Membership.findOne({ _id: new mongoose.Types.ObjectId(membershipId), tenantId: access.tenantId }).session(dbSession);
+      if (!membership) throw new Error("MEMBERSHIP_NOT_FOUND");
+      if (membership.role === "tenant_owner" || membership.userId.toString() === session.user.id) throw new Error("OWNER_PROTECTED");
+      const nextStatus = (update.status as string | undefined) ?? membership.status;
+      const nextPropertyIds = (update.propertyIds as mongoose.Types.ObjectId[] | undefined) ?? membership.propertyIds;
+      if (nextStatus === "active" && nextPropertyIds.length === 0) throw new Error("ACTIVE_MEMBERSHIP_REQUIRES_PROPERTY");
+      Object.assign(membership, update);
+      await membership.save({ session: dbSession });
+      await AuditLog.create([{
+        tenantId: access.tenantId, actorUserId: new mongoose.Types.ObjectId(session.user.id),
+        action: "membership.updated", resourceType: "membership", resourceId: membership._id.toString(),
+        outcome: "success", metadata: update,
+      }], { session: dbSession });
+      result = { id: membership._id.toString(), role: membership.role, status: membership.status, propertyIds: membership.propertyIds.map((id) => id.toString()) };
+    });
+    if (!result) return fail("MEMBERSHIP_UPDATE_FAILED", "Unable to update staff access.", 500);
+    return NextResponse.json({ data: result });
+  } catch (error) {
+    if (error instanceof Error && error.message === "MEMBERSHIP_NOT_FOUND") return fail("MEMBERSHIP_NOT_FOUND", "Staff membership not found.", 404);
+    if (error instanceof Error && error.message === "OWNER_PROTECTED") return fail("OWNER_PROTECTED", "The tenant owner membership cannot be changed here.", 409);
+    if (error instanceof Error && error.message === "ACTIVE_MEMBERSHIP_REQUIRES_PROPERTY") return fail("INVALID_PROPERTY_ASSIGNMENT", "Active staff must have at least one assigned property.", 422);
+    console.error("Workspace membership update failed", error);
+    return fail("MEMBERSHIP_UPDATE_FAILED", "Unable to update staff access.", 500);
+  } finally {
+    await dbSession.endSession();
+  }
 }
