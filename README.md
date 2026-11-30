@@ -81,7 +81,7 @@ EMAIL_USER=
 EMAIL_PASS=
 ```
 
-Optional variables are documented in .env.example. Google OAuth and Cloudinary credentials should be supplied as complete credential pairs/groups only when those integrations are enabled. Stripe test-key placeholders are also documented; Stripe remains disabled and no card checkout is implemented.
+Optional variables are documented in .env.example. Google OAuth and Cloudinary credentials should be supplied as complete credential pairs/groups only when those integrations are enabled. Two optional Stripe publishable test-key slots are documented; publishable keys alone cannot create charges. Stripe remains disabled and no card checkout is implemented.
 
 ### Start the application
 
@@ -151,6 +151,7 @@ See [Owner setup and launch checklist](docs/OWNER_GO_LIVE_CHECKLIST.md) for the 
 | Reconciliation | /workspace/reconciliation |
 | Refunds | /workspace/refunds |
 | Payment settings | /workspace/payment-settings |
+| Team and access | /workspace/staff |
 
 API handlers are organized under src/app/api. Tenant-scoped operations are rooted at /api/tenants/{tenantSlug}/properties/{propertySlug}; public discovery and availability APIs are separate.
 
@@ -162,7 +163,7 @@ This repository uses a proprietary source-visible license. The source may be vie
 
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival flows are not automatic external settlement integrations.
 - Cash is only considered collected after authorized staff records the collection.
-- Stripe/card charging is intentionally disabled. `.env.example` documents test-mode publishable, secret and webhook variables, but this is configuration scaffolding only—not a completed Stripe checkout integration. Do not enable Stripe or accept live card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation are implemented and tested.
+- Stripe/card charging is intentionally disabled. `.env.example` accepts up to two optional test-mode publishable keys. These keys alone cannot create charges; Stripe remains disabled until server-side secret and webhook credentials plus a verified integration are available. Do not enable Stripe or accept live card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation are implemented and tested.
 - SaaS subscription billing is not part of the currently verified scope.
 - Full Urdu translation and RTL visual QA are not complete. The locale preference can be stored, but it must not be represented as a fully localized interface.
 - Owner-facing team management is available for adding existing verified users, assigning a non-owner role and scoping them to properties. Email invitation delivery/acceptance is not implemented; do not treat this as an invitation workflow.
