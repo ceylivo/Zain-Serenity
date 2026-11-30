@@ -54,3 +54,14 @@ test("customer guest counts are checked against the selected room occupancy", as
   assert.match(page, /Number\.isInteger\(guests\)/);
   assert.match(page, /Number\.isInteger\(children\)/);
 });
+
+
+test("legacy room and booking entry routes redirect to the tenant-aware property directory", async () => {
+  const rooms = await read("../../src/app/rooms/page.tsx");
+  const roomDetail = await read("../../src/app/rooms/[id]/page.tsx");
+  const booking = await read("../../src/app/booking/page.tsx");
+  for (const page of [rooms, roomDetail, booking]) {
+    assert.match(page, /from "next\/navigation"/);
+    assert.match(page, /redirect\("\/properties"\)/);
+  }
+});
