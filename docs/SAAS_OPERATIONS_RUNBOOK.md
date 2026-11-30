@@ -150,3 +150,10 @@ Before opening customer traffic, verify on the deployed environment:
 8. Keyboard navigation, screen-reader announcements, small-screen layouts, and Urdu RTL are manually reviewed before release.
 
 The directory and booking interfaces are code-complete as application surfaces only after the CI checks pass; real production usability also depends on correctly configured property content and staging verification.
+
+
+## Owner onboarding and property launch
+
+The owner-facing first-run flow is available at /workspace/setup. It creates an organization through POST /api/tenants, then creates its first property through the tenant-scoped property API. The page deliberately does not create demo room inventory or rates; the owner must configure real room types, rate plans, and physical rooms in the inventory workspace before the property can accept bookings.
+
+See OWNER_GO_LIVE_CHECKLIST.md for owner actions, required environment values, payment setup boundaries, and release approval checklist. The Urdu locale is stored as a preference, but full translated UI and RTL validation remain a release gap.
