@@ -60,7 +60,7 @@ export async function POST(request: Request, context: Context) {
   try { body = await request.json(); } catch { return fail("INVALID_JSON", "Request body must be valid JSON.", 400); }
   if (!isRecord(body)) return fail("VALIDATION_ERROR", "A JSON object is required.", 422);
   const email = readString(body.email, { min: 5, max: 254 })?.toLowerCase();
-  const role = body.role;
+  const role = body.role as (typeof assignableRoles)[number];
   const propertyIds = body.propertyIds;
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("VALIDATION_ERROR", "Enter a valid registered email address.", 422);
   if (typeof role !== "string" || !assignableRoles.includes(role as typeof assignableRoles[number])) return fail("VALIDATION_ERROR", "Select a valid staff role. Owner access cannot be assigned here.", 422);
@@ -79,11 +79,10 @@ export async function POST(request: Request, context: Context) {
   if (duplicate) return fail("MEMBERSHIP_EXISTS", "This person already has a membership. Update their existing access instead.", 409);
   const dbSession = await mongoose.startSession();
   try {
-    let created: { _id: mongoose.Types.ObjectId; status: string } | undefined;
-    await dbSession.withTransaction(async () => {
+    const created = await dbSession.withTransaction(async () => {
       const [membership] = await Membership.create([{
         tenantId: resolved.access.tenantId, userId: user._id, role,
-        status: "active", propertyIds: properties.map((property) => property._id),
+        status: "active" as const, propertyIds: properties.map((property) => property._id),
         invitedBy: new mongoose.Types.ObjectId(session.user.id), acceptedAt: new Date(),
       }], { session: dbSession });
       await AuditLog.create([{
@@ -91,10 +90,10 @@ export async function POST(request: Request, context: Context) {
         action: "membership.created", resourceType: "membership", resourceId: membership._id.toString(),
         outcome: "success", metadata: { targetUserId: user._id.toString(), role, propertyIds: uniqueIds },
       }], { session: dbSession });
-      created = { _id: membership._id, status: membership.status };
+      return { id: membership._id.toString(), status: membership.status };
     });
     if (!created) return fail("MEMBERSHIP_CREATE_FAILED", "Unable to add this staff member.", 500);
-    return NextResponse.json({ data: { id: created._id.toString(), name: user.name, email: user.email, role, status: created.status, propertyIds: uniqueIds } }, { status: 201 });
+    return NextResponse.json({ data: { id: created.id, name: user.name, email: user.email, role, status: created.status, propertyIds: uniqueIds } }, { status: 201 });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === 11000) return fail("MEMBERSHIP_EXISTS", "This person already has a workspace membership.", 409);
     console.error("Workspace membership creation failed", error);
