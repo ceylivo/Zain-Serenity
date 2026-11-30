@@ -14,7 +14,8 @@ export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string }> };
 const fail = (code: string, message: string, status: number) =>
   NextResponse.json({ error: { code, message } }, { status });
-const assignableRoles = TENANT_ROLES.filter((role) => role !== "tenant_owner");
+type AssignableRole = Exclude<(typeof TENANT_ROLES)[number], "tenant_owner">;
+const assignableRoles: AssignableRole[] = TENANT_ROLES.filter((role): role is AssignableRole => role !== "tenant_owner");
 
 async function ownerAccess(tenantSlug: string, userId: string) {
   const access = await resolveTenantAccess({ userId, tenantSlug, permission: "tenant:manage_members" });
@@ -60,10 +61,10 @@ export async function POST(request: Request, context: Context) {
   try { body = await request.json(); } catch { return fail("INVALID_JSON", "Request body must be valid JSON.", 400); }
   if (!isRecord(body)) return fail("VALIDATION_ERROR", "A JSON object is required.", 422);
   const email = readString(body.email, { min: 5, max: 254 })?.toLowerCase();
-  const role = body.role as (typeof assignableRoles)[number];
+  const role = body.role as AssignableRole;
   const propertyIds = body.propertyIds;
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("VALIDATION_ERROR", "Enter a valid registered email address.", 422);
-  if (typeof role !== "string" || !assignableRoles.includes(role as typeof assignableRoles[number])) return fail("VALIDATION_ERROR", "Select a valid staff role. Owner access cannot be assigned here.", 422);
+  if (typeof body.role !== "string" || !assignableRoles.includes(body.role as AssignableRole)) return fail("VALIDATION_ERROR", "Select a valid staff role. Owner access cannot be assigned here.", 422);
   if (!Array.isArray(propertyIds) || propertyIds.length === 0 || propertyIds.some((id) => typeof id !== "string" || !mongoose.isValidObjectId(id))) return fail("VALIDATION_ERROR", "Select at least one valid property assignment.", 422);
   const uniqueIds = [...new Set(propertyIds as string[])];
   await dbConnect();
@@ -79,7 +80,7 @@ export async function POST(request: Request, context: Context) {
   if (duplicate) return fail("MEMBERSHIP_EXISTS", "This person already has a membership. Update their existing access instead.", 409);
   const dbSession = await mongoose.startSession();
   try {
-    const created = await dbSession.withTransaction(async () => {
+    const created = await dbSession.withTransaction<{ id: string; status: string }>(async () => {
       const [membership] = await Membership.create([{
         tenantId: resolved.access.tenantId, userId: user._id, role,
         status: "active" as const, propertyIds: properties.map((property) => property._id),
