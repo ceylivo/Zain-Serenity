@@ -54,19 +54,22 @@ The Playwright global setup writes and removes isolated test fixtures. Never poi
 
 ## Stripe test environment
 
-Set these only in your local .env.local file or CI secret store:
+The current payment system does not create Stripe charges. Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival continue to work without Stripe credentials.
+
+If you have two Stripe publishable test keys, put them in local `.env.local`:
 
 ```env
 STRIPE_MODE=test
 STRIPE_ENABLED=false
-STRIPE_PUBLISHABLE_KEY=pk_test_your_key
-STRIPE_SECRET_KEY=sk_test_your_key
-STRIPE_WEBHOOK_SECRET=whsec_your_local_or_test_endpoint_secret
+STRIPE_PUBLISHABLE_KEY=pk_test_first_account
+STRIPE_PUBLISHABLE_KEY_SECOND=pk_test_second_account
 ```
 
-The current code only documents and validates test-key formats. Stripe checkout, webhook verification, payment-intent creation, settlement, refunds and reconciliation are not implemented. Keep STRIPE_ENABLED=false. The webhook signing secret is generated for your Stripe webhook endpoint (or Stripe CLI listener); it is not one of the two API keys.
+These are browser-safe publishable identifiers only. They cannot authenticate a server-side PaymentIntent, create a charge, confirm a payment securely or verify webhook events. Do not use either key as a secret. Do not set `STRIPE_ENABLED=true`.
 
-Never place real secrets in tracked files or commit them. Do not use pk_live or sk_live in local development.
+A future secure Stripe implementation requires a server-side `sk_test_...` key and a webhook signing secret `whsec_...`, stored only in server-side environment secrets. Those credentials are not available yet, so Stripe remains unavailable and no simulated card payment is shown as paid.
+
+Never commit real credentials. Do not use `pk_live` or `sk_live` in local development.
 
 ## Owner's local acceptance checklist
 
