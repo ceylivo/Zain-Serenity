@@ -13,6 +13,7 @@ The deployment owner must provide:
 - Google OAuth credentials only if Google sign-in is to be enabled.
 - Cloudinary credentials only if deployed image-upload features use Cloudinary.
 - A verified backup policy, monitoring/alerting owner, and rollback owner.
+- Stripe test account access only if card payments are in the approved scope. Add the test publishable key, secret key and webhook signing secret to local/CI/staging secret stores; never commit real values.
 
 Set values in the hosting provider's encrypted environment-variable settings, not in source files. Run npm run check:deployment-env in the deployment environment. The check validates shape and presence; it does not verify connectivity or that credentials work.
 
@@ -57,7 +58,7 @@ Open /workspace/payment-settings and configure only methods the property can act
 
 Run a full test receipt submission and staff verification in staging. Cash is not considered collected until an authorized staff member records collection. Manual transfer instructions do not create automatic provider settlement.
 
-Card/Stripe charging is not enabled for production. Do not advertise card payments or accept live charges until a separate Stripe test-mode integration, webhook verification, reconciliation and explicit release approval are complete.
+Stripe is currently disabled and only environment-variable placeholders are present. Obtain test keys from Stripe Dashboard > Developers > API keys and set STRIPE_MODE=test, STRIPE_ENABLED=false, STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in the appropriate secret store. These variables do not activate a checkout flow. Do not set STRIPE_ENABLED=true or advertise card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation have been implemented and passed staging tests. Never use live keys during development.
 
 ## E. Staff and access
 
