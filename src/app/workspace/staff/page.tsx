@@ -67,7 +67,7 @@ export default function StaffPage() {
       } catch (cause) { if (active) { setError(cause instanceof Error ? cause.message : "Unable to load workspaces."); setLoading(false); } }
     })();
     return () => { active = false; };
-  }, [authStatus, router]);
+  }, [authStatus, router, load]);
 
   async function addMember(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!tenantSlug || saving) return;
