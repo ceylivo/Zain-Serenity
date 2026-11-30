@@ -24,12 +24,13 @@ export default async function globalSetup() {
 
   let mongoose;
   let tenantId;
+  let Tenant, Property, RoomType, RatePlan;
   try {
     mongoose = projectRequire("mongoose");
-    const Tenant = projectRequire("./src/models/Tenant.ts").default;
-    const Property = projectRequire("./src/models/Property.ts").default;
-    const RoomType = projectRequire("./src/models/RoomType.ts").default;
-    const RatePlan = projectRequire("./src/models/RatePlan.ts").default;
+    Tenant = projectRequire("./src/models/Tenant.ts").default;
+    Property = projectRequire("./src/models/Property.ts").default;
+    RoomType = projectRequire("./src/models/RoomType.ts").default;
+    RatePlan = projectRequire("./src/models/RatePlan.ts").default;
     await mongoose.connect(process.env.MONGODB_URI);
     const suffix = `${process.env.GITHUB_RUN_ID ?? "local"}-${process.pid}-${Date.now().toString(36)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(-48);
     const tenantSlug = `e2e-${suffix}`.slice(0, 63);
@@ -87,7 +88,17 @@ export default async function globalSetup() {
     process.env.E2E_TENANT_SLUG = tenantSlug;
     process.env.E2E_PROPERTY_SLUG = propertySlug;
   } catch (error) {
-    if (mongoose?.connection?.readyState) await mongoose.disconnect();
+    if (mongoose?.connection?.readyState) {
+      if (tenantId) {
+        await Promise.allSettled([
+          RatePlan?.deleteMany({ tenantId }),
+          RoomType?.deleteMany({ tenantId }),
+          Property?.deleteMany({ tenantId }),
+          Tenant?.deleteOne({ _id: tenantId }),
+        ]);
+      }
+      await mongoose.disconnect();
+    }
     throw error;
   } finally {
     Module._resolveFilename = originalResolveFilename;
