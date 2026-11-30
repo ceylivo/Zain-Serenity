@@ -67,3 +67,56 @@ test("production MongoDB URI requires TLS and replica-set transaction support", 
   });
   assert.equal(secureReplicaSet.status, 0, secureReplicaSet.stderr);
 });
+
+
+test("Stripe test credentials are optional but must use test-key prefixes", () => {
+  const disabled = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: { ...baseEnv, STRIPE_MODE: "test", STRIPE_ENABLED: "false" },
+  });
+  assert.equal(disabled.status, 0, disabled.stderr);
+
+  const validTestKeys = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...baseEnv,
+      STRIPE_MODE: "test",
+      STRIPE_ENABLED: "false",
+      STRIPE_PUBLISHABLE_KEY: "pk_test_placeholder",
+      STRIPE_SECRET_KEY: "sk_test_placeholder",
+      STRIPE_WEBHOOK_SECRET: "whsec_placeholder",
+    },
+  });
+  assert.equal(validTestKeys.status, 0, validTestKeys.stderr);
+
+  const liveKeys = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...baseEnv,
+      STRIPE_MODE: "test",
+      STRIPE_ENABLED: "false",
+      STRIPE_PUBLISHABLE_KEY: "pk_live_placeholder",
+      STRIPE_SECRET_KEY: "sk_live_placeholder",
+      STRIPE_WEBHOOK_SECRET: "whsec_placeholder",
+    },
+  });
+  assert.equal(liveKeys.status, 1);
+  assert.match(liveKeys.stderr, /STRIPE_PUBLISHABLE_KEY must be a Stripe test-mode credential/);
+  assert.match(liveKeys.stderr, /STRIPE_SECRET_KEY must be a Stripe test-mode credential/);
+});
+
+test("Stripe cannot be activated before the checkout integration is implemented", () => {
+  const result = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...baseEnv,
+      STRIPE_MODE: "test",
+      STRIPE_ENABLED: "true",
+      STRIPE_PUBLISHABLE_KEY: "pk_test_placeholder",
+      STRIPE_SECRET_KEY: "sk_test_placeholder",
+      STRIPE_WEBHOOK_SECRET: "whsec_placeholder",
+    },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Stripe is not integrated yet/);
+});
