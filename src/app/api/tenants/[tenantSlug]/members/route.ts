@@ -5,12 +5,10 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
-import Membership from "@/models/Membership";
-import Tenant from "@/models/Tenant";
+import Membership, { TENANT_ROLES } from "@/models/Membership";
 import Property from "@/models/Property";
 import User from "@/models/User";
 import AuditLog from "@/models/AuditLog";
-import { TENANT_ROLES } from "@/models/Membership";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string }> };
