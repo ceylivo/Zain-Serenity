@@ -150,11 +150,15 @@ See [Owner setup and launch checklist](docs/OWNER_GO_LIVE_CHECKLIST.md) for the 
 
 API handlers are organized under src/app/api. Tenant-scoped operations are rooted at /api/tenants/{tenantSlug}/properties/{propertySlug}; public discovery and availability APIs are separate.
 
+## Source visibility and license
+
+This repository uses a proprietary source-visible license. The source may be viewed for inspection and evaluation only. Use, execution, modification, copying, redistribution and commercial exploitation are not permitted without separate written permission. See [LICENSE](LICENSE). Third-party dependencies and assets remain under their own licenses.
+
 ## Payment and release boundaries
 
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival flows are not automatic external settlement integrations.
 - Cash is only considered collected after authorized staff records the collection.
-- Stripe/card charging is intentionally disabled; do not accept live card payments.
+- Stripe/card charging is intentionally disabled. `.env.example` documents test-mode publishable, secret and webhook variables, but this is configuration scaffolding only—not a completed Stripe checkout integration. Do not enable Stripe or accept live card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation are implemented and tested.
 - SaaS subscription billing is not part of the currently verified scope.
 - Full Urdu translation and RTL visual QA are not complete. The locale preference can be stored, but it must not be represented as a fully localized interface.
 - Owner-facing staff invitation/management UI has not been verified as complete. Do not share owner credentials or manually manipulate production membership records.
