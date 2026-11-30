@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
+  globalSetup: "./tests/e2e/global-setup.mjs",
   testDir: "./tests/e2e",
   outputDir: "./test-results",
   fullyParallel: true,
