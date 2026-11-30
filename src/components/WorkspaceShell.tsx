@@ -7,6 +7,7 @@ import { useState } from "react";
 
 const navigation = [
   { href: "/workspace", label: "Overview", description: "Property performance at a glance", icon: LayoutDashboard },
+  { href: "/workspace/setup", label: "Workspace setup", description: "Create an organization and property", icon: Settings2 },
   { href: "/workspace/bookings", label: "Bookings", description: "Reservations and guest stays", icon: BedDouble },
   { href: "/workspace/room-timeline", label: "Room timeline", description: "Daily property operations", icon: CalendarClock },
   { href: "/workspace/inventory", label: "Inventory", description: "Rooms, rates and availability", icon: Boxes },
