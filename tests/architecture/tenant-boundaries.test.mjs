@@ -45,3 +45,11 @@ test("property creation scopes the new property to resolved server-side tenant c
   assert.match(route, /permission: "property:create"/);
   assert.doesNotMatch(route, /tenantId:\s*body\./);
 });
+
+test("failed tenant provisioning compensates all tenant-owned records", async () => {
+  const route = await source("../../src/app/api/tenants/route.ts");
+  assert.match(route, /Membership\.deleteOne\(\{ tenantId, userId \}\)/);
+  assert.match(route, /Tenant\.deleteOne\(\{ _id: tenantId, primaryOwnerId: userId \}\)/);
+  assert.match(route, /AuditLog\.deleteMany\(\{ tenantId, actorUserId: userId, action: "tenant\.created"/);
+  assert.doesNotMatch(route, /Tenant\.deleteOne\(\{ _id: tenantId, primaryOwnerId: userId, status: "pending" \}\)/);
+});
