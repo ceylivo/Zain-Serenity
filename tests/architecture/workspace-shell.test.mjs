@@ -25,3 +25,13 @@ test("application metadata describes the hospitality SaaS product, not a single 
   assert.ok(!layout.includes("Luxury Coastal Retreat in Crystal Cove"));
   assert.ok(!layout.includes("luxury eco"));
 });
+
+test("workspace navigation exposes an owner onboarding flow backed by tenant and property APIs", async () => {
+  const shell = await read("../../src/components/WorkspaceShell.tsx");
+  const setup = await read("../../src/app/workspace/setup/page.tsx");
+  assert.ok(shell.includes('href: "/workspace/setup"'));
+  assert.ok(setup.includes('fetch("/api/tenants"'));
+  assert.ok(setup.includes('/api/tenants/${encodeURIComponent(tenant.slug)}/properties'));
+  assert.ok(setup.includes("createdTenant"));
+  assert.ok(setup.includes("E2E") === false);
+});
