@@ -62,7 +62,9 @@ Stripe is currently disabled and only environment-variable placeholders are pres
 
 ## E. Staff and access
 
-The backend has tenant roles and property-scoped membership enforcement. A polished owner-facing staff invitation/management workflow has not yet been verified as complete. Until that UI and invitation lifecycle are delivered and tested, do not share owner credentials or manually create membership records in production. Use only the currently approved access process and least privilege.
+Open /workspace/staff as the tenant owner. The current team screen can add an already registered, email-verified account, assign a non-owner role, scope it to one or more properties, and later change its role, status or property assignments. Active memberships require at least one property assignment. The owner membership is protected from edits.
+
+This is an immediate-access workflow, not an email invitation: the staff member must register and verify their own account first. Invitation email delivery, invitation acceptance links and self-service onboarding are not implemented yet. Never share owner credentials. Review each role's permissions and test access with a separate staff account before giving access to real guest data.
 
 ## F. Final release approval
 
