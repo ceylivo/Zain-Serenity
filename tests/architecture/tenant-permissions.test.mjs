@@ -47,3 +47,20 @@ test("permission API denies malformed roles at runtime", () => {
   assert.equal(permissionApi.hasPermission("housekeeping", "payment:refund"), false);
   assert.equal(permissionApi.hasPermission("tenant_owner", "payment:refund"), true);
 });
+
+
+test("staff membership API is owner-only, verified-user-only and property scoped", async () => {
+  const collection = await source("../../src/app/api/tenants/[tenantSlug]/members/route.ts");
+  const item = await source("../../src/app/api/tenants/[tenantSlug]/members/[membershipId]/route.ts");
+  assert.match(collection, /permission: "tenant:manage_members"/);
+  assert.match(collection, /resolved\.access\.role !== "tenant_owner"/);
+  assert.match(collection, /User\.findOne\(\{ email \}\)/);
+  assert.match(collection, /!user\.isVerified/);
+  assert.match(collection, /propertyIds\.length === 0/);
+  assert.match(collection, /Property\.find\(\{ tenantId: resolved\.access\.tenantId/);
+  assert.match(collection, /withTransaction/);
+  assert.match(item, /permission: "tenant:manage_members"/);
+  assert.match(item, /membership\.role === "tenant_owner"/);
+  assert.match(item, /tenantId: access\.tenantId/);
+  assert.match(item, /membership\.updated/);
+});
