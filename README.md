@@ -45,6 +45,10 @@ Zain Serenity is a multi-property hospitality management platform evolving from 
 - Node.js 22 in CI
 - GitHub Actions, Node test runner and Playwright browser tests
 
+## Local validation before main promotion
+
+Follow [Local validation and main release workflow](docs/LOCAL_VALIDATION_AND_MAIN_RELEASE.md) to advance your local `main` to the reviewed candidate, run all checks locally, and push remote `main` only after your approval. Remote `main` is not changed by this workflow.
+
 ## Local development
 
 ### Prerequisites
@@ -77,7 +81,7 @@ EMAIL_USER=
 EMAIL_PASS=
 ```
 
-Optional variables are documented in .env.example. Google OAuth and Cloudinary credentials should be supplied as complete credential pairs/groups only when those integrations are enabled.
+Optional variables are documented in .env.example. Google OAuth and Cloudinary credentials should be supplied as complete credential pairs/groups only when those integrations are enabled. Stripe test-key placeholders are also documented; Stripe remains disabled and no card checkout is implemented.
 
 ### Start the application
 
@@ -161,7 +165,7 @@ This repository uses a proprietary source-visible license. The source may be vie
 - Stripe/card charging is intentionally disabled. `.env.example` documents test-mode publishable, secret and webhook variables, but this is configuration scaffolding only—not a completed Stripe checkout integration. Do not enable Stripe or accept live card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation are implemented and tested.
 - SaaS subscription billing is not part of the currently verified scope.
 - Full Urdu translation and RTL visual QA are not complete. The locale preference can be stored, but it must not be represented as a fully localized interface.
-- Owner-facing staff invitation/management UI has not been verified as complete. Do not share owner credentials or manually manipulate production membership records.
+- Owner-facing team management is available for adding existing verified users, assigning a non-owner role and scoping them to properties. Email invitation delivery/acceptance is not implemented; do not treat this as an invitation workflow.
 - Production backups, restore drills, monitoring, provider credentials, DNS/hosting configuration and deployment are external operational gates.
 
 ## Operational documentation
