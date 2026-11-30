@@ -80,25 +80,26 @@ test("tenant booking API rejects unauthenticated reservation attempts", async ({
   expect(body.error.code).toBe("UNAUTHENTICATED");
 });
 
-test("published property details lead into the live booking journey", async ({ page, request }) => {
-  const response = await request.get("/api/public/properties?limit=1");
+test("published property details lead into the seeded live booking journey", async ({ page, request }) => {
+  const tenantSlug = process.env.E2E_TENANT_SLUG;
+  const propertySlug = process.env.E2E_PROPERTY_SLUG;
+  expect(tenantSlug, "E2E tenant fixture must be created by global setup").toBeTruthy();
+  expect(propertySlug, "E2E property fixture must be created by global setup").toBeTruthy();
+
+  const response = await request.get("/api/public/properties?q=Playwright%20Fixture&limit=12");
   expect(response.status()).toBe(200);
   const payload = await response.json();
-  const property = payload.data?.[0];
-  if (!property?.tenant?.slug || !property?.slug) {
-    test.skip(true, "No published property fixture is configured in this environment");
-    return;
-  }
+  const property = payload.data?.find((item: { slug: string; tenant?: { slug: string } }) =>
+    item.slug === propertySlug && item.tenant?.slug === tenantSlug
+  );
+  expect(property, "Seeded published property must be discoverable").toBeTruthy();
 
-  await page.goto(`/properties/${encodeURIComponent(property.tenant.slug)}/${encodeURIComponent(property.slug)}`);
-  await expect(page.getByRole("heading", { name: property.name })).toBeVisible();
+  await page.goto(`/properties/${encodeURIComponent(tenantSlug!)}/${encodeURIComponent(propertySlug!)}`);
+  await expect(page.getByRole("heading", { name: "Playwright Fixture Property" })).toBeVisible();
   const bookingLink = page.getByRole("link", { name: /Check dates and book/ }).first();
-  if (await bookingLink.count() === 0) {
-    test.skip(true, "Published property has no active room/rate plan fixture");
-    return;
-  }
+  await expect(bookingLink).toBeVisible();
   await bookingLink.click();
-  const expectedBookingPath = `/book/${encodeURIComponent(property.tenant.slug)}/${encodeURIComponent(property.slug)}`;
+  const expectedBookingPath = `/book/${encodeURIComponent(tenantSlug!)}/${encodeURIComponent(propertySlug!)}`;
   await expect(page).toHaveURL((url) => url.pathname === expectedBookingPath);
   await expect(page.getByRole("heading", { name: "Make room for a better stay." })).toBeVisible();
 });
