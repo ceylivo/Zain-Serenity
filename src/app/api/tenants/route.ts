@@ -103,7 +103,8 @@ export async function POST(request: Request) {
     if (tenantId) {
       await Promise.allSettled([
         Membership.deleteOne({ tenantId, userId }),
-        Tenant.deleteOne({ _id: tenantId, primaryOwnerId: userId, status: "pending" }),
+        Tenant.deleteOne({ _id: tenantId, primaryOwnerId: userId }),
+        AuditLog.deleteMany({ tenantId, actorUserId: userId, action: "tenant.created", resourceId: tenantId.toString() }),
       ]);
     }
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
