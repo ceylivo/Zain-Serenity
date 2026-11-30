@@ -39,6 +39,20 @@ if (mongoUri && !/^mongodb(\+srv)?:\/\//i.test(mongoUri)) {
   if (!replicaSetConfigured) errors.push("Production MONGODB_URI must configure a replica set (replicaSet=...) or use mongodb+srv://");
 }
 
+const stripeEnabled = process.env.STRIPE_ENABLED?.toLowerCase() === "true";
+const stripeMode = process.env.STRIPE_MODE ?? "test";
+if (stripeMode !== "test") errors.push("STRIPE_MODE must remain test until a separately approved payment release");
+if (stripeEnabled) errors.push("Stripe is not integrated yet; STRIPE_ENABLED must remain false");
+const stripeKeyFormats = [
+  ["STRIPE_PUBLISHABLE_KEY", /^pk_test_/],
+  ["STRIPE_SECRET_KEY", /^sk_test_/],
+  ["STRIPE_WEBHOOK_SECRET", /^whsec_/],
+];
+for (const [name, pattern] of stripeKeyFormats) {
+  const value = process.env[name]?.trim();
+  if (value && !pattern.test(value)) errors.push(`${name} must be a Stripe test-mode credential`);
+}
+
 const optionalPairs = [
   ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
   ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"],
