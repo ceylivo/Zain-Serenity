@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users } from "lucide-react";
 import { useState } from "react";
 
 const navigation = [
   { href: "/workspace", label: "Overview", description: "Property performance at a glance", icon: LayoutDashboard },
   { href: "/workspace/setup", label: "Workspace setup", description: "Create an organization and property", icon: Settings2 },
+  { href: "/workspace/staff", label: "Team & access", description: "Manage staff roles and property access", icon: Users },
   { href: "/workspace/bookings", label: "Bookings", description: "Reservations and guest stays", icon: BedDouble },
   { href: "/workspace/room-timeline", label: "Room timeline", description: "Daily property operations", icon: CalendarClock },
   { href: "/workspace/inventory", label: "Inventory", description: "Rooms, rates and availability", icon: Boxes },
