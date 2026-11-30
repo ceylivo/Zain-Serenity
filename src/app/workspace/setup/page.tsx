@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -91,7 +92,7 @@ export default function WorkspaceSetupPage() {
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Organization name<input required minLength={2} maxLength={120} disabled={Boolean(createdTenant)} className={inputClass} value={tenantName} onChange={e => {setTenantName(e.target.value); if (!tenantSlugEdited) setTenantSlug(slugify(e.target.value));}} placeholder="e.g. Serenity Hospitality"/></label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Workspace URL slug<input required minLength={3} maxLength={63} pattern="[a-z0-9]+(-[a-z0-9]+)*" disabled={Boolean(createdTenant)} className={inputClass} value={tenantSlug} onChange={e => {setTenantSlug(e.target.value.toLowerCase());setTenantSlugEdited(true);}} placeholder="serenity-hospitality"/><span className="mt-1 block text-xs text-slate-500">Lowercase letters, numbers and hyphens only.</span></label>
           <label className="text-sm font-medium text-slate-700">Default currency<select disabled={Boolean(createdTenant)} className={inputClass} value={currency} onChange={e => setCurrency(e.target.value)}><option value="PKR">PKR — Pakistani Rupee</option><option value="USD">USD — US Dollar</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — Pound Sterling</option><option value="AED">AED — UAE Dirham</option><option value="SAR">SAR — Saudi Riyal</option></select></label>
-          <label className="text-sm font-medium text-slate-700">Default language<select disabled={Boolean(createdTenant)} className={inputClass} value={locale} onChange={e => setLocale(e.target.value as "en" | "ur")}><option value="en">English</option><option value="ur">اردو (Urdu)</option></select></label>
+          <label className="text-sm font-medium text-slate-700">Default language<select disabled={Boolean(createdTenant)} className={inputClass} value={locale} onChange={e => setLocale(e.target.value as "en" | "ur")}><option value="en">English</option><option value="ur">اردو (Urdu — content locale; full UI translation pending)</option></select></label>
         </div>
       </section>
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
