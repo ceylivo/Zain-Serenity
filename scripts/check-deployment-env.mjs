@@ -45,6 +45,7 @@ if (stripeMode !== "test") errors.push("STRIPE_MODE must remain test until a sep
 if (stripeEnabled) errors.push("Stripe is not integrated yet; STRIPE_ENABLED must remain false");
 const stripeKeyFormats = [
   ["STRIPE_PUBLISHABLE_KEY", /^pk_test_/],
+  ["STRIPE_PUBLISHABLE_KEY_SECOND", /^pk_test_/],
   ["STRIPE_SECRET_KEY", /^sk_test_/],
   ["STRIPE_WEBHOOK_SECRET", /^whsec_/],
 ];
