@@ -62,13 +62,12 @@ export default function StaffPage() {
           const owners = items.filter((item) => item.role === "tenant_owner");
           setTenants(owners); setTenantSlug(owners[0]?.tenant.slug ?? "");
           if (owners.length === 0) setLoading(false);
+          else await load(owners[0].tenant.slug);
         }
       } catch (cause) { if (active) { setError(cause instanceof Error ? cause.message : "Unable to load workspaces."); setLoading(false); } }
     })();
     return () => { active = false; };
   }, [authStatus, router]);
-
-  useEffect(() => { if (tenantSlug) void load(tenantSlug); }, [tenantSlug, load]);
 
   async function addMember(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!tenantSlug || saving) return;
@@ -111,7 +110,7 @@ export default function StaffPage() {
     {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertCircle size={18} className="mt-0.5 shrink-0"/>{error}</div>}
     {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"><CheckCircle2 size={18} className="mt-0.5 shrink-0"/>{notice}</div>}
     {tenants.length === 0 ? <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><ShieldCheck className="mx-auto text-slate-400" size={30}/><h2 className="mt-3 font-semibold text-slate-900">Owner access required</h2><p className="mt-1 text-sm text-slate-500">Only a tenant owner can manage workspace staff and permissions.</p></section> : <>
-      <section className="rounded-2xl border border-slate-200 bg-white p-4"><label className="block max-w-md text-xs font-semibold uppercase tracking-wide text-slate-500">Workspace<select className={field} value={tenantSlug} onChange={(event) => setTenantSlug(event.target.value)}>{tenants.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label></section>
+      <section className="rounded-2xl border border-slate-200 bg-white p-4"><label className="block max-w-md text-xs font-semibold uppercase tracking-wide text-slate-500">Workspace<select className={field} value={tenantSlug} onChange={(event) => { setTenantSlug(event.target.value); void load(event.target.value); }}>{tenants.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label></section>
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,.72fr)]">
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3"><span className="rounded-xl bg-teal-50 p-2.5 text-teal-700"><Users size={20}/></span><div><h2 className="font-semibold text-slate-950">Workspace members</h2><p className="text-xs text-slate-500">{members.length} account{members.length === 1 ? "" : "s"} including the owner</p></div></div>
