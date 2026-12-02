@@ -58,7 +58,29 @@ Open /workspace/payment-settings and configure only methods the property can act
 
 Run a full test receipt submission and staff verification in staging. Cash is not considered collected until an authorized staff member records collection. Manual transfer instructions do not create automatic provider settlement.
 
-Stripe is currently disabled and only environment-variable placeholders are present. Obtain test keys from Stripe Dashboard > Developers > API keys and set STRIPE_MODE=test, STRIPE_ENABLED=false, STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in the appropriate secret store. These variables do not activate a checkout flow. Do not set STRIPE_ENABLED=true or advertise card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation have been implemented and passed staging tests. Never use live keys during development.
+Stripe test Checkout and a signed webhook endpoint are implemented in code. The app creates the Checkout session server-side from the persisted booking amount; it never accepts a client-supplied amount. The webhook verifies the Stripe signature and timestamp, rejects live-mode events, matches the payment/booking/tenant/property metadata, checks amount and currency, and settles the booking transactionally. Stripe is disabled by default.
+
+Set these values in the hosting provider's encrypted environment settings (never commit them):
+
+```env
+STRIPE_MODE=test
+STRIPE_ENABLED=false
+STRIPE_PUBLISHABLE_KEY=pk_test_...
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+You already have the publishable and secret test keys. To obtain the missing webhook secret:
+
+1. In Stripe Dashboard, switch to the test/sandbox account.
+2. Open Developers > Webhooks and add an endpoint for `https://YOUR-DOMAIN/api/stripe/webhook`.
+3. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`.
+4. Reveal/copy that endpoint's signing secret (`whsec_...`) into the host's encrypted `STRIPE_WEBHOOK_SECRET` setting. For local testing, use Stripe CLI `stripe listen --forward-to localhost:3000/api/stripe/webhook` and its printed signing secret.
+5. Run `npm run check:deployment-env` with all environment values loaded. Confirm test mode and valid credential prefixes.
+6. Keep `STRIPE_ENABLED=false` until a staging card checkout and webhook settlement have been verified. Then set `STRIPE_ENABLED=true` in staging and enable Stripe for the specific property in `/workspace/payment-settings`.
+7. Use Stripe test cards only. Verify success, cancel, declined card, expired session, duplicate webhook delivery, booking payment status, reconciliation and refund policy. Never use live keys or enable live mode as part of this release.
+
+If the webhook secret is absent or invalid, Stripe remains unavailable and manual bank transfer, Easypaisa, JazzCash and cash-on-arrival continue to work. Do not expose either secret key through a `NEXT_PUBLIC_*` variable or browser code.
 
 ## E. Staff and access
 
