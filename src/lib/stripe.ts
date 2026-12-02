@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { toMinorUnits } from "@/lib/money";
 
 export class StripeConfigurationError extends Error {
@@ -86,4 +87,20 @@ export async function createStripeCheckoutSession(input: {
     throw new Error("Stripe returned an unexpected Checkout URL.");
   }
   return { id: body.id, url: body.url };
+}
+
+
+export function verifyStripeWebhookSignature(rawBody: string, signatureHeader: string, secret: string, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const parts = signatureHeader.split(",").map((part) => part.trim().split("=", 2));
+  const timestamp = parts.find(([key]) => key === "t")?.[1];
+  const signatures = parts.filter(([key]) => key === "v1").map(([, value]) => value).filter((value): value is string => Boolean(value));
+  if (!timestamp || !/^\\d+$/.test(timestamp) || signatures.length === 0) return false;
+  const timestampSeconds = Number(timestamp);
+  if (!Number.isSafeInteger(timestampSeconds) || Math.abs(nowSeconds - timestampSeconds) > 300) return false;
+  const expected = createHmac("sha256", secret).update(`${timestamp}.${rawBody}`, "utf8").digest();
+  return signatures.some((candidate) => {
+    if (!/^[a-f0-9]{64}$/i.test(candidate)) return false;
+    const received = Buffer.from(candidate, "hex");
+    return received.length === expected.length && timingSafeEqual(received, expected);
+  });
 }
