@@ -103,3 +103,44 @@ test("published property details lead into the seeded live booking journey", asy
   await expect(page).toHaveURL((url) => url.pathname === expectedBookingPath);
   await expect(page.getByRole("heading", { name: "Make room for a better stay." })).toBeVisible();
 });
+
+
+test("verified guest completes a booking and starts a bank-transfer payment", async ({ page }) => {
+  const tenantSlug = process.env.E2E_TENANT_SLUG;
+  const propertySlug = process.env.E2E_PROPERTY_SLUG;
+  const email = process.env.E2E_USER_EMAIL;
+  const password = process.env.E2E_USER_PASSWORD;
+  expect(tenantSlug).toBeTruthy();
+  expect(propertySlug).toBeTruthy();
+  expect(email).toBeTruthy();
+  expect(password).toBeTruthy();
+
+  await page.goto("/login");
+  await page.locator('input[type="email"]').fill(email!);
+  await page.locator('input[type="password"]').fill(password!);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect.poll(async () => page.evaluate(async () => {
+    const response = await fetch("/api/auth/session", { cache: "no-store" });
+    const session = await response.json();
+    return session?.user?.email ?? null;
+  })).toBe(email);
+
+  await page.goto(`/book/${encodeURIComponent(tenantSlug!)}/${encodeURIComponent(propertySlug!)}`);
+  const checkInDate = new Date();
+  checkInDate.setUTCDate(checkInDate.getUTCDate() + 60);
+  const checkOutDate = new Date(checkInDate);
+  checkOutDate.setUTCDate(checkOutDate.getUTCDate() + 2);
+  const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
+  await page.getByLabel("Check-in").fill(dateOnly(checkInDate));
+  await page.getByLabel("Check-out").fill(dateOnly(checkOutDate));
+  await expect(page.getByText(/Available for all selected nights/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Reserve room" }).click();
+  await expect(page.getByText("Booking reference")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Bank transfer" })).toBeVisible();
+  await page.getByRole("radio", { name: "Bank transfer" }).check();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByText(/Bank transfer · pending/)).toBeVisible();
+  await expect(page.getByText("Playwright Test Bank")).toBeVisible();
+  await expect(page.getByText("000123456789")).toBeVisible();
+});
