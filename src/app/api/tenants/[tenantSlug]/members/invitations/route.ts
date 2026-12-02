@@ -38,6 +38,7 @@ export async function POST(request: Request, context: Context) {
   const email = readString(body.email, { min: 5, max: 254 })?.toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("VALIDATION_ERROR", "Enter a valid invitation email address.", 422);
   if (typeof body.role !== "string" || !roles.includes(body.role as AssignableRole)) return fail("INVALID_ROLE", "Select a valid non-owner staff role.", 422);
+  const role = body.role as AssignableRole;
   if (!Array.isArray(body.propertyIds) || body.propertyIds.length === 0 || body.propertyIds.some((id) => typeof id !== "string" || !mongoose.isValidObjectId(id))) {
     return fail("INVALID_PROPERTY_ASSIGNMENT", "Select at least one valid property.", 422);
   }
@@ -66,7 +67,7 @@ export async function POST(request: Request, context: Context) {
   const invitation = await MembershipInvitation.create({
     tenantId: access.tenantId,
     email,
-    role: body.role,
+    role,
     propertyIds: properties.map((property) => property._id),
     tokenHash,
     expiresAt,
@@ -88,7 +89,7 @@ export async function POST(request: Request, context: Context) {
       from: `"Zain Serenity" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: "You have been invited to a Zain Serenity workspace",
-      text: `You have been invited as a ${body.role} team member. Sign in or create a verified account, then accept this invitation: ${inviteUrl.toString()}. The link expires in seven days.`,
+      text: `You have been invited as a ${role} team member. Sign in or create a verified account, then accept this invitation: ${inviteUrl.toString()}. The link expires in seven days.`,
       html: getEmailWrapper(
         "Workspace invitation",
         `<p>You have been invited to join a Zain Serenity hospitality workspace as <strong>${body.role}</strong>.</p><p>Sign in with this email address or create and verify your account, then accept the invitation.</p><p>This secure invitation expires in seven days.</p>${styledButton(safeUrl, "Accept workspace invitation")}`,
@@ -107,7 +108,7 @@ export async function POST(request: Request, context: Context) {
     resourceType: "membership_invitation",
     resourceId: invitation._id.toString(),
     outcome: "success",
-    metadata: { email, role: body.role, propertyIds },
+    metadata: { email, role, propertyIds },
   });
   return NextResponse.json({ data: { id: invitation._id.toString(), email, role: invitation.role, expiresAt } }, { status: 201 });
 }
