@@ -19,7 +19,7 @@ const fail = (code: string, message: string, status: number) => NextResponse.jso
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
-  if (process.env.STRIPE_MODE !== "test" || !/^whsec_[A-Za-z0-9]+$/.test(secret)) {
+  if (process.env.STRIPE_MODE !== "test" || !/^whsec_[A-Za-z0-9_+/=-]+$/.test(secret)) {
     return fail("STRIPE_WEBHOOK_NOT_CONFIGURED", "Stripe test webhook signing secret is not configured.", 503);
   }
   const signature = request.headers.get("stripe-signature") ?? "";
