@@ -81,11 +81,6 @@ export default function MyBookingsPage() {
   }, []);
 
   useEffect(() => {
-    if (stripeReturn === "processing") setNotice("Stripe returned you from Checkout. Payment confirmation is being verified by the secure webhook; refresh this page to see the confirmed status.");
-    else if (stripeReturn === "cancelled") setNotice("Checkout was cancelled. No card payment was confirmed.");
-  }, [stripeReturn]);
-
-  useEffect(() => {
     if (authStatus === "unauthenticated") {
       router.replace("/login?callbackUrl=/my-bookings");
       return;
@@ -134,6 +129,9 @@ export default function MyBookingsPage() {
     }
   };
 
+  const stripeReturnNotice = stripeReturn === "processing"
+    ? "Stripe returned you from Checkout. Payment confirmation is being verified by the secure webhook; refresh this page to see the confirmed status."
+    : stripeReturn === "cancelled" ? "Checkout was cancelled. No card payment was confirmed." : "";
   const visible = bookings.filter((booking) => filter === "all" || (filter === "payment" ? ["unpaid", "pending", "partially_paid", "failed", "partially_refunded"].includes(booking.paymentStatus) : booking.status === filter));
 
   if (authStatus === "loading" || loading) {
@@ -155,7 +153,7 @@ export default function MyBookingsPage() {
         </header>
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
-        {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+        {(notice || stripeReturnNotice) && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice || stripeReturnNotice}</div>}
 
         <div className="flex flex-wrap items-center gap-2">
           {[["all", "All bookings"], ["pending", "Pending"], ["confirmed", "Confirmed"], ["cancelled", "Cancelled"], ["payment", "Payment attention"]].map(([value, label]) => (
