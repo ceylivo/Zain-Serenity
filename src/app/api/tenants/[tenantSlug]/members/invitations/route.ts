@@ -60,10 +60,6 @@ export async function POST(request: Request, context: Context) {
   const rawToken = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(rawToken).digest("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  await MembershipInvitation.updateMany(
-    { tenantId: access.tenantId, email, status: "pending" },
-    { $set: { status: "revoked" } },
-  );
   const invitation = await MembershipInvitation.create({
     tenantId: access.tenantId,
     email,
@@ -100,6 +96,11 @@ export async function POST(request: Request, context: Context) {
     console.error("Workspace invitation email failed", error);
     return fail("INVITATION_EMAIL_FAILED", "Unable to send the invitation email. Check the email provider configuration and retry.", 503);
   }
+
+  await MembershipInvitation.updateMany(
+    { tenantId: access.tenantId, email, status: "pending", _id: { $ne: invitation._id } },
+    { $set: { status: "revoked" } },
+  );
 
   await AuditLog.create({
     tenantId: access.tenantId,
