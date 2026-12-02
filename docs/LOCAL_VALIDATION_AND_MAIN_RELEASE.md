@@ -93,7 +93,7 @@ After all three test credentials are present, set `STRIPE_ENABLED=true` in the l
 npm run check:deployment-env
 ```
 
-Enable Stripe for the specific property in `/workspace/payment-settings`. Test successful payment, cancellation, decline, expired Checkout, duplicate webhook delivery, amount/currency mismatch rejection, booking payment status and reconciliation. Confirm the webhook delivery log shows successful 2xx responses.
+Enable Stripe for the specific property in `/workspace/payment-settings`. Test successful payment, cancellation, decline, expired Checkout, duplicate webhook delivery, amount/currency mismatch rejection, booking payment status and reconciliation. Confirm the webhook delivery log shows successful 2xx responses. Stripe refunds are not sent automatically by this release: issue any card refund in the Stripe Dashboard first, then use the workspace refund workflow to record the external Stripe refund reference and mark it complete only after Stripe confirms it. Refund webhooks/automatic refund synchronization remain future work.
 
 **Important:** `pk_test` and `sk_test` are test-mode credentials. They do not collect real money. Keep Stripe disabled on production until the test flow has passed staging and a separate live-mode release has been explicitly approved. This release's preflight intentionally rejects live Stripe mode. Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival remain available independently.
 
