@@ -55,6 +55,7 @@ export async function createStripeCheckoutSession(input: {
   const bookingUrl = new URL(`/book/${encodeURIComponent(input.tenantSlug)}/${encodeURIComponent(input.propertySlug)}`, origin);
   const params = new URLSearchParams();
   params.set("mode", "payment");
+  params.set("payment_method_types[0]", "card");
   params.set("success_url", new URL("/my-bookings?payment=processing", origin).toString());
   params.set("cancel_url", bookingUrl.toString());
   params.set("client_reference_id", input.paymentId);
