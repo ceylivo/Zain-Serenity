@@ -9,7 +9,8 @@ type Tenant = { id: string; role: string; tenant: { name: string; slug: string }
 type Property = { id: string; name: string; slug: string };
 type Role = "property_manager" | "booking_manager" | "payment_verifier" | "receptionist" | "housekeeping" | "analyst";
 type Member = { id: string; userId: string; name: string; email: string; isVerified: boolean; role: Role | "tenant_owner"; status: "invited" | "active" | "suspended" | "revoked"; propertyIds: string[]; acceptedAt: string | null; createdAt: string };
-type Payload = { members: Member[]; properties: Property[] };
+type Invitation = { id: string; email: string; role: Role; propertyIds: string[]; expiresAt: string; createdAt: string };
+type Payload = { members: Member[]; properties: Property[]; invitations?: Invitation[] };
 const roles: { value: Role; label: string; detail: string }[] = [
   { value: "property_manager", label: "Property manager", detail: "Property operations and team coordination" },
   { value: "booking_manager", label: "Booking manager", detail: "Reservations, changes and cancellations" },
@@ -27,6 +28,7 @@ export default function StaffPage() {
   const [tenantSlug, setTenantSlug] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("receptionist");
   const [propertyIds, setPropertyIds] = useState<string[]>([]);
@@ -43,7 +45,7 @@ export default function StaffPage() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Unable to load team access.");
       const data = body.data as Payload;
-      setMembers(data.members ?? []); setProperties(data.properties ?? []);
+      setMembers(data.members ?? []); setProperties(data.properties ?? []); setInvitations(data.invitations ?? []);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load team access."); }
     finally { setLoading(false); }
   }, []);
@@ -73,13 +75,13 @@ export default function StaffPage() {
     event.preventDefault(); if (!tenantSlug || saving) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/members`, {
+      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/members/invitations`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), role, propertyIds }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Unable to add staff member.");
-      setEmail(""); setNotice("Staff access added. The person can now sign in with their existing verified account.");
+      setEmail(""); setNotice("Invitation email sent. The recipient must sign in or register and verify this email address before accepting.");
       await load(tenantSlug);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to add staff member."); }
     finally { setSaving(false); }
@@ -115,14 +117,15 @@ export default function StaffPage() {
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3"><span className="rounded-xl bg-teal-50 p-2.5 text-teal-700"><Users size={20}/></span><div><h2 className="font-semibold text-slate-950">Workspace members</h2><p className="text-xs text-slate-500">{members.length} account{members.length === 1 ? "" : "s"} including the owner</p></div></div>
           {loading ? <div className="py-10 text-center text-sm text-slate-500"><Loader2 className="mr-2 inline animate-spin"/>Loading members…</div> : members.length === 0 ? <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">No memberships found.</p> : <div className="space-y-3">{members.map((member) => <MemberRow key={member.id} member={member} properties={properties} saving={saving} onSave={(update) => updateMember(member, update)}/>)}</div>}
+          {invitations.length > 0 && <div className="space-y-3 border-t border-slate-100 pt-4"><h3 className="text-sm font-semibold text-slate-900">Pending invitations</h3>{invitations.map((invitation) => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm"><div><p className="font-medium text-slate-800">{invitation.email}</p><p className="text-xs text-slate-600">{invitation.role.replaceAll("_", " ")} · expires {new Date(invitation.expiresAt).toLocaleDateString()}</p></div><span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-amber-800">Pending</span></div>)}</div>}
         </div>
         <aside className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <div><h2 className="font-semibold text-slate-950">Add a team member</h2><p className="mt-1 text-sm leading-5 text-slate-500">The person must already have a registered, verified account. This grants access immediately; it does not send an email invitation.</p></div>
+          <div><h2 className="font-semibold text-slate-950">Invite a team member</h2><p className="mt-1 text-sm leading-5 text-slate-500">Send a secure seven-day invitation. The recipient can register or sign in with this email, verify the account and accept access.</p></div>
           <form onSubmit={addMember} className="space-y-4">
-            <label className="block text-sm font-medium text-slate-700">Registered email<input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={field} placeholder="teammate@example.com"/></label>
+            <label className="block text-sm font-medium text-slate-700">Invitation email<input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={field} placeholder="teammate@example.com"/></label>
             <label className="block text-sm font-medium text-slate-700">Role<select value={role} onChange={(event) => setRole(event.target.value as Role)} className={field}>{roles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><span className="mt-1 block text-xs text-slate-500">{roles.find((item) => item.value === role)?.detail}</span></label>
             <fieldset className="space-y-2"><legend className="text-sm font-medium text-slate-700">Property access <span className="font-normal text-slate-400">(select at least one)</span></legend>{properties.length === 0 ? <p className="text-xs text-slate-500">Create a property before assigning staff.</p> : properties.map((property) => <label key={property.id} className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-700"><input type="checkbox" checked={propertyIds.includes(property.id)} onChange={(event) => setPropertyIds((current) => event.target.checked ? [...current, property.id] : current.filter((id) => id !== property.id))} className="h-4 w-4 accent-teal-700"/>{property.name}</label>)}</fieldset>
-            <button type="submit" disabled={saving || !tenantSlug || properties.length === 0 || propertyIds.length === 0} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50">{saving ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>}Add staff access</button>
+            <button type="submit" disabled={saving || !tenantSlug || properties.length === 0 || propertyIds.length === 0} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50">{saving ? <Loader2 size={16} className="animate-spin"/> : <Plus size={16}/>}Send invitation</button>
           </form>
         </aside>
       </section>
