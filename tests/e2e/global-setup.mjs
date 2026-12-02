@@ -24,13 +24,20 @@ export default async function globalSetup() {
 
   let mongoose;
   let tenantId;
-  let Tenant, Property, RoomType, RatePlan;
+  let Tenant, Property, RoomType, RatePlan, User, PaymentSettings, InventoryDay, Booking, Payment, AuditLog;
+  let testUserEmail;
   try {
     mongoose = projectRequire("mongoose");
     Tenant = projectRequire("./src/models/Tenant.ts").default;
     Property = projectRequire("./src/models/Property.ts").default;
     RoomType = projectRequire("./src/models/RoomType.ts").default;
     RatePlan = projectRequire("./src/models/RatePlan.ts").default;
+    User = projectRequire("./src/models/User.ts").default;
+    PaymentSettings = projectRequire("./src/models/PaymentSettings.ts").default;
+    InventoryDay = projectRequire("./src/models/InventoryDay.ts").default;
+    Booking = projectRequire("./src/models/Booking.ts").default;
+    Payment = projectRequire("./src/models/Payment.ts").default;
+    AuditLog = projectRequire("./src/models/AuditLog.ts").default;
     await mongoose.connect(process.env.MONGODB_URI);
     const suffix = `${process.env.GITHUB_RUN_ID ?? "local"}-${process.pid}-${Date.now().toString(36)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(-48);
     const tenantSlug = `e2e-${suffix}`.slice(0, 63);
@@ -85,12 +92,41 @@ export default async function globalSetup() {
       isActive: true,
       minimumNights: 1,
     });
+    const bcrypt = projectRequire("bcryptjs");
+    testUserEmail = `e2e-${suffix}@example.test`;
+    const testPassword = `E2ePass-${suffix}-42`;
+    await User.create({
+      name: "Playwright Guest",
+      email: testUserEmail,
+      passwordHash: await bcrypt.hash(testPassword, 10),
+      role: "customer",
+      isVerified: true,
+    });
+    await PaymentSettings.create({
+      tenantId,
+      propertyId: property._id,
+      enabledMethods: ["bank_transfer"],
+      bankTransfer: {
+        bankName: "Playwright Test Bank",
+        accountTitle: "Zain Serenity Test",
+        accountNumber: "000123456789",
+        instructions: "Use this test-only account detail for the automated booking journey.",
+      },
+    });
+    process.env.E2E_USER_EMAIL = testUserEmail;
+    process.env.E2E_USER_PASSWORD = testPassword;
     process.env.E2E_TENANT_SLUG = tenantSlug;
     process.env.E2E_PROPERTY_SLUG = propertySlug;
   } catch (error) {
     if (mongoose?.connection?.readyState) {
       if (tenantId) {
         await Promise.allSettled([
+          AuditLog?.deleteMany({ tenantId }),
+          Payment?.deleteMany({ tenantId }),
+          Booking?.deleteMany({ tenantId }),
+          InventoryDay?.deleteMany({ tenantId }),
+          PaymentSettings?.deleteMany({ tenantId }),
+          User?.deleteOne({ email: testUserEmail }),
           RatePlan?.deleteMany({ tenantId }),
           RoomType?.deleteMany({ tenantId }),
           Property?.deleteMany({ tenantId }),
@@ -124,7 +160,19 @@ export default async function globalSetup() {
       const Property = projectRequire("./src/models/Property.ts").default;
       const RoomType = projectRequire("./src/models/RoomType.ts").default;
       const RatePlan = projectRequire("./src/models/RatePlan.ts").default;
+      const User = projectRequire("./src/models/User.ts").default;
+      const PaymentSettings = projectRequire("./src/models/PaymentSettings.ts").default;
+      const InventoryDay = projectRequire("./src/models/InventoryDay.ts").default;
+      const Booking = projectRequire("./src/models/Booking.ts").default;
+      const Payment = projectRequire("./src/models/Payment.ts").default;
+      const AuditLog = projectRequire("./src/models/AuditLog.ts").default;
       await Promise.all([
+        AuditLog.deleteMany({ tenantId }),
+        Payment.deleteMany({ tenantId }),
+        Booking.deleteMany({ tenantId }),
+        InventoryDay.deleteMany({ tenantId }),
+        PaymentSettings.deleteMany({ tenantId }),
+        User.deleteOne({ email: testUserEmail }),
         RatePlan.deleteMany({ tenantId }),
         RoomType.deleteMany({ tenantId }),
         Property.deleteMany({ tenantId }),
