@@ -307,7 +307,7 @@ export async function settleStripeCheckoutEvent(input: {
       payment.status = input.outcome;
       payment.isActive = false;
       payment.verifiedAt = new Date();
-      payment.providerPaymentId = input.paymentIntentId || input.checkoutSessionId;
+      payment.metadata = { ...(payment.metadata ?? {}), stripePaymentIntentId: input.paymentIntentId, stripeCheckoutSessionId: input.checkoutSessionId };
       if (input.outcome === "failed") payment.failureReason = "Stripe Checkout session expired or payment failed";
       await payment.save({ session });
       await refreshBookingPaymentStatus({
