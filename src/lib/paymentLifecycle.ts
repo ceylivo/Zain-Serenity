@@ -249,3 +249,84 @@ export function collectCashPayment(input: {
 }) {
   return settlePayment({ ...input, outcome: "succeeded", expectedMethods: ["cash_on_arrival"], requirePendingOnly: true });
 }
+
+
+export async function settleStripeCheckoutEvent(input: {
+  checkoutSessionId: string;
+  paymentIntentId?: string;
+  outcome: "succeeded" | "failed";
+  amountMinor: number;
+  currency: string;
+  tenantId: string;
+  propertyId: string;
+  bookingId: string;
+  paymentStatus?: string;
+}) {
+  await dbConnect();
+  for (const id of [input.tenantId, input.propertyId, input.bookingId]) {
+    if (!mongoose.isValidObjectId(id)) throw new PaymentLifecycleError("Stripe event metadata is invalid.", "PAYMENT_NOT_FOUND");
+  }
+  const session = await mongoose.startSession();
+  let result: Record<string, unknown> | null = null;
+  try {
+    await session.withTransaction(async () => {
+      const payment = await Payment.findOne({
+        method: "stripe",
+        providerPaymentId: input.checkoutSessionId,
+        tenantId: new mongoose.Types.ObjectId(input.tenantId),
+        propertyId: new mongoose.Types.ObjectId(input.propertyId),
+        bookingId: new mongoose.Types.ObjectId(input.bookingId),
+      }).session(session);
+      if (!payment) throw new PaymentLifecycleError("Stripe checkout does not match a pending payment.", "PAYMENT_NOT_FOUND");
+      const booking = await Booking.findOne({
+        _id: payment.bookingId, tenantId: payment.tenantId, propertyId: payment.propertyId,
+      }).session(session);
+      if (!booking) throw new PaymentLifecycleError("Booking was not found.", "BOOKING_NOT_FOUND");
+      if (payment.currency.toLowerCase() !== input.currency.toLowerCase() ||
+          toMinorUnits(payment.amount, payment.currency) !== input.amountMinor ||
+          booking.currency?.toLowerCase() !== input.currency.toLowerCase()) {
+        throw new PaymentLifecycleError("Stripe amount or currency does not match the server-side booking total.", "PAYMENT_AMOUNT_INVALID");
+      }
+      if (input.outcome === "succeeded" && input.paymentStatus !== "paid") {
+        throw new PaymentLifecycleError("Stripe has not confirmed that the Checkout session is paid.", "INVALID_PAYMENT_STATE");
+      }
+      if (payment.status === "succeeded") {
+        result = payment.toObject() as unknown as Record<string, unknown>;
+        return;
+      }
+      if (payment.status !== "pending") {
+        if (payment.status === input.outcome) {
+          result = payment.toObject() as unknown as Record<string, unknown>;
+          return;
+        }
+        throw new PaymentLifecycleError("Stripe payment is no longer awaiting settlement.", "INVALID_PAYMENT_STATE");
+      }
+      if (input.outcome === "succeeded" && booking.status === "cancelled") {
+        throw new PaymentLifecycleError("Cancelled bookings cannot be settled automatically.", "INVALID_PAYMENT_STATE");
+      }
+      payment.status = input.outcome;
+      payment.isActive = false;
+      payment.verifiedAt = new Date();
+      payment.providerPaymentId = input.paymentIntentId || input.checkoutSessionId;
+      if (input.outcome === "failed") payment.failureReason = "Stripe Checkout session expired or payment failed";
+      await payment.save({ session });
+      await refreshBookingPaymentStatus({
+        tenantId: payment.tenantId, propertyId: payment.propertyId, booking, session,
+      });
+      await AuditLog.create([{
+        tenantId: payment.tenantId, propertyId: payment.propertyId,
+        action: input.outcome === "succeeded" ? "payment.stripe.succeeded" : "payment.stripe.failed",
+        resourceType: "payment", resourceId: payment._id.toString(), outcome: "success",
+        metadata: { checkoutSessionId: input.checkoutSessionId, paymentIntentId: input.paymentIntentId, amount: payment.amount, currency: payment.currency },
+      }], { session });
+      result = payment.toObject() as unknown as Record<string, unknown>;
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
+    return result;
+  } catch (error) {
+    if (error instanceof PaymentLifecycleError) throw error;
+    if (error instanceof RangeError) throw new PaymentLifecycleError("Stripe amount precision is invalid.", "PAYMENT_AMOUNT_INVALID");
+    return transactionError(error);
+  } finally {
+    await session.endSession();
+  }
+}
