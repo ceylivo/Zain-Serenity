@@ -84,9 +84,9 @@ If the webhook secret is absent or invalid, Stripe remains unavailable and manua
 
 ## E. Staff and access
 
-Open /workspace/staff as the tenant owner. The current team screen can add an already registered, email-verified account, assign a non-owner role, scope it to one or more properties, and later change its role, status or property assignments. Active memberships require at least one property assignment. The owner membership is protected from edits.
+Open /workspace/staff as the tenant owner. Send an invitation to the staff member's email, choose a non-owner role and select one or more active properties. Invitations expire after seven days, store only a SHA-256 token hash, and are rate-limited. The recipient must sign in or register, verify the same email address, and accept the invitation. Acceptance creates the property-scoped membership and audit record transactionally. Existing memberships are not duplicated. Owners can later change a member's role, status or property assignments. The owner membership is protected from edits.
 
-This is an immediate-access workflow, not an email invitation: the staff member must register and verify their own account first. Invitation email delivery, invitation acceptance links and self-service onboarding are not implemented yet. Never share owner credentials. Review each role's permissions and test access with a separate staff account before giving access to real guest data.
+Email delivery must be configured before invitations can be sent. Never share owner credentials. Review each role's permissions and test access with a separate staff account before giving access to real guest data.
 
 ## F. Final release approval
 
