@@ -23,7 +23,7 @@ test("invitation acceptance requires a verified matching account and consumes th
   assert.match(route, /user\.isVerified/);
   assert.match(route, /invitation\.email\.toLowerCase\(\) !== user\.email\.toLowerCase\(\)/);
   assert.match(route, /expiresAt: \{ \$gt: new Date\(\) \}/);
-  assert.match(route, /session\.withTransaction/);
+  assert.match(route, /dbSession\.withTransaction/);
   assert.match(route, /invitation\.status = "accepted"/);
   assert.match(route, /Membership\.create/);
 });
