@@ -10,10 +10,10 @@ test("payment settings workspace uses tenant and property scoped APIs", async ()
   assert.ok(page.includes('method: "PUT"'));
 });
 
-test("payment settings workspace exposes only supported manual payment methods", async () => {
+test("payment settings workspace exposes supported manual methods and gated Stripe test Checkout", async () => {
   const page = await read("../../src/app/workspace/payment-settings/page.tsx");
-  for (const method of ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival"]) assert.ok(page.includes(method));
-  assert.ok(!page.includes('id: "stripe"'));
+  for (const method of ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival", "stripe"]) assert.ok(page.includes(method));
+  assert.ok(page.includes("Stripe test mode"));
 });
 
 test("payment settings editing is restricted to tenant owners in the UI", async () => {
@@ -29,14 +29,15 @@ test("payment settings workspace sends configured fields to the server without a
 });
 
 
-test("Stripe remains disabled when only one or two publishable test keys are available", async () => {
+test("Stripe remains disabled until publishable, secret and webhook test credentials are configured", async () => {
   const envExample = await read("../../.env.example");
   const preflight = await read("../../scripts/check-deployment-env.mjs");
   assert.match(envExample, /^STRIPE_MODE=test$/m);
   assert.match(envExample, /^STRIPE_ENABLED=false$/m);
   assert.match(envExample, /^STRIPE_PUBLISHABLE_KEY=$/m);
-  assert.match(envExample, /^STRIPE_PUBLISHABLE_KEY_SECOND=$/m);
-  assert.match(preflight, /STRIPE_PUBLISHABLE_KEY_SECOND/);
-  assert.match(preflight, /Stripe is not integrated yet; STRIPE_ENABLED must remain false/);
-  assert.doesNotMatch(preflight, /STRIPE_SECRET_KEY.*required/);
+  assert.match(envExample, /^STRIPE_SECRET_KEY=$/m);
+  assert.match(envExample, /^STRIPE_WEBHOOK_SECRET=$/m);
+  assert.match(preflight, /STRIPE_WEBHOOK_SECRET/);
+  assert.match(preflight, /when Stripe is enabled/);
+  assert.match(preflight, /STRIPE_MODE must remain test/);
 });
