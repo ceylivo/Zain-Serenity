@@ -52,7 +52,6 @@ export async function createStripeCheckoutSession(input: {
     throw new StripeConfigurationError("Stripe checkout amount must be a positive minor-unit integer.");
   }
 
-  const bookingUrl = new URL(`/book/${encodeURIComponent(input.tenantSlug)}/${encodeURIComponent(input.propertySlug)}`, origin);
   const params = new URLSearchParams();
   params.set("mode", "payment");
   params.set("payment_method_types[0]", "card");
