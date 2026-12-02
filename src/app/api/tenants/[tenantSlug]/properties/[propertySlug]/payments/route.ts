@@ -32,6 +32,8 @@ export async function POST(request: Request, context: Context) {
     return fail("VALIDATION_ERROR", "Provide a valid bookingId, payment method and Idempotency-Key header.", 422);
   }
 
+  if (method === "stripe") return fail("USE_STRIPE_CHECKOUT", "Use the secure Stripe Checkout endpoint for card payments.", 422);
+
   await dbConnect();
   const settings = await PaymentSettings.findOne({ tenantId: property.tenantId, propertyId: property.propertyId }).select("enabledMethods").lean();
   if (!settings?.enabledMethods.includes(method as Exclude<PaymentMethod, "stripe">)) {
