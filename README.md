@@ -163,7 +163,7 @@ This repository uses a proprietary source-visible license. The source may be vie
 
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival flows are not automatic external settlement integrations.
 - Cash is only considered collected after authorized staff records the collection.
-- Stripe Checkout is test-mode only. It uses a server-calculated booking amount, card-only hosted Checkout, signed webhook verification, metadata/amount/currency checks and transactional settlement. A `whsec_...` signing secret is required before enabling it. Live card payments are not supported by this release.
+- Stripe Checkout is test-mode only. It uses a server-calculated booking amount, card-only hosted Checkout, signed webhook verification, metadata/amount/currency checks and transactional settlement. A `whsec_...` signing secret is required before enabling it. Stripe refunds must currently be issued in the Stripe Dashboard and reconciled manually in the workspace; automated refund API/webhook sync and live card payments are not supported by this release.
 - SaaS subscription billing is not part of the currently verified scope.
 - Full Urdu translation and RTL visual QA are not complete. The locale preference can be stored, but it must not be represented as a fully localized interface.
 - Owner-facing staff invitations support seven-day expiring hashed tokens, email delivery, verified-email acceptance, property scoping and transactional membership creation. Email provider credentials must be configured.
