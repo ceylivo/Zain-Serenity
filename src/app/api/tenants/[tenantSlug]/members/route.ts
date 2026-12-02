@@ -6,6 +6,7 @@ import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import Membership, { TENANT_ROLES } from "@/models/Membership";
+import MembershipInvitation from "@/models/MembershipInvitation";
 import Property from "@/models/Property";
 import User from "@/models/User";
 import AuditLog from "@/models/AuditLog";
@@ -31,12 +32,13 @@ export async function GET(_request: Request, context: Context) {
   const resolved = await ownerAccess(tenantSlug, session.user.id);
   if (!resolved.ok) return resolved.response;
   await dbConnect();
-  const [memberships, properties] = await Promise.all([
+  const [memberships, properties, invitations] = await Promise.all([
     Membership.find({ tenantId: resolved.access.tenantId })
       .select("userId role status propertyIds invitedBy acceptedAt createdAt updatedAt")
       .populate({ path: "userId", select: "name email isVerified" })
       .sort({ createdAt: -1 }).lean(),
     Property.find({ tenantId: resolved.access.tenantId, status: "active" }).select("_id name slug").sort({ name: 1 }).lean(),
+    MembershipInvitation.find({ tenantId: resolved.access.tenantId, status: "pending", expiresAt: { $gt: new Date() } }).select("email role propertyIds expiresAt createdAt").sort({ createdAt: -1 }).lean(),
   ]);
   const data = memberships.flatMap((membership) => {
     if (!membership.userId || typeof membership.userId !== "object" || !("email" in membership.userId)) return [];
@@ -48,7 +50,7 @@ export async function GET(_request: Request, context: Context) {
       acceptedAt: membership.acceptedAt ?? null, createdAt: membership.createdAt,
     }];
   });
-  return NextResponse.json({ data: { members: data, properties: properties.map((property) => ({ id: property._id.toString(), name: property.name, slug: property.slug })) } });
+  return NextResponse.json({ data: { members: data, invitations: invitations.map((invitation) => ({ id: invitation._id.toString(), email: invitation.email, role: invitation.role, propertyIds: invitation.propertyIds.map((id) => id.toString()), expiresAt: invitation.expiresAt, createdAt: invitation.createdAt })), properties: properties.map((property) => ({ id: property._id.toString(), name: property.name, slug: property.slug })) } });
 }
 
 export async function POST(request: Request, context: Context) {
