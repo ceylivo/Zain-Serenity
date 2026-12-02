@@ -19,7 +19,7 @@ const METHODS = ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival", "s
 function publicSettings(settings: { enabledMethods: string[]; bankTransfer?: unknown; easypaisa?: unknown; jazzcash?: unknown; cashInstructions?: string } | null) {
   if (!settings) return { enabledMethods: [] as string[] };
   return {
-    enabledMethods: settings.enabledMethods,
+    enabledMethods: settings.enabledMethods.filter((method) => method !== "stripe" || stripeCheckoutAvailable()),
     ...(settings.enabledMethods.includes("bank_transfer") && settings.bankTransfer ? { bankTransfer: settings.bankTransfer } : {}),
     ...(settings.enabledMethods.includes("easypaisa") && settings.easypaisa ? { easypaisa: settings.easypaisa } : {}),
     ...(settings.enabledMethods.includes("jazzcash") && settings.jazzcash ? { jazzcash: settings.jazzcash } : {}),
@@ -75,6 +75,8 @@ export async function PUT(request: Request, context: Context) {
   if (enabledMethods.some((method) => typeof method !== "string" || !METHODS.includes(method as typeof METHODS[number]))) {
     return fail("VALIDATION_ERROR", "One or more payment methods are unsupported.", 422);
   }
+
+  if (enabledMethods.includes("stripe") && !stripeCheckoutAvailable()) return fail("STRIPE_NOT_READY", "Stripe requires valid test publishable, secret and webhook signing keys and STRIPE_ENABLED=true.", 422);
 
   const bankTransfer = section(body.bankTransfer, { bankName: 100, accountTitle: 120, accountNumber: 64, iban: 34, instructions: 1000 });
   const easypaisa = section(body.easypaisa, { accountTitle: 120, accountNumber: 32, instructions: 1000 });
