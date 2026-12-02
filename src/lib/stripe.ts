@@ -10,7 +10,7 @@ export class StripeConfigurationError extends Error {
 }
 
 export function stripeCheckoutAvailable() {
-  return process.env.STRIPE_ENABLED === "true" &&
+  return process.env.STRIPE_MODE === "test" && process.env.STRIPE_ENABLED === "true" &&
     /^pk_test_[A-Za-z0-9]+$/.test(process.env.STRIPE_PUBLISHABLE_KEY ?? "") &&
     /^sk_test_[A-Za-z0-9]+$/.test(process.env.STRIPE_SECRET_KEY ?? "") &&
     /^whsec_[A-Za-z0-9_+/=-]+$/.test(process.env.STRIPE_WEBHOOK_SECRET ?? "");
@@ -29,7 +29,7 @@ export async function createStripeCheckoutSession(input: {
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (process.env.STRIPE_ENABLED !== "true" ||
+  if (process.env.STRIPE_MODE !== "test" || process.env.STRIPE_ENABLED !== "true" ||
       !/^pk_test_[A-Za-z0-9]+$/.test(publishableKey ?? "") ||
       !/^sk_test_[A-Za-z0-9]+$/.test(secretKey ?? "") ||
       !/^whsec_[A-Za-z0-9_+/=-]+$/.test(webhookSecret ?? "")) {
