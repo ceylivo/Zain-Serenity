@@ -27,7 +27,7 @@ export default function LoginContent() {
       else if (role === "admin") router.push("/admin");
       else router.push("/");
     }
-  }, [status, session, router]);
+  }, [status, session, router, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
