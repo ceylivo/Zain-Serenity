@@ -105,8 +105,22 @@ test("Stripe test credentials are optional but must use test-key prefixes", () =
   assert.match(liveKeys.stderr, /STRIPE_SECRET_KEY must be a Stripe test-mode credential/);
 });
 
-test("Stripe cannot be activated before the checkout integration is implemented", () => {
-  const result = spawnSync(process.execPath, [script], {
+test("Stripe test mode can be enabled only with publishable, secret and webhook credentials", () => {
+  const missingWebhook = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...baseEnv,
+      STRIPE_MODE: "test",
+      STRIPE_ENABLED: "true",
+      STRIPE_PUBLISHABLE_KEY: "pk_test_placeholder",
+      STRIPE_SECRET_KEY: "sk_test_placeholder",
+      STRIPE_WEBHOOK_SECRET: "",
+    },
+  });
+  assert.equal(missingWebhook.status, 1);
+  assert.match(missingWebhook.stderr, /STRIPE_WEBHOOK_SECRET is required/);
+
+  const configured = spawnSync(process.execPath, [script], {
     encoding: "utf8",
     env: {
       ...baseEnv,
@@ -117,6 +131,6 @@ test("Stripe cannot be activated before the checkout integration is implemented"
       STRIPE_WEBHOOK_SECRET: "whsec_placeholder",
     },
   });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Stripe is not integrated yet/);
+  assert.equal(configured.status, 0);
+  assert.match(configured.stdout, /passed static validation/);
 });
