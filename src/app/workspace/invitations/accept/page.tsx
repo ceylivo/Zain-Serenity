@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, MailCheck, ShieldAlert } from "lucide-react";
@@ -10,7 +10,6 @@ type Result = { data?: { tenant?: { name: string; slug: string } }; error?: { me
 
 export default function AcceptWorkspaceInvitationPage() {
   const params = useSearchParams();
-  const router = useRouter();
   const { status } = useSession();
   const token = params.get("token") ?? "";
   const [state, setState] = useState<"waiting" | "accepting" | "accepted" | "error">("waiting");
