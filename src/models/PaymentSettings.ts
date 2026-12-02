@@ -3,7 +3,7 @@ import mongoose, { Schema, type Model } from "mongoose";
 export interface IPaymentSettings {
   tenantId: mongoose.Types.ObjectId;
   propertyId: mongoose.Types.ObjectId;
-  enabledMethods: Array<"bank_transfer" | "easypaisa" | "jazzcash" | "cash_on_arrival">;
+  enabledMethods: Array<"bank_transfer" | "easypaisa" | "jazzcash" | "cash_on_arrival" | "stripe">;
   bankTransfer?: { bankName?: string; accountTitle?: string; accountNumber?: string; iban?: string; instructions?: string };
   easypaisa?: { accountTitle?: string; accountNumber?: string; instructions?: string };
   jazzcash?: { accountTitle?: string; accountNumber?: string; instructions?: string };
@@ -16,7 +16,7 @@ const PaymentSettingsSchema = new Schema<IPaymentSettings>({
   tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true, immutable: true },
   propertyId: { type: Schema.Types.ObjectId, ref: "Property", required: true, immutable: true },
   enabledMethods: {
-    type: [{ type: String, enum: ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival"] }],
+    type: [{ type: String, enum: ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival", "stripe"] }],
     default: [],
   },
   bankTransfer: {
