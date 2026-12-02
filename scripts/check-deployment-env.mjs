@@ -43,7 +43,7 @@ const stripeEnabled = process.env.STRIPE_ENABLED?.toLowerCase() === "true";
 const stripeMode = process.env.STRIPE_MODE ?? "test";
 if (stripeMode !== "test") errors.push("STRIPE_MODE must remain test until a separately approved payment release");
 if (stripeEnabled) {
-  for (const [name, pattern] of [["STRIPE_PUBLISHABLE_KEY", /^pk_test_[A-Za-z0-9]+$/], ["STRIPE_SECRET_KEY", /^sk_test_[A-Za-z0-9]+$/], ["STRIPE_WEBHOOK_SECRET", /^whsec_[A-Za-z0-9]+$/]]) {
+  for (const [name, pattern] of [["STRIPE_PUBLISHABLE_KEY", /^pk_test_[A-Za-z0-9]+$/], ["STRIPE_SECRET_KEY", /^sk_test_[A-Za-z0-9]+$/], ["STRIPE_WEBHOOK_SECRET", /^whsec_[A-Za-z0-9_+/=-]+$/]]) {
     if (!pattern.test(process.env[name]?.trim() ?? "")) errors.push(`${name} is required and must be a valid Stripe test credential when Stripe is enabled`);
   }
 }
