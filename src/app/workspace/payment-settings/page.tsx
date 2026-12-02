@@ -7,7 +7,7 @@ import { AlertCircle, CheckCircle2, Loader2, Save } from "lucide-react";
 
 type TenantMembership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string; currency: string };
-type Method = "bank_transfer" | "easypaisa" | "jazzcash" | "cash_on_arrival";
+type Method = "bank_transfer" | "easypaisa" | "jazzcash" | "cash_on_arrival" | "stripe";
 type Settings = {
   enabledMethods: Method[];
   bankTransfer?: { bankName?: string; accountTitle?: string; accountNumber?: string; iban?: string; instructions?: string };
@@ -21,6 +21,7 @@ const methods: { id: Method; label: string; description: string }[] = [
   { id: "easypaisa", label: "Easypaisa", description: "Customers pay using your Easypaisa account." },
   { id: "jazzcash", label: "JazzCash", description: "Customers pay using your JazzCash account." },
   { id: "cash_on_arrival", label: "Cash on arrival", description: "Staff record collection only after cash is physically received." },
+  { id: "stripe", label: "Card payment (Stripe test mode)", description: "Secure Stripe-hosted Checkout. Requires server-side test keys and webhook signing secret." },
 ];
 
 export default function PaymentSettingsPage() {
