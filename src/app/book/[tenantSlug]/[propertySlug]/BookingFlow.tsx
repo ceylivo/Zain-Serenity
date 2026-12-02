@@ -27,7 +27,7 @@ type RatePlan = {
   maximumNights?: number;
   isRefundable: boolean;
 };
-type PaymentMethod = "bank_transfer" | "easypaisa" | "jazzcash" | "cash_on_arrival";
+type PaymentMethod = "bank_transfer" | "easypaisa" | "jazzcash" | "cash_on_arrival" | "stripe";
 type PaymentSettings = {
   enabledMethods: PaymentMethod[];
   bankTransfer?: { bankName?: string; accountTitle?: string; accountNumber?: string; iban?: string; instructions?: string };
@@ -44,6 +44,7 @@ const methodLabels: Record<PaymentMethod, string> = {
   easypaisa: "Easypaisa",
   jazzcash: "JazzCash",
   cash_on_arrival: "Cash on arrival",
+  stripe: "Credit or debit card (Stripe)",
 };
 
 function money(amount: number, currency: string) {
@@ -221,6 +222,18 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
     setSubmitting(true);
     setError("");
     try {
+      if (method === "stripe") {
+        const response = await fetch(`${base}/payments/stripe-checkout`, {
+          method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+          body: JSON.stringify({ bookingId: booking._id }),
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error?.message || "Unable to start Stripe Checkout.");
+        const checkoutUrl = new URL(body.data.checkoutUrl);
+        if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.stripe.com") throw new Error("Stripe returned an invalid Checkout URL.");
+        window.location.assign(checkoutUrl.toString());
+        return;
+      }
       const response = await fetch(`${base}/payments`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
