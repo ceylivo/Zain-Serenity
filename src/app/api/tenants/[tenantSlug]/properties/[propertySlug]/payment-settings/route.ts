@@ -6,13 +6,14 @@ import { resolvePublicProperty } from "@/lib/publicProperty";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
+import { stripeCheckoutAvailable } from "@/lib/stripe";
 import PaymentSettings from "@/models/PaymentSettings";
 import AuditLog from "@/models/AuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
 const fail = (code: string, message: string, status: number) => NextResponse.json({ error: { code, message } }, { status });
-const METHODS = ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival"] as const;
+const METHODS = ["bank_transfer", "easypaisa", "jazzcash", "cash_on_arrival", "stripe"] as const;
 
 
 function publicSettings(settings: { enabledMethods: string[]; bankTransfer?: unknown; easypaisa?: unknown; jazzcash?: unknown; cashInstructions?: string } | null) {
