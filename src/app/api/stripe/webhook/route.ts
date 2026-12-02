@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   const propertyId = metadata?.propertyId;
   const amountMinor = checkout.amount_total;
   const currency = checkout.currency;
-  if (!paymentId || !bookingId || !tenantId || !propertyId || !Number.isSafeInteger(amountMinor) || amountMinor === undefined || !currency) {
+  if (!paymentId || !bookingId || !tenantId || !propertyId || typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor) || !currency) {
     return fail("INVALID_STRIPE_METADATA", "Checkout metadata, amount or currency is missing.", 400);
   }
   if (success && checkout.payment_status !== "paid") {
