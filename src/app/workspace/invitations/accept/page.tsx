@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { CheckCircle2, Loader2, MailCheck, ShieldAlert } from "lucide-react";
 
 type Result = { data?: { tenant?: { name: string; slug: string } }; error?: { message?: string } };
 
-export default function AcceptWorkspaceInvitationPage() {
+function AcceptWorkspaceInvitationContent() {
   const params = useSearchParams();
   const { status } = useSession();
   const token = params.get("token") ?? "";
@@ -53,4 +53,12 @@ export default function AcceptWorkspaceInvitationPage() {
       {state === "accepted" ? <Link href="/workspace" className="mt-6 inline-flex rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white">Open workspace</Link> : state === "error" ? <Link href="/workspace" className="mt-6 inline-flex rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700">Go to workspace</Link> : status === "unauthenticated" ? <div className="mt-6 flex flex-col gap-3"><Link href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white">Sign in to accept</Link><Link href="/register" className="text-sm font-medium text-teal-700 underline">Create an account first</Link></div> : null}
     </section>
   </main>;
+}
+
+export default function AcceptWorkspaceInvitationPage() {
+  return (
+    <Suspense fallback={<main className="mx-auto flex min-h-[55vh] max-w-xl items-center justify-center text-slate-600">Loading invitation…</main>}>
+      <AcceptWorkspaceInvitationContent />
+    </Suspense>
+  );
 }
