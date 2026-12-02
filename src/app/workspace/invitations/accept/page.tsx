@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -14,10 +14,12 @@ export default function AcceptWorkspaceInvitationPage() {
   const { status } = useSession();
   const token = params.get("token") ?? "";
   const [state, setState] = useState<"waiting" | "accepting" | "accepted" | "error">("waiting");
+  const started = useRef(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (status !== "authenticated" || !token || state !== "waiting") return;
+    if (status !== "authenticated" || !token || started.current) return;
+    started.current = true;
     let active = true;
     setState("accepting");
     void (async () => {
@@ -39,7 +41,7 @@ export default function AcceptWorkspaceInvitationPage() {
       }
     })();
     return () => { active = false; };
-  }, [status, token, state]);
+  }, [status, token]);
 
   const callbackUrl = `/workspace/invitations/accept?token=${encodeURIComponent(token)}`;
   if (!token) return <main className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-white p-8 text-center"><ShieldAlert className="mx-auto text-rose-600" size={32}/><h1 className="mt-3 text-xl font-bold">Invitation link is incomplete</h1><p className="mt-2 text-sm text-slate-600">Open the full invitation link from your email.</p></main>;
