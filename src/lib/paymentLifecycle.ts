@@ -253,6 +253,7 @@ export function collectCashPayment(input: {
 
 export async function settleStripeCheckoutEvent(input: {
   checkoutSessionId: string;
+  paymentId: string;
   paymentIntentId?: string;
   outcome: "succeeded" | "failed";
   amountMinor: number;
@@ -270,7 +271,9 @@ export async function settleStripeCheckoutEvent(input: {
   let result: Record<string, unknown> | null = null;
   try {
     await session.withTransaction(async () => {
+      if (!mongoose.isValidObjectId(input.paymentId)) throw new PaymentLifecycleError("Stripe payment metadata is invalid.", "PAYMENT_NOT_FOUND");
       const payment = await Payment.findOne({
+        _id: new mongoose.Types.ObjectId(input.paymentId),
         method: "stripe",
         providerPaymentId: input.checkoutSessionId,
         tenantId: new mongoose.Types.ObjectId(input.tenantId),
