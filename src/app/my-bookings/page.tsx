@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Clock3, CreditCard, MapPin, RefreshCw, XCircle } from "lucide-react";
 
 type Payment = {
@@ -52,12 +52,14 @@ function pretty(value: string) { return value.replaceAll("_", " "); }
 export default function MyBookingsPage() {
   const { status: authStatus } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const stripeReturn = searchParams.get("payment");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [filter, setFilter] = useState("all");
@@ -77,6 +79,11 @@ export default function MyBookingsPage() {
       setRefreshing(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (stripeReturn === "processing") setNotice("Stripe returned you from Checkout. Payment confirmation is being verified by the secure webhook; refresh this page to see the confirmed status.");
+    else if (stripeReturn === "cancelled") setNotice("Checkout was cancelled. No card payment was confirmed.");
+  }, [stripeReturn]);
 
   useEffect(() => {
     if (authStatus === "unauthenticated") {
