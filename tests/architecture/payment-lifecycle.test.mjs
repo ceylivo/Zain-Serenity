@@ -23,12 +23,16 @@ test("payment amounts come from the booking and not request input", async () => 
   assert.match(service, /netMinor >= toMinorUnits/);
 });
 
-test("Stripe is explicitly unavailable until test checkout is implemented", async () => {
+test("Stripe Checkout and webhook settlement use the secure provider lifecycle", async () => {
   const service = await read("../../src/lib/paymentLifecycle.ts");
-  assert.match(service, /input\.method === "stripe"/);
-  assert.match(service, /No live or simulated charge was created/);
+  const checkout = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/stripe-checkout/route.ts");
+  const webhook = await read("../../src/app/api/stripe/webhook/route.ts");
+  assert.match(service, /settleStripeCheckoutEvent/);
+  assert.match(checkout, /createStripeCheckoutSession/);
+  assert.match(webhook, /verifyStripeWebhookSignature/);
+  assert.match(webhook, /checkout\\.livemode !== false/);
+  assert.doesNotMatch(service, /No live or simulated charge was created/);
 });
-
 test("manual payment verification requires proof submission", async () => {
   const service = await read("../../src/lib/paymentLifecycle.ts");
   const receiptRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/receipt/route.ts");
