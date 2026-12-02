@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Clock3, CreditCard, MapPin, RefreshCw, XCircle } from "lucide-react";
@@ -49,7 +49,7 @@ function money(amount: number, currency: string) {
 }
 function pretty(value: string) { return value.replaceAll("_", " "); }
 
-export default function MyBookingsPage() {
+function MyBookingsContent() {
   const { status: authStatus } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -206,5 +206,13 @@ export default function MyBookingsPage() {
         {pages > 1 && <nav aria-label="Booking pages" className="flex items-center justify-center gap-3 pt-2"><button disabled={page <= 1 || refreshing} onClick={() => { setRefreshing(true); void loadBookings(page - 1).finally(() => setRefreshing(false)); }} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-40">Previous</button><span className="text-sm text-slate-600">Page {page} of {pages}</span><button disabled={page >= pages || refreshing} onClick={() => { setRefreshing(true); void loadBookings(page + 1).finally(() => setRefreshing(false)); }} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-40">Next</button></nav>}
       </div>
     </main>
+  );
+}
+
+export default function MyBookingsPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">Loading your bookings…</main>}>
+      <MyBookingsContent />
+    </Suspense>
   );
 }
