@@ -35,7 +35,8 @@ export async function POST(request: Request, context: Context) {
   if (!settings?.enabledMethods.includes("stripe")) return fail("PAYMENT_METHOD_DISABLED", "Card payments are not enabled for this property.", 422);
 
   try {
-    const paymentData = await createPaymentAttempt({
+    const existing = await Payment.findOne({ tenantId: property.tenantId, propertyId: property.propertyId, bookingId: new mongoose.Types.ObjectId(bookingId), userId: new mongoose.Types.ObjectId(session.user.id), method: "stripe", status: "pending", isActive: true });
+    const paymentData = existing ? { _id: existing._id } : await createPaymentAttempt({
       tenantId: property.tenantId, propertyId: property.propertyId,
       bookingId, userId: session.user.id, method: "stripe", idempotencyKey,
     });
