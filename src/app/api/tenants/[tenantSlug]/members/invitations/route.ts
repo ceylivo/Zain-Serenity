@@ -26,7 +26,8 @@ export async function POST(request: Request, context: Context) {
   if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return fail("UNAUTHENTICATED", "Authentication required.", 401);
   const { tenantSlug } = await context.params;
   const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, permission: "tenant:manage_members" });
-  if (!access.ok || access.role !== "tenant_owner") return fail("OWNER_REQUIRED", "Only the tenant owner can invite staff.", access.reason === "tenant_not_found" ? 404 : 403);
+  if (!access.ok) return fail(access.reason.toUpperCase(), "Owner access is required to invite staff.", access.reason === "tenant_not_found" ? 404 : 403);
+  if (access.role !== "tenant_owner") return fail("OWNER_REQUIRED", "Only the tenant owner can invite staff.", 403);
 
   const limit = await rateLimit(`membership-invite:${access.tenantId.toString()}:${session.user.id}`, 10, 60 * 60 * 1000);
   if (!limit.ok) return fail("INVITATION_RATE_LIMITED", "Too many invitations were sent. Try again later.", 429);
