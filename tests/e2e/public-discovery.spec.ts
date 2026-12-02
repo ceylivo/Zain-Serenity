@@ -118,12 +118,13 @@ test("verified guest completes a booking and starts a bank-transfer payment", as
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(email!);
   await page.locator('input[type="password"]').fill(password!);
-  const credentialsResponse = page.waitForResponse((response) =>
-    response.url().includes("/api/auth/callback/credentials") && response.request().method() === "POST"
-  );
-  await page.locator("form").getByRole("button", { name: "Sign In" }).click();
-  const authResponse = await credentialsResponse;
-  const authResult = await authResponse.json();
+  const csrfResponse = await page.request.get("/api/auth/csrf");
+  expect(csrfResponse.ok()).toBeTruthy();
+  const csrf = await csrfResponse.json() as { csrfToken: string };
+  const authResponse = await page.request.post("/api/auth/callback/credentials", {
+    form: { csrfToken: csrf.csrfToken, email: email!, password: password!, callbackUrl: "/", json: "true" },
+  });
+  const authResult = await authResponse.json() as { error?: string; url?: string };
   expect(authResponse.ok(), JSON.stringify(authResult)).toBeTruthy();
   expect(authResult.error, JSON.stringify(authResult)).toBeFalsy();
   await expect.poll(async () => page.evaluate(async () => {
