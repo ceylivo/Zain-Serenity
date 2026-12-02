@@ -83,9 +83,6 @@ export async function createPaymentAttempt(input: {
 }) {
   await dbConnect();
   if (!mongoose.isValidObjectId(input.userId)) throw new PaymentLifecycleError("Booking was not found.", "BOOKING_NOT_FOUND");
-  if (input.method === "stripe") {
-    throw new PaymentLifecycleError("Stripe test checkout has not been configured yet. No live or simulated charge was created.", "PAYMENT_METHOD_UNAVAILABLE");
-  }
   const session = await mongoose.startSession();
   let result: Record<string, unknown> | null = null;
   try {
