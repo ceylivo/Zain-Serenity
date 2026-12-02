@@ -57,6 +57,7 @@ export async function POST(request: Request) {
   try {
     await settleStripeCheckoutEvent({
       checkoutSessionId: checkout.id!,
+      paymentId,
       paymentIntentId,
       outcome: success ? "succeeded" : "failed",
       amountMinor,
