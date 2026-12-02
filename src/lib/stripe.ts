@@ -13,7 +13,7 @@ export function stripeCheckoutAvailable() {
   return process.env.STRIPE_ENABLED === "true" &&
     /^pk_test_[A-Za-z0-9]+$/.test(process.env.STRIPE_PUBLISHABLE_KEY ?? "") &&
     /^sk_test_[A-Za-z0-9]+$/.test(process.env.STRIPE_SECRET_KEY ?? "") &&
-    /^whsec_[A-Za-z0-9_+/=-]+$/g.test(process.env.STRIPE_WEBHOOK_SECRET ?? "");
+    /^whsec_[A-Za-z0-9_+/=-]+$/.test(process.env.STRIPE_WEBHOOK_SECRET ?? "");
 }
 
 export async function createStripeCheckoutSession(input: {
@@ -32,7 +32,7 @@ export async function createStripeCheckoutSession(input: {
   if (process.env.STRIPE_ENABLED !== "true" ||
       !/^pk_test_[A-Za-z0-9]+$/.test(publishableKey ?? "") ||
       !/^sk_test_[A-Za-z0-9]+$/.test(secretKey ?? "") ||
-      !/^whsec_[A-Za-z0-9]+$/.test(webhookSecret ?? "")) {
+      !/^whsec_[A-Za-z0-9_+/=-]+$/.test(webhookSecret ?? "")) {
     throw new StripeConfigurationError("Stripe test checkout is not ready. Configure test publishable, secret and webhook signing keys, then enable Stripe.");
   }
 
