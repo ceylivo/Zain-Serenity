@@ -81,7 +81,7 @@ EMAIL_USER=
 EMAIL_PASS=
 ```
 
-Optional variables are documented in .env.example. Google OAuth and Cloudinary credentials should be supplied as complete credential pairs/groups only when those integrations are enabled. Two optional Stripe publishable test-key slots are documented; publishable keys alone cannot create charges. Stripe remains disabled and no card checkout is implemented.
+Optional variables are documented in .env.example. Google OAuth and Cloudinary credentials should be supplied as complete credential pairs/groups only when those integrations are enabled. Stripe test Checkout and signed webhook handling are implemented. Set the test publishable key, secret key and webhook signing secret in encrypted environment settings; Stripe remains disabled until all three are valid and explicitly enabled.
 
 ### Start the application
 
@@ -163,10 +163,10 @@ This repository uses a proprietary source-visible license. The source may be vie
 
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival flows are not automatic external settlement integrations.
 - Cash is only considered collected after authorized staff records the collection.
-- Stripe/card charging is intentionally disabled. `.env.example` accepts up to two optional test-mode publishable keys. These keys alone cannot create charges; Stripe remains disabled until server-side secret and webhook credentials plus a verified integration are available. Do not enable Stripe or accept live card payments until checkout, webhook signature verification, idempotent settlement, failure handling and reconciliation are implemented and tested.
+- Stripe Checkout is test-mode only. It uses a server-calculated booking amount, card-only hosted Checkout, signed webhook verification, metadata/amount/currency checks and transactional settlement. A `whsec_...` signing secret is required before enabling it. Live card payments are not supported by this release.
 - SaaS subscription billing is not part of the currently verified scope.
 - Full Urdu translation and RTL visual QA are not complete. The locale preference can be stored, but it must not be represented as a fully localized interface.
-- Owner-facing team management is available for adding existing verified users, assigning a non-owner role and scoping them to properties. Email invitation delivery/acceptance is not implemented; do not treat this as an invitation workflow.
+- Owner-facing staff invitations support seven-day expiring hashed tokens, email delivery, verified-email acceptance, property scoping and transactional membership creation. Email provider credentials must be configured.
 - Production backups, restore drills, monitoring, provider credentials, DNS/hosting configuration and deployment are external operational gates.
 
 ## Operational documentation
