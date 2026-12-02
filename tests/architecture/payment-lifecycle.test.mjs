@@ -30,7 +30,7 @@ test("Stripe Checkout and webhook settlement use the secure provider lifecycle",
   assert.match(service, /settleStripeCheckoutEvent/);
   assert.match(checkout, /createStripeCheckoutSession/);
   assert.match(webhook, /verifyStripeWebhookSignature/);
-  assert.match(webhook, /checkout\\.livemode !== false/);
+  assert.match(webhook, /checkout\.livemode !== false/);
   assert.doesNotMatch(service, /No live or simulated charge was created/);
 });
 test("manual payment verification requires proof submission", async () => {
