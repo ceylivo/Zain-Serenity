@@ -1,12 +1,17 @@
-// app/about/page.tsx
-import { Metadata } from "next";
-import AboutContent from "@/components/AboutContent";
-
-export const metadata: Metadata = {
-  title: "About Us | Zain's Serenity",
-  description: "Our story – Zain's Serenity on the Crystal Coast of Mauritius.",
-};
-
-export default function AboutPage() {
-  return <AboutContent />;
+"use client";
+import { useState } from "react";
+import { trackGenerateLead } from "@/lib/ga4";
+import { ArrowUpRight, CheckCircle2, Loader2, Mail, MessageSquare, UserRound } from "lucide-react";
+type FormState={name:string;email:string;message:string};
+export default function ContactPage(){
+ const [form,setForm]=useState<FormState>({name:"",email:"",message:""});
+ const [status,setStatus]=useState<"idle"|"sending"|"success"|"error">("idle");
+ const [error,setError]=useState("");
+ async function submit(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();if(status==="sending")return;setStatus("sending");setError("");
+  try{const response=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});const body=await response.json().catch(()=>({})) as {error?:{message?:string}};if(!response.ok)throw new Error(body.error?.message||"Your message could not be sent. Please try again.");trackGenerateLead({form_id:"contact_form",form_name:"Platform contact form",page_path:"/contact"});setForm({name:"",email:"",message:""});setStatus("success");}
+  catch(cause){setError(cause instanceof Error?cause.message:"Your message could not be sent.");setStatus("error");}
+ }
+ const field="mt-2 w-full rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 py-3.5 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]";
+ return <main className="bg-[var(--background)] px-5 py-16 text-[var(--foreground)] sm:px-8 sm:py-24"><div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20"><div className="pt-3"><p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--accent-strong)]">Let’s connect</p><h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl">Talk hospitality with us.</h1><p className="mt-6 max-w-lg text-base leading-8 text-[var(--muted)]">Questions about the platform, setting up a property or bringing your team on board? Send a note and we’ll follow up using the email address you provide.</p><div className="mt-10 flex items-start gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><span className="rounded-xl bg-[var(--surface-muted)] p-3 text-[var(--accent-strong)]"><Mail size={20}/></span><div><h2 className="font-semibold">A direct conversation</h2><p className="mt-1 text-sm leading-6 text-[var(--muted)]">Share a little context so we can route your enquiry to the right person.</p></div></div></div><form onSubmit={submit} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl shadow-black/5 sm:p-9"><h2 className="text-xl font-semibold">Send an enquiry</h2><p className="mt-2 text-sm text-[var(--muted)]">All fields are required.</p><label className="mt-7 block text-sm font-semibold">Your name<span className="relative mt-2 block"><UserRound className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={17}/><input required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className={field+" pl-11"} placeholder="Name"/></span></label><label className="mt-5 block text-sm font-semibold">Work email<span className="relative mt-2 block"><Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={17}/><input required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className={field+" pl-11"} placeholder="you@company.com"/></span></label><label className="mt-5 block text-sm font-semibold">How can we help?<span className="relative mt-2 block"><MessageSquare className="absolute left-4 top-4 text-[var(--muted)]" size={17}/><textarea required minLength={10} maxLength={5000} rows={5} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} className={field+" resize-y pl-11"} placeholder="Tell us about your property or question…"/></span></label>{status==="success"&&<p role="status" className="mt-5 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800"><CheckCircle2 size={17}/> Message sent. Thank you for reaching out.</p>}{status==="error"&&<p role="alert" className="mt-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}<button type="submit" disabled={status==="sending"} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--brand-strong)] px-6 py-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">{status==="sending"?<><Loader2 className="animate-spin" size={17}/> Sending…</>:<>Send message <ArrowUpRight size={17}/></>}</button></form></div></main>;
 }
