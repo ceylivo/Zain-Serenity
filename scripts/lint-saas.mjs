@@ -2,7 +2,6 @@ import { ESLint } from "eslint";
 
 const eslint = new ESLint();
 const files = [
-  "eslint",
   "src/models/Tenant.ts",
   "src/models/Property.ts",
   "src/models/Membership.ts",
