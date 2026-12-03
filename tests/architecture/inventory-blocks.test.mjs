@@ -74,13 +74,13 @@ test("legacy inventory reconciliation is read-only and compares tracked blocks b
 test("legacy inventory audit workspace is linked and clearly read-only", async () => {
   const page = await read("../../src/app/workspace/inventory-reconciliation/page.tsx");
   const nav = await read("../../src/components/WorkspaceShell.tsx");
-  const packageJson = await read("../../package.json");
+  const lintScript = await read("../../scripts/lint-saas.mjs");
   assert.match(page, /read-only audit/i);
   assert.match(page, /No automatic migration/);
   assert.match(page, /legacyUntrackedUnits/);
   assert.match(page, /overtrackedUnits/);
   assert.match(nav, /\/workspace\/inventory-reconciliation/);
-  assert.match(packageJson, /src\/app\/workspace\/inventory-reconciliation\/page\.tsx/);
+  assert.match(lintScript, /src\/app\/workspace\/inventory-reconciliation\/page\.tsx/);
 });
 
 

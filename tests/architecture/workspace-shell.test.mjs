@@ -20,8 +20,8 @@ test("workspace routes use a shared responsive navigation shell without the publ
 
 test("application metadata describes the hospitality SaaS product, not a single resort", async () => {
   const layout = await read("../../src/app/layout.tsx");
-  assert.ok(layout.includes("Hospitality Operations Platform"));
-  assert.ok(layout.includes("multi-property hospitality management platform"));
+  assert.ok(layout.includes("Hospitality, beautifully managed"));
+  assert.ok(layout.includes("modern hospitality platform for property discovery"));
   assert.ok(!layout.includes("Luxury Coastal Retreat in Crystal Cove"));
   assert.ok(!layout.includes("luxury eco"));
 });

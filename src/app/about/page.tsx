@@ -1,12 +1,11 @@
-// app/about/page.tsx
-import { Metadata } from "next";
-import AboutContent from "@/components/AboutContent";
-
-export const metadata: Metadata = {
-  title: "About Us | Zain's Serenity",
-  description: "Our story – Zain's Serenity on the Crystal Coast of Mauritius.",
-};
-
-export default function AboutPage() {
-  return <AboutContent />;
-}
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, Building2, Globe2, ShieldCheck, Users } from "lucide-react";
+export const metadata: Metadata = { title: "About Zain Serenity", description: "A connected hospitality platform for property discovery, reservations and operations." };
+const principles = [
+ {icon:Building2,title:"Property-first by design",copy:"Every organization can manage its own properties, inventory, bookings and operating preferences in a dedicated workspace."},
+ {icon:Users,title:"Teams with clear access",copy:"Owners, managers and staff work within explicit roles and property assignments rather than one shared administrator account."},
+ {icon:ShieldCheck,title:"Reliable operations",copy:"Reservations, room inventory, payments and operational tasks are designed to stay connected and auditable."},
+ {icon:Globe2,title:"Built to grow",copy:"A foundation for independent hotels, resorts, guesthouses and multi-property hospitality groups."},
+];
+export default function AboutPage(){return <main className="bg-[var(--background)] text-[var(--foreground)]"><section className="bg-[#173936] px-5 py-20 text-white sm:py-28"><div className="mx-auto max-w-5xl"><p className="text-xs font-bold uppercase tracking-[.22em] text-[#d8bc86]">About the platform</p><h1 className="mt-5 max-w-4xl text-4xl font-semibold tracking-tight sm:text-6xl">Hospitality works best when every detail works together.</h1><p className="mt-6 max-w-2xl text-base leading-8 text-white/70">Zain Serenity brings the guest journey and the operational work behind it into one connected platform — from discovering a stay to managing the property that welcomes the guest.</p></div></section><section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24"><div className="grid gap-5 sm:grid-cols-2">{principles.map(({icon:Icon,title,copy})=><article key={title} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-7"><span className="inline-flex rounded-2xl bg-[var(--surface-muted)] p-3 text-[var(--accent-strong)]"><Icon size={22}/></span><h2 className="mt-5 text-xl font-semibold">{title}</h2><p className="mt-3 text-sm leading-7 text-[var(--muted)]">{copy}</p></article>)}</div><div className="mt-16 flex flex-col justify-between gap-6 rounded-3xl bg-[var(--surface-muted)] p-8 sm:flex-row sm:items-center sm:p-10"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Explore what is possible</p><h2 className="mt-3 text-2xl font-semibold">One platform. Many properties. Clear ownership.</h2></div><Link href="/properties" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--brand-strong)] px-6 py-3.5 text-sm font-semibold text-white">Explore properties <ArrowRight size={16}/></Link></div></section></main>}
