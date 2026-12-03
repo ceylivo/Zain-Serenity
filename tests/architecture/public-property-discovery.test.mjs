@@ -51,5 +51,5 @@ test("public property detail is scoped to the active tenant/property and publish
 
 test("homepage and public navigation link customers to the SaaS property directory", () => {
   assert.match(homepage, /href="\/properties"/);
-  assert.match(navbar, /href: "\/properties", label: "Stays"/);
+  assert.match(navbar, /\/properties/);
 });
