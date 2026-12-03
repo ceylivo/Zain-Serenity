@@ -1,99 +1,35 @@
-
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #111827;
-  --teal-50: #f0fdfa;
-  --teal-100: #ccfbf1;
-  --teal-600: #0d9488;
-  --teal-700: #0f766e;
-  --teal-800: #115e59;
+  color-scheme: light; --background:#f7f8f6; --surface:#fff; --surface-muted:#f0f2ee;
+  --foreground:#172624; --muted:#687773; --border:#e2e8e3; --accent:#b48b50;
+  --accent-strong:#96703d; --brand:#173936; --brand-strong:#102b29; --focus:#b48b50;
 }
-
-/* ───── Global subtle scrollbar (thumb always visible, no white background) ───── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-  background: transparent;          /* removes the white strip behind thumb */
+:root[data-theme="dark"] {
+  color-scheme:dark; --background:#101918; --surface:#172321; --surface-muted:#202e2b;
+  --foreground:#edf2ed; --muted:#a3b1aa; --border:#30413c; --accent:#d1ad73;
+  --accent-strong:#e1bd82; --brand:#d9e7df; --brand-strong:#f1f5f0; --focus:#d1ad73;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);   /* subtle grey, visible on all backgrounds */
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);    /* darken on hover */
-}
-
-/* Firefox */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
-}
-
-/* Keep keyboard users oriented across public and workspace screens. */
-:focus-visible {
-  outline: 3px solid var(--teal-700);
-  outline-offset: 3px;
-}
-
-.skip-link {
-  position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
-  z-index: 100;
-  transform: translateY(-180%);
-  border-radius: 0.5rem;
-  background: #ffffff;
-  padding: 0.75rem 1rem;
-  color: var(--teal-800);
-  font-weight: 700;
-  box-shadow: 0 4px 18px rgb(15 23 42 / 18%);
-}
-
-.skip-link:focus {
-  transform: translateY(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: 'Inter', system-ui, sans-serif;
-}
-
-/* Playfair Display for luxury headings */
-.font-serif-luxury {
-  font-family: 'Playfair Display', serif;
-}
-
-/* Hide scrollbar for horizontal carousels */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+html{scroll-behavior:smooth;scroll-padding-top:5rem;background:var(--background)}
+body{min-height:100vh;background:var(--background);color:var(--foreground);font-family:Arial,Helvetica,sans-serif;transition:background-color .2s ease,color .2s ease}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent);color:var(--foreground)}
+::-webkit-scrollbar{width:7px;height:7px;background:transparent}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:99px}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+.skip-link{position:fixed;top:.75rem;left:.75rem;z-index:100;transform:translateY(-180%);border-radius:.75rem;background:var(--surface);padding:.75rem 1rem;color:var(--foreground);font-weight:700;box-shadow:0 4px 18px rgb(15 23 42 / 18%)}
+.skip-link:focus{transform:translateY(0)}
+.font-serif-luxury{font-family:Georgia,"Times New Roman",serif}
+.no-scrollbar::-webkit-scrollbar{display:none}
+.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+/* Compatibility layer for legacy Tailwind screens during staged UI migration. */
+:root[data-theme="dark"] body{background:var(--background);color:var(--foreground)}
+:root[data-theme="dark"] .bg-white,:root[data-theme="dark"] .bg-white\/30,:root[data-theme="dark"] .bg-white\/50,:root[data-theme="dark"] .bg-white\/60,:root[data-theme="dark"] .bg-white\/70,:root[data-theme="dark"] .bg-white\/80,:root[data-theme="dark"] .bg-white\/90{background-color:var(--surface)!important}
+:root[data-theme="dark"] .bg-slate-50,:root[data-theme="dark"] .bg-gray-50,:root[data-theme="dark"] .bg-slate-100,:root[data-theme="dark"] .bg-gray-100{background-color:var(--surface-muted)!important}
+:root[data-theme="dark"] .text-slate-950,:root[data-theme="dark"] .text-slate-900,:root[data-theme="dark"] .text-gray-900,:root[data-theme="dark"] .text-gray-800,:root[data-theme="dark"] .text-slate-800{color:var(--foreground)!important}
+:root[data-theme="dark"] .text-slate-700,:root[data-theme="dark"] .text-slate-600,:root[data-theme="dark"] .text-gray-700,:root[data-theme="dark"] .text-gray-600,:root[data-theme="dark"] .text-slate-500,:root[data-theme="dark"] .text-gray-500{color:var(--muted)!important}
+:root[data-theme="dark"] .border-slate-100,:root[data-theme="dark"] .border-slate-200,:root[data-theme="dark"] .border-slate-300,:root[data-theme="dark"] .border-gray-100,:root[data-theme="dark"] .border-gray-200{border-color:var(--border)!important}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background-color:var(--surface)!important;color:var(--foreground)!important;border-color:var(--border)!important}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
