@@ -6,12 +6,11 @@ import type { ReactNode } from "react";
 type Theme = "light" | "dark";
 type ThemeContextValue = { theme: Theme; toggleTheme: () => void; setTheme: (theme: Theme) => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-const STORAGE_KEY = "zain-serenity-theme";
 const CHANGE_EVENT = "zain-serenity-theme-change";
 
 function getSnapshot(): Theme {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem("zain-serenity-theme");
     if (stored === "dark" || stored === "light") return stored;
   } catch {
     // Storage may be unavailable in private browsing; use the system preference.
@@ -42,7 +41,7 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((next: Theme) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, next);
+      window.localStorage.setItem("zain-serenity-theme", next);
     } finally {
       window.dispatchEvent(new Event(CHANGE_EVENT));
     }
