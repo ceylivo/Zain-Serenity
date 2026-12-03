@@ -23,6 +23,12 @@ body{min-height:100vh;background:var(--background);color:var(--foreground);font-
 .font-serif-luxury{font-family:Georgia,"Times New Roman",serif}
 .no-scrollbar::-webkit-scrollbar{display:none}
 .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+/* Compatibility layer: map legacy teal utilities into the evergreen + brass identity. */
+.text-teal-600,.text-teal-700,.text-teal-800{color:var(--accent-strong)!important}
+.bg-teal-50,.bg-teal-100{background-color:var(--surface-muted)!important}
+.border-teal-100,.border-teal-200{border-color:var(--border)!important}
+.bg-teal-600,.bg-teal-700,.bg-teal-800{background-color:var(--brand-strong)!important;color:#fff!important}
+:root[data-theme="dark"] .bg-teal-600,:root[data-theme="dark"] .bg-teal-700,:root[data-theme="dark"] .bg-teal-800{background-color:var(--accent)!important;color:#172624!important}
 /* Compatibility layer for legacy Tailwind screens during staged UI migration. */
 :root[data-theme="dark"] body{background:var(--background);color:var(--foreground)}
 :root[data-theme="dark"] .bg-white,:root[data-theme="dark"] .bg-white\/30,:root[data-theme="dark"] .bg-white\/50,:root[data-theme="dark"] .bg-white\/60,:root[data-theme="dark"] .bg-white\/70,:root[data-theme="dark"] .bg-white\/80,:root[data-theme="dark"] .bg-white\/90{background-color:var(--surface)!important}
