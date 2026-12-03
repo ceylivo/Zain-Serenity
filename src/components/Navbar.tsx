@@ -17,7 +17,7 @@ const MotionLink = motion(Link);
 
 const navLinks = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/rooms", label: "Rooms", icon: BedDouble },
+  { href: "/properties", label: "Stays", icon: BedDouble },
   { href: "/gallery", label: "Gallery", icon: Camera },
   { href: "/about", label: "About", icon: Star },
   { href: "/contact", label: "Contact", icon: Phone },
@@ -48,22 +48,23 @@ export default function Navbar() {
   const { isHeroLoading } = useHeroLoading();
 
   const isHomePage = pathname === "/";
-  const [isHero, setIsHero] = useState(true);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const isHero = isHomePage && isHeroVisible;
 
   const handleScroll = useCallback(() => {
     if (!isHomePage) return;
     const heroThreshold = window.innerHeight * 0.8;
-    setIsHero(window.scrollY < heroThreshold);
+    setIsHeroVisible(window.scrollY < heroThreshold);
   }, [isHomePage]);
 
   useEffect(() => {
-    if (isHomePage) {
-      window.addEventListener("scroll", handleScroll, { passive: true });
-      handleScroll();
-      return () => window.removeEventListener("scroll", handleScroll);
-    } else {
-      setIsHero(false);
-    }
+    if (!isHomePage) return;
+    const initialFrame = window.requestAnimationFrame(handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(initialFrame);
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, [isHomePage, handleScroll]);
 
   useEffect(() => {

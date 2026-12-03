@@ -1,12 +1,29 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import Booking from "@/models/Booking";
 import Room from "@/models/Room";
 import User from "@/models/User";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] ?? character);
+}
+
+function safeImageUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? escapeHtml(url.toString()) : null;
+  } catch {
+    return null;
+  }
+}
 
 // ---------- Refined Professional Badge System ----------
 const AMENITY_BADGES: Record<string, string> = {
@@ -53,15 +70,29 @@ export async function PATCH(
   }
 
   const { id } = await params;
-  const { status } = await req.json();
+  if (!mongoose.isValidObjectId(id)) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
 
-  if (!status || !["confirmed", "cancelled"].includes(status)) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "A JSON object is required." }, { status: 400 });
+  }
+  const status = (body as Record<string, unknown>).status;
+
+  if (!status || !["confirmed", "cancelled"].includes(String(status))) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
   await dbConnect();
 
-  const currentBooking = await Booking.findById(id);
+  // This legacy admin route has no tenant/property context. It must never mutate SaaS bookings.
+  const currentBooking = await Booking.findOne({ _id: id, tenantId: null });
   if (!currentBooking) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
@@ -72,10 +103,10 @@ export async function PATCH(
     );
   }
 
-  const updatedBooking = await Booking.findByIdAndUpdate(
-    id,
-    { status },
-    { new: true }
+  const updatedBooking = await Booking.findOneAndUpdate(
+    { _id: id, tenantId: null, status: "pending" },
+    { $set: { status } },
+    { new: true, runValidators: true }
   );
 
   if (!updatedBooking) {
@@ -92,7 +123,8 @@ export async function PATCH(
     ]);
 
     if (user?.email) {
-      const roomName = room?.name || "Your Room";
+      const roomName = escapeHtml(room?.name || "Your Room");
+      const guestName = escapeHtml(user.name || "Guest");
       const checkIn = new Date(updatedBooking.checkIn).toLocaleDateString("en-US", {
         weekday: "long", year: "numeric", month: "long", day: "numeric",
       });
@@ -100,7 +132,7 @@ export async function PATCH(
         weekday: "long", year: "numeric", month: "long", day: "numeric",
       });
       const price = updatedBooking.totalPrice;
-      const mainPhoto = room?.images?.[0] || null;
+      const mainPhoto = safeImageUrl(room?.images?.[0]);
       const amenities: string[] = room?.amenities || [];
 
       // --- Build amenities HTML (polished badges + text) ---
@@ -108,10 +140,11 @@ export async function PATCH(
       if (amenities.length > 0) {
         const items = amenities
           .map((a) => {
-            const badge = getAmenityBadge(a);
+            const safeAmenity = escapeHtml(a);
+            const badge = getAmenityBadge(safeAmenity);
             return `<span style="display:inline-block; margin-right:14px; margin-bottom:10px; white-space:nowrap; vertical-align:middle;">
               ${badge}
-              <span style="font-size:14px; color:#374151; vertical-align:middle; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${a}</span>
+              <span style="font-size:14px; color:#374151; vertical-align:middle; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">${safeAmenity}</span>
             </span>`;
           })
           .join("");
@@ -137,7 +170,7 @@ export async function PATCH(
         subject = "Booking Confirmed – Zain's Serenity";
         title = "Your Booking is Confirmed!";
         message = `
-          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${user.name || "Guest"},</p>
+          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${guestName},</p>
           <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Great news! Your stay at <strong>Zain's Serenity</strong> has been confirmed.</p>
           ${photoHtml}
           <p style="font-size:15px; color:#374151; margin-top:16px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><strong>Booking Summary:</strong></p>
@@ -171,7 +204,7 @@ export async function PATCH(
         subject = "Booking Cancelled – Zain's Serenity";
         title = "Booking Cancellation";
         message = `
-          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${user.name || "Guest"},</p>
+          <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">Dear ${guestName},</p>
           <p style="font-size:15px; color:#374151; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">We're sorry to inform you that your booking at <strong>Zain's Serenity</strong> has been cancelled.</p>
           <table cellpadding="0" cellspacing="0" style="width:100%; margin:12px 0; border-collapse:collapse; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
             <tr>

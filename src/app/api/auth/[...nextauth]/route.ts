@@ -4,7 +4,7 @@ import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 import { welcomeNewAccountEmail, welcomeBackEmail } from "@/lib/emailTemplates";
 
 export const authOptions: AuthOptions = {
@@ -13,7 +13,6 @@ export const authOptions: AuthOptions = {
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     }),
-
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -27,35 +26,24 @@ export const authOptions: AuthOptions = {
         await dbConnect();
         const user = await User.findOne({ email: credentials.email });
         if (!user) throw new Error("Invalid email or password");
-
         if (!user.isVerified) {
           throw new Error("Please verify your email address before logging in.");
         }
-
-        const isPasswordValid = await bcrypt.compare(
-          credentials.password,
-          user.passwordHash || ""
-        );
+        const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash || "");
         if (!isPasswordValid) throw new Error("Invalid email or password");
-
         return {
           id: user._id.toString(),
           email: user.email,
           role: user.role,
+          tokenVersion: user.tokenVersion ?? 0,
         };
       },
     }),
   ],
-
-  session: {
-    strategy: "jwt",
-  },
-
+  session: { strategy: "jwt" },
   callbacks: {
     async signIn({ user, account }) {
       await dbConnect();
-
-      // Google specific: create user if not exists
       if (account?.provider === "google") {
         const existingUser = await User.findOne({ email: user.email });
         if (!existingUser) {
@@ -70,69 +58,81 @@ export const authOptions: AuthOptions = {
         if (dbUser) {
           user.id = dbUser._id.toString();
           user.role = dbUser.role;
+          user.tokenVersion = dbUser.tokenVersion ?? 0;
         }
       }
 
-      // ✅ Send login notification email (non‑blocking) & update lastLogin
       const dbUser = await User.findOne({ email: user.email });
       if (dbUser) {
         const isFirstLogin = !dbUser.lastLogin;
-        const transporter = nodemailer.createTransport({
-          service: "gmail",
-          auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-          },
-        });
-
-        const loginUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/my-bookings`;
-
-        // Fire email asynchronously so login doesn't wait
-        if (isFirstLogin) {
-          transporter.sendMail({
-            from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
-            to: dbUser.email,
-            subject: "Welcome to Zain's Serenity!",
-            html: welcomeNewAccountEmail(dbUser.name, loginUrl),
-          }).catch(err => console.error("Welcome email failed:", err));
-        } else {
-          transporter.sendMail({
-            from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
-            to: dbUser.email,
-            subject: "Welcome Back to Zain's Serenity",
-            html: welcomeBackEmail(dbUser.name, loginUrl),
-          }).catch(err => console.error("Welcome back email failed:", err));
+        if (process.env.EMAIL_USER && process.env.EMAIL_PASS && process.env.NEXT_PUBLIC_BASE_URL) {
+          const transporter = nodemailer.createTransport({
+            service: "gmail",
+            auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+          });
+          const loginUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/my-bookings`;
+          if (isFirstLogin) {
+            transporter.sendMail({
+              from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
+              to: dbUser.email,
+              subject: "Welcome to Zain's Serenity!",
+              html: welcomeNewAccountEmail(dbUser.name, loginUrl),
+            }).catch(err => console.error("Welcome email failed:", err));
+          } else {
+            transporter.sendMail({
+              from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
+              to: dbUser.email,
+              subject: "Welcome Back to Zain's Serenity",
+              html: welcomeBackEmail(dbUser.name, loginUrl),
+            }).catch(err => console.error("Welcome back email failed:", err));
+          }
         }
-
-        // Update lastLogin
         dbUser.lastLogin = new Date();
         await dbUser.save();
+        user.id = dbUser._id.toString();
+        user.role = dbUser.role;
+        user.tokenVersion = dbUser.tokenVersion ?? 0;
       }
-
       return true;
     },
-
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.tokenVersion = user.tokenVersion ?? 0;
+      }
+
+      // Re-check the persisted version whenever NextAuth reads/refreshes a JWT.
+      // A missing account, revoked version or unverified account loses its identity.
+      if (typeof token.id === "string" && token.id && !token.sessionInvalidated) {
+        await dbConnect();
+        const currentUser = await User.findById(token.id).select("tokenVersion isVerified role").lean();
+        if (!currentUser || currentUser.isVerified !== true ||
+            (currentUser.tokenVersion ?? 0) !== (token.tokenVersion ?? 0)) {
+          token.sessionInvalidated = true;
+          token.id = "";
+          token.role = "";
+        } else {
+          // Apply role changes immediately rather than trusting a stale JWT claim.
+          token.role = currentUser.role;
+        }
       }
       return token;
     },
-
     async session({ session, token }) {
+      // Returning no user makes existing API guards (session?.user) fail closed
+      // after revocation; an empty ID on a still-present user object is unsafe.
+      if (token.sessionInvalidated || typeof token.id !== "string" || !token.id) {
+        return { ...session, user: undefined };
+      }
       if (session.user) {
-        session.user.id = token.id as string;
-        session.user.role = token.role as string;
+        session.user.id = token.id;
+        session.user.role = token.role;
       }
       return session;
     },
   },
-
-  pages: {
-    signIn: "/login",
-  },
-
+  pages: { signIn: "/login" },
   secret: process.env.NEXTAUTH_SECRET as string,
 };
 

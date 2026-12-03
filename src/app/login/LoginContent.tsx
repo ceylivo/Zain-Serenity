@@ -21,10 +21,13 @@ export default function LoginContent() {
   useEffect(() => {
     if (status === "authenticated") {
       const role = session?.user?.role;
-      if (role === "admin") router.push("/admin");
+      const requested = searchParams.get("callbackUrl");
+      const safeCallback = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : null;
+      if (safeCallback) router.push(safeCallback);
+      else if (role === "admin") router.push("/admin");
       else router.push("/");
     }
-  }, [status, session, router]);
+  }, [status, session, router, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +51,9 @@ export default function LoginContent() {
   // Google sign-in: store method before redirect
   const handleGoogleSignIn = () => {
     localStorage.setItem('loginMethod', 'google');
-    signIn("google", { callbackUrl: "/" });
+    const requested = searchParams.get("callbackUrl");
+    const safeCallback = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+    signIn("google", { callbackUrl: safeCallback });
   };
 
   if (status === "loading") {

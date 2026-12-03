@@ -1,21 +1,39 @@
-MIT License
+PROPRIETARY SOFTWARE LICENSE
+ALL RIGHTS RESERVED
 
-Copyright (c) 2025 Zain Shah
+Copyright (c) 2026 Zain Shah. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository and its original source code, documentation, designs, user
+interfaces, graphics, and other materials (collectively, the "Work") are
+proprietary and confidential to the copyright holder, except for components
+identified as third-party materials and governed by their own licenses.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+NO LICENSE GRANTED
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+No permission, license, or other right is granted to any person or entity to
+use, reproduce, copy, modify, adapt, create derivative works from, publish,
+distribute, sublicense, sell, offer for sale, host, deploy, make available, or
+otherwise exploit any part of the Work, whether in source-code or compiled
+form, without the copyright holder's prior express written permission.
+
+SOURCE VISIBILITY
+
+The availability of this repository in a public source-code hosting service is
+for viewing and inspection only. Public visibility does not grant permission
+to use, copy, modify, redistribute, deploy, commercialize, or create
+derivative works from the Work.
+
+THIRD-PARTY MATERIALS
+
+Third-party libraries, dependencies, fonts, icons, images, and other materials
+remain subject to their respective copyright notices and license terms. This
+license does not replace, restrict, or grant rights to third-party materials.
+You are responsible for complying with all applicable third-party licenses.
+
+NO WARRANTY
+
+To the maximum extent permitted by applicable law, the Work is provided "AS
+IS", without warranties or conditions of any kind, express or implied.
+
+For permissions or commercial licensing, contact the copyright holder and
+obtain written authorization before any use beyond viewing the public source.

@@ -1,0 +1,154 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import Module from "node:module";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const skipWithoutDatabase = !process.env.MONGODB_URI && process.env.CI !== "true";
+
+test("public property directory and availability endpoints expose scoped, live MongoDB data", {
+  skip: skipWithoutDatabase ? "MONGODB_URI is not configured; public discovery integration runs in CI" : false,
+}, async () => {
+  assert.ok(process.env.MONGODB_URI, "MONGODB_URI is required when CI=true");
+  const projectRequire = createRequire(path.join(process.cwd(), "package.json"));
+  const ts = projectRequire("typescript");
+  const originalResolveFilename = Module._resolveFilename;
+  const originalLoad = Module._load;
+  const originalTsExtension = Module._extensions[".ts"];
+  let mongoose, dbConnect, listProperties, getAvailability;
+  let Tenant, Property, RoomType, RatePlan, InventoryDay, Booking;
+  let tenantId;
+  const suffix = Math.random().toString(36).slice(2, 10);
+
+  Module._resolveFilename = function(request, parent, isMain, options) {
+    if (request.startsWith("@/")) request = path.join(process.cwd(), "src", request.slice(2));
+    return originalResolveFilename.call(this, request, parent, isMain, options);
+  };
+  Module._load = function(request, parent, isMain) {
+    if (request === "server-only") return {};
+    return originalLoad.call(this, request, parent, isMain);
+  };
+  Module._extensions[".ts"] = function(module, filename) {
+    const source = projectRequire("node:fs").readFileSync(filename, "utf8");
+    const output = ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true, moduleResolution: ts.ModuleResolutionKind.Node10,
+      },
+      fileName: filename,
+    }).outputText;
+    module._compile(output, filename);
+  };
+
+  try {
+    mongoose = projectRequire("mongoose");
+    ({ default: dbConnect } = projectRequire("./src/lib/dbConnect.ts"));
+    ({ GET: listProperties } = projectRequire("./src/app/api/public/properties/route.ts"));
+    ({ GET: getAvailability } = projectRequire("./src/app/api/public/tenants/[tenantSlug]/properties/[propertySlug]/availability/route.ts"));
+    ({ default: Tenant } = projectRequire("./src/models/Tenant.ts"));
+    ({ default: Property } = projectRequire("./src/models/Property.ts"));
+    ({ default: RoomType } = projectRequire("./src/models/RoomType.ts"));
+    ({ default: RatePlan } = projectRequire("./src/models/RatePlan.ts"));
+    ({ default: InventoryDay } = projectRequire("./src/models/InventoryDay.ts"));
+    ({ default: Booking } = projectRequire("./src/models/Booking.ts"));
+    await dbConnect();
+    await Promise.all([Tenant.init(), Property.init(), RoomType.init(), RatePlan.init(), InventoryDay.init(), Booking.init()]);
+
+    tenantId = new mongoose.Types.ObjectId();
+    const ownerId = new mongoose.Types.ObjectId();
+    const tenantSlug = `public-test-${suffix}`;
+    const propertySlug = `coastal-${suffix}`;
+    const tenant = await Tenant.create({
+      _id: tenantId, name: "Public Test Tenant", slug: tenantSlug, status: "active",
+      primaryOwnerId: ownerId, defaultLocale: "en", defaultCurrency: "PKR",
+    });
+    const property = await Property.create({
+      tenantId, name: "Coastal Test Property", slug: propertySlug, description: "Public discovery fixture",
+      status: "active", timezone: "UTC", locale: "en", currency: "PKR",
+      address: { line1: "Private Street 99", city: "Discovery City", region: "Coast", countryCode: "PK" },
+    });
+    const roomType = await RoomType.create({
+      tenantId, propertyId: property._id, name: "Ocean Room", slug: "ocean-room",
+      description: "A room for integration tests", baseNightlyRate: 120, currency: "PKR",
+      maxAdults: 2, maxChildren: 1, inventoryCount: 2, amenities: ["WiFi"],
+      images: ["https://images.example.test/ocean-room.webp"], status: "active",
+    });
+    await RatePlan.create({
+      tenantId, propertyId: property._id, roomTypeId: roomType._id,
+      name: "Flexible", code: `FLEX-${suffix.toUpperCase()}`, currency: "PKR",
+      nightlyRate: 125, taxRatePercent: 0, isRefundable: true, isActive: true,
+      minimumNights: 1,
+    });
+    await Property.create({
+      tenantId, name: "Hidden Property", slug: `hidden-${suffix}`, status: "inactive",
+      timezone: "UTC", locale: "en", currency: "PKR",
+      address: { city: "Discovery City", countryCode: "PK" },
+    });
+
+    const directoryResponse = await listProperties(new Request("http://localhost/api/public/properties?q=Discovery%20City"));
+    assert.equal(directoryResponse.status, 200);
+    const directoryBody = await directoryResponse.json();
+    const listed = directoryBody.data.find((item) => item.slug === propertySlug);
+    assert.ok(listed);
+    assert.equal(listed.coverImage, "https://images.example.test/ocean-room.webp");
+    assert.deepEqual(listed.startingRate, { amount: 125, currency: "PKR" });
+    assert.equal(listed.address.city, "Discovery City");
+    assert.equal("line1" in listed.address, false);
+    assert.equal(directoryBody.data.some((item) => item.slug.startsWith("hidden-")), false);
+
+    await InventoryDay.create([
+      { tenantId, propertyId: property._id, roomTypeId: roomType._id, date: "2026-12-10", totalRooms: 2, availableRooms: 2, reservedRooms: 0, blockedRooms: 0 },
+      { tenantId, propertyId: property._id, roomTypeId: roomType._id, date: "2026-12-11", totalRooms: 2, availableRooms: 2, reservedRooms: 0, blockedRooms: 0 },
+    ]);
+    await Booking.create({
+      tenantId, propertyId: property._id, userId: new mongoose.Types.ObjectId().toString(),
+      roomId: roomType._id.toString(), roomTypeId: roomType._id,
+      checkIn: new Date("2026-12-11T00:00:00.000Z"),
+      checkOut: new Date("2026-12-12T00:00:00.000Z"),
+      guests: 1, children: 0, totalPrice: 125, currency: "PKR",
+      status: "confirmed", paymentStatus: "unpaid",
+    });
+
+    const availabilityResponse = await getAvailability(
+      new Request("http://localhost/api/public/availability?startDate=2026-12-10&endDate=2026-12-11"),
+      { params: Promise.resolve({ tenantSlug, propertySlug }) },
+    );
+    assert.equal(availabilityResponse.status, 200);
+    const availabilityBody = await availabilityResponse.json();
+    assert.deepEqual(availabilityBody.data.roomTypes[0].nights, [
+      { date: "2026-12-10", inventoryConsistent: true, availableRooms: 2 },
+      { date: "2026-12-11", inventoryConsistent: true, availableRooms: 1 },
+    ]);
+
+    await InventoryDay.updateOne(
+      { tenantId, propertyId: property._id, roomTypeId: roomType._id, date: "2026-12-10" },
+      { $set: { availableRooms: 5 } },
+    );
+    const inconsistentResponse = await getAvailability(
+      new Request("http://localhost/api/public/availability?startDate=2026-12-10&endDate=2026-12-11"),
+      { params: Promise.resolve({ tenantSlug, propertySlug }) },
+    );
+    const inconsistentBody = await inconsistentResponse.json();
+    assert.equal(inconsistentResponse.status, 200);
+    assert.equal(inconsistentBody.data.roomTypes[0].available, false);
+    assert.deepEqual(inconsistentBody.data.roomTypes[0].nights[0], {
+      date: "2026-12-10", inventoryConsistent: false, availableRooms: 0,
+    });
+  } finally {
+    if (mongoose?.connection?.readyState && tenantId) {
+      await Promise.all([
+        Booking.deleteMany({ tenantId }),
+        InventoryDay.deleteMany({ tenantId }),
+        RatePlan.deleteMany({ tenantId }),
+        RoomType.deleteMany({ tenantId }),
+        Property.deleteMany({ tenantId }),
+        Tenant.deleteMany({ _id: tenantId }),
+      ]);
+      await mongoose.disconnect();
+    }
+    Module._resolveFilename = originalResolveFilename;
+    Module._load = originalLoad;
+    if (originalTsExtension) Module._extensions[".ts"] = originalTsExtension;
+    else delete Module._extensions[".ts"];
+  }
+});
