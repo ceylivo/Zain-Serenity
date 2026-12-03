@@ -8,8 +8,8 @@ import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const navigation = [
-  {href:"/workspace",label:"Overview",description:"Property performance",icon:LayoutDashboard},
-  {href:"/workspace/setup",label:"Workspace setup",description:"Organization and property",icon:Settings2},
+  { href: "/workspace", label: "Overview", description: "Property performance", icon: LayoutDashboard },
+  { href: "/workspace/setup", label: "Workspace setup", description: "Organization and property", icon: Settings2 },
   {href:"/workspace/staff",label:"Team & access",description:"Roles and permissions",icon:Users},
   {href:"/workspace/bookings",label:"Bookings",description:"Reservations and guest stays",icon:BedDouble},
   {href:"/workspace/room-timeline",label:"Room timeline",description:"Daily property operations",icon:CalendarClock},
