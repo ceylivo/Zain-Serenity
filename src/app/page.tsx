@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { ArrowRight, Building2, CalendarCheck2, ChartNoAxesCombined, Check, Compass, CreditCard, ShieldCheck, Sparkles, Users, Workflow } from "lucide-react";
+import { ArrowRight, Boxes, CalendarCheck2, Check, Compass, CreditCard, ShieldCheck, Sparkles, Users, Workflow } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 const capabilities = [
   { icon: CalendarCheck2, title: "Reservations that stay in sync", copy: "Manage enquiries, confirmed bookings, arrivals and departures with one reliable reservation record." },
-  { icon: BoxesIcon, title: "Inventory with control", copy: "Keep room types, physical rooms, rate plans and nightly availability connected." },
+  { icon: Boxes, title: "Inventory with control", copy: "Keep room types, physical rooms, rate plans and nightly availability connected." },
   { icon: Users, title: "A team with clear ownership", copy: "Invite staff, assign property access and give each role the permissions it needs." },
   { icon: CreditCard, title: "Payments you can reconcile", copy: "Track manual payments, receipts, collections, refunds and settlement evidence." },
   { icon: Workflow, title: "Operations beyond the front desk", copy: "Coordinate housekeeping, maintenance and room readiness around each guest stay." },
   { icon: ChartNoAxesCombined, title: "A clearer view of performance", copy: "Bring daily arrivals, occupancy, outstanding tasks and payment activity into one workspace." },
 ];
-function BoxesIcon(props: React.ComponentProps<typeof Building2>) { return <Building2 {...props}/>; }
 
 export default function HomePage() {
   return <div className="overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
