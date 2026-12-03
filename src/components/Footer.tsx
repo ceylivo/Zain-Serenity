@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Building2 } from "lucide-react";
 
 const footerGroups = [
-  {title:"Discover",links:[{href:"/properties",label:"Explore stays"},{href:"/gallery",label:"Gallery"},{href:"/about",label:"About us"}]},
+  {title:"Discover",links:[{href:"/properties",label:"Explore stays"},{href:"/about",label:"About us"}]},
   {title:"For hospitality teams",links:[{href:"/workspace/setup",label:"Create a workspace"},{href:"/login",label:"Team sign in"},{href:"/contact",label:"Talk to us"}]},
 ];
 
