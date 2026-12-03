@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Building2, Compass, Mail } from "lucide-react";
+import { ArrowUpRight, Building2 } from "lucide-react";
 
 const footerGroups = [
   {title:"Discover",links:[{href:"/properties",label:"Explore stays"},{href:"/gallery",label:"Gallery"},{href:"/about",label:"About us"}]},
