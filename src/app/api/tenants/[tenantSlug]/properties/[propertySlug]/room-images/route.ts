@@ -28,6 +28,8 @@ export async function POST(request: Request, context: Context) {
   if (!access.ok || !access.tenantId || !access.propertyId) {
     return NextResponse.json({ error: { message: "Room image upload access denied." } }, { status: 403 });
   }
+  const tenantId = access.tenantId;
+  const propertyId = access.propertyId;
   if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
     return NextResponse.json({ error: { message: "Image storage is not configured. Add the Cloudinary server credentials before uploading." } }, { status: 503 });
   }
@@ -58,7 +60,7 @@ export async function POST(request: Request, context: Context) {
   try {
     const result = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
       cloudinary.uploader.upload_stream({
-        folder: `zain-serenity/${access.tenantId.toString()}/${access.propertyId.toString()}/rooms`,
+        folder: `zain-serenity/${tenantId.toString()}/${propertyId.toString()}/rooms`,
         resource_type: "image",
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
         transformation: [{ width: 2400, height: 1800, crop: "limit" }, { quality: "auto", fetch_format: "auto" }],
@@ -69,8 +71,8 @@ export async function POST(request: Request, context: Context) {
       }).end(Buffer.from(bytes));
     });
     await AuditLog.create({
-      tenantId: access.tenantId,
-      propertyId: access.propertyId,
+      tenantId,
+      propertyId,
       actorUserId: new mongoose.Types.ObjectId(session.user.id),
       action: "inventory.room_image.uploaded",
       resourceType: "room_image",
