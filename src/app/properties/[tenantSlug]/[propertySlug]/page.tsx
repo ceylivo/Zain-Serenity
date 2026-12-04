@@ -7,6 +7,7 @@ import { resolvePublicProperty } from "@/lib/publicProperty";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
 import RatePlan from "@/models/RatePlan";
+import PropertyReviews from "@/components/PropertyReviews";
 
 type Props = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
 
@@ -87,6 +88,7 @@ export default async function PublicPropertyPage({ params }: Props) {
           })}
         </div> : <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">This property has not published any rooms for online booking yet.</div>}
       </section>
+      <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug}/>
       <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-teal-100 bg-white p-5 text-sm text-slate-600"><ShieldCheck className="text-teal-700" size={20}/><span>Direct reservation · Final inventory and pricing are verified securely when you book.</span></footer>
     </div>
   </main>;

@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   "payment:verify",
   "payment:refund",
   "report:read",
+  "review:moderate",
   "audit:read",
 ] as const;
 
@@ -42,6 +43,7 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "booking:cancel",
     "payment:read",
     "report:read",
+    "review:moderate",
   ],
   booking_manager: [
     "property:read",

@@ -14,6 +14,7 @@ type Property = {
   startingRate?: { amount: number; currency: string } | null;
   tenant: { name: string; slug: string } | null;
   availability?: { status: "available"; matchingRoomTypes: number } | null;
+  ratingSummary?: { averageRating: number; reviewCount: number } | null;
 };
 type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number } };
 function formatMoney(amount: number, currency: string) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
