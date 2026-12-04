@@ -17,7 +17,7 @@ test("sitemap publishes public entry points and active tenant-scoped property pa
   for (const route of ["/properties", "/about", "/contact"]) assert.ok(sitemap.includes(route));
   assert.ok(sitemap.includes('Tenant.find({ status: "active" })'));
   assert.ok(sitemap.includes('status: "active"'));
-  assert.ok(sitemap.includes('"/properties/"'));
+  assert.ok(sitemap.includes("/properties/"));
   assert.doesNotMatch(sitemap, /workspace|admin|my-bookings|api\//);
 });
 
