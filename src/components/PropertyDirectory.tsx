@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import Image from "next/image";\nimport { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { MapPin, Search, Building2, ArrowRight, Loader2, CalendarDays, Users, Sparkles, ArrowUpRight } from "lucide-react";
+import { MapPin, Search, Building2, ArrowRight, CalendarDays, Users, Sparkles, ArrowUpRight } from "lucide-react";
 
 type Property = {
   id: string; name: string; slug: string; description: string; currency: string;
