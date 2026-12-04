@@ -5,6 +5,12 @@ import PublicLayoutWrapper from "@/components/PublicLayoutWrapper";
 import { HeroLoadingProvider } from "@/components/HeroLoadingContext";
 import ThemeProvider from "@/components/ThemeProvider";
 import Script from "next/script";
+import { Manrope, Playfair_Display } from "next/font/google";
+import PlatformAnalytics from "@/components/PlatformAnalytics";
+import OfflineStatus from "@/components/OfflineStatus";
+
+const uiFont = Manrope({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
+const editorialFont = Playfair_Display({ subsets: ["latin"], variable: "--font-editorial", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app"),
@@ -22,12 +28,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 5, themeColor: "#5b5ce2", colorScheme: "light dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><body className="min-h-screen antialiased">
+  return <html lang="en" suppressHydrationWarning><body className={`${uiFont.variable} ${editorialFont.variable} min-h-screen antialiased`}>
     <Script id="theme-preload" strategy="beforeInteractive">{`try { const saved = localStorage.getItem("zain-serenity-theme"); const dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark ? "dark" : "light"; document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch {}`}</Script>
     {process.env.NEXT_PUBLIC_GA_ID ? <>
       <Script src={"https://www.googletagmanager.com/gtag/js?id=" + process.env.NEXT_PUBLIC_GA_ID} strategy="afterInteractive" />
       <Script id="ga4-init" strategy="afterInteractive">{ "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '" + process.env.NEXT_PUBLIC_GA_ID + "', { page_path: window.location.pathname });" }</Script>
     </> : null}
-    <ThemeProvider><HeroLoadingProvider><Providers><PublicLayoutWrapper>{children}</PublicLayoutWrapper></Providers></HeroLoadingProvider></ThemeProvider>
+    <ThemeProvider><HeroLoadingProvider><Providers><PlatformAnalytics/><OfflineStatus/><PublicLayoutWrapper>{children}</PublicLayoutWrapper></Providers></HeroLoadingProvider></ThemeProvider>
   </body></html>;
 }

@@ -35,6 +35,7 @@ export const authOptions: AuthOptions = {
           id: user._id.toString(),
           email: user.email,
           role: user.role,
+          platformRole: user.platformRole ?? (user.role === "admin" ? "owner" : undefined),
           tokenVersion: user.tokenVersion ?? 0,
         };
       },
@@ -58,6 +59,7 @@ export const authOptions: AuthOptions = {
         if (dbUser) {
           user.id = dbUser._id.toString();
           user.role = dbUser.role;
+          user.platformRole = dbUser.platformRole ?? (dbUser.role === "admin" ? "owner" : undefined);
           user.tokenVersion = dbUser.tokenVersion ?? 0;
         }
       }
@@ -73,14 +75,16 @@ export const authOptions: AuthOptions = {
           const loginUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/my-bookings`;
           if (isFirstLogin) {
             transporter.sendMail({
-              from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
+              from: `"Zain Serenity" <${process.env.EMAIL_USER}>`,
+              replyTo: "hello.ceylivo@gmail.com",
               to: dbUser.email,
               subject: "Welcome to Zain's Serenity!",
               html: welcomeNewAccountEmail(dbUser.name, loginUrl),
             }).catch(err => console.error("Welcome email failed:", err));
           } else {
             transporter.sendMail({
-              from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
+              from: `"Zain Serenity" <${process.env.EMAIL_USER}>`,
+              replyTo: "hello.ceylivo@gmail.com",
               to: dbUser.email,
               subject: "Welcome Back to Zain's Serenity",
               html: welcomeBackEmail(dbUser.name, loginUrl),
@@ -91,6 +95,7 @@ export const authOptions: AuthOptions = {
         await dbUser.save();
         user.id = dbUser._id.toString();
         user.role = dbUser.role;
+        user.platformRole = dbUser.platformRole ?? (dbUser.role === "admin" ? "owner" : undefined);
         user.tokenVersion = dbUser.tokenVersion ?? 0;
       }
       return true;
@@ -99,6 +104,7 @@ export const authOptions: AuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.platformRole = user.platformRole ?? (user.role === "admin" ? "owner" : undefined);
         token.tokenVersion = user.tokenVersion ?? 0;
       }
 
@@ -106,15 +112,17 @@ export const authOptions: AuthOptions = {
       // A missing account, revoked version or unverified account loses its identity.
       if (typeof token.id === "string" && token.id && !token.sessionInvalidated) {
         await dbConnect();
-        const currentUser = await User.findById(token.id).select("tokenVersion isVerified role").lean();
+        const currentUser = await User.findById(token.id).select("tokenVersion isVerified role platformRole").lean();
         if (!currentUser || currentUser.isVerified !== true ||
             (currentUser.tokenVersion ?? 0) !== (token.tokenVersion ?? 0)) {
           token.sessionInvalidated = true;
           token.id = "";
           token.role = "";
+          token.platformRole = undefined;
         } else {
           // Apply role changes immediately rather than trusting a stale JWT claim.
           token.role = currentUser.role;
+          token.platformRole = currentUser.platformRole ?? (currentUser.role === "admin" ? "owner" : undefined);
         }
       }
       return token;
@@ -128,6 +136,7 @@ export const authOptions: AuthOptions = {
       if (session.user) {
         session.user.id = token.id;
         session.user.role = token.role;
+        session.user.platformRole = token.platformRole;
       }
       return session;
     },

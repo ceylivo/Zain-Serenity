@@ -34,6 +34,7 @@ export default function SearchBar() {
       return;
     }
     trackSearchAvailability({ check_in_date: checkIn || undefined, check_out_date: checkOut || undefined });
+    window.dispatchEvent(new CustomEvent("zs:track", { detail: { eventName: "search", path: window.location.pathname } }));
     const params = new URLSearchParams();
     if (destination.trim()) params.set("q", destination.trim());
     if (checkIn) params.set("checkIn", checkIn);

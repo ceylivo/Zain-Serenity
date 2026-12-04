@@ -1,0 +1,9 @@
+import {NextResponse} from "next/server";
+import mongoose from "mongoose";
+import {getServerSession} from "next-auth";
+import {authOptions} from "@/app/api/auth/[...nextauth]/route";
+import {canManagePlatform} from "@/lib/platformAccess";
+import dbConnect from "@/lib/dbConnect";
+import Tenant from "@/models/Tenant";
+import AuditLog from "@/models/AuditLog";
+export async function PATCH(request:Request,context:{params:Promise<{tenantId:string}>}){const session=await getServerSession(authOptions);if(!session?.user?.id||!canManagePlatform(session.user))return NextResponse.json({error:"Platform owner permission required."},{status:403});const{tenantId}=await context.params;if(!mongoose.isValidObjectId(tenantId))return NextResponse.json({error:"Invalid workspace identifier."},{status:400});let input:unknown;try{input=await request.json();}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}const status=(input as {status?:unknown})?.status;if(status!=="active"&&status!=="suspended")return NextResponse.json({error:"Status must be active or suspended."},{status:400});await dbConnect();const tenant=await Tenant.findByIdAndUpdate(tenantId,{$set:{status}},{new:true}).select("name slug status").lean();if(!tenant)return NextResponse.json({error:"Workspace not found."},{status:404});await AuditLog.create({actorUserId:new mongoose.Types.ObjectId(session.user.id),tenantId:new mongoose.Types.ObjectId(tenantId),action:status==="active"?"platform.tenant.approved":"platform.tenant.suspended",resourceType:"tenant",resourceId:tenantId,outcome:"success"});return NextResponse.json({data:{id:tenant._id.toString(),status:tenant.status}},{headers:{"Cache-Control":"no-store"}});}

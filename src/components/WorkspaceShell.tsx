@@ -3,12 +3,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen } from "lucide-react";
 import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const navigation = [
   { href: "/workspace", label: "Overview", description: "Property performance", icon: LayoutDashboard },
+  { href: "/workspace/insights", label: "Performance & insights", description: "Guest demand and booking activity", icon: ChartNoAxesCombined },
+  { href: "/workspace/reviews", label: "Reviews & reputation", description: "Moderate verified guest feedback", icon: Star },
   { href: "/workspace/setup", label: "Workspace setup", description: "Organization and property", icon: Settings2 },
   { href: "/workspace/staff", label: "Team & access", description: "Roles and permissions", icon: Users },
   { href: "/workspace/bookings", label: "Bookings", description: "Reservations and guest stays", icon: BedDouble },

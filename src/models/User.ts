@@ -5,6 +5,7 @@ export interface IUser extends Document {
   email: string;
   passwordHash?: string;
   role: "admin" | "customer";
+  platformRole?: "owner" | "maintainer";
   isVerified: boolean;
   verificationToken?: string;
   verificationTokenExpiry?: number;
@@ -20,6 +21,7 @@ const UserSchema = new Schema<IUser>(
     email: { type: String, required: true, unique: true },
     passwordHash: { type: String, required: false },
     role: { type: String, enum: ["admin", "customer"], default: "customer" },
+    platformRole: { type: String, enum: ["owner", "maintainer"], default: undefined, index: true },
     isVerified: { type: Boolean, default: false },
     verificationToken: { type: String },
     verificationTokenExpiry: { type: Number },

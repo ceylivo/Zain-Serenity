@@ -1,0 +1,4 @@
+"use client";
+import {useEffect,useState} from "react";
+import {WifiOff} from "lucide-react";
+export default function OfflineStatus(){const [offline,setOffline]=useState(false);useEffect(()=>{const update=()=>setOffline(!navigator.onLine);update();window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);if(!offline)return null;return <div role="status" className="fixed bottom-3 left-3 right-3 z-[100] mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-amber-300/40 bg-[#171a35] px-4 py-3 text-xs font-medium text-white shadow-2xl"><WifiOff size={16} className="shrink-0 text-amber-300"/><span>You’re offline. Previously cached public pages may still work; live availability, booking, payment and workspace actions need a connection.</span></div>;}
