@@ -1,4 +1,5 @@
-import type { Metadata } from "next";\nimport Link from "next/link";
+import type { Metadata } from "next";
+import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
