@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   icons: { icon: "/brand/zain-serenity-mark.svg", shortcut: "/brand/zain-serenity-mark.svg", apple: "/brand/zain-serenity-mark.svg" },
   robots: { index: true, follow: true }, category: "technology",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 5, themeColor: "#173936", colorScheme: "light dark" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 5, themeColor: "#5b5ce2", colorScheme: "light dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" suppressHydrationWarning><body className="min-h-screen antialiased">
