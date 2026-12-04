@@ -28,7 +28,8 @@ const capabilities = [
 ];
 
 export default function HomePage() {
-  return <div className="overflow-hidden bg-[var(--background)] text-[var(--foreground)]">\n    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }} />
+  return <div className="overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }} />
     <section className="relative isolate">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_5%,rgba(119,120,242,.24),transparent_35%),linear-gradient(135deg,#11152e_0%,#171a35_55%,#292e58_100%)]"/>
       <div className="absolute right-[-8rem] top-20 -z-10 h-[28rem] w-[28rem] rounded-full border border-white/10"/>
