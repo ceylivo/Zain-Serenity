@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Building2, Globe2, ShieldCheck, Users } from "lucide-react";
-export const metadata: Metadata = { title: "About Zain Serenity", description: "A connected hospitality platform for property discovery, reservations and operations." };
+export const metadata: Metadata = { title: "About Zain Serenity", description: "A connected hospitality platform for property discovery, reservations and operations.", alternates: { canonical: "/about" }, openGraph: { title: "About Zain Serenity", description: "Learn about the hospitality platform connecting property discovery and operations.", url: "/about", type: "website" } };
 const principles = [
  {icon:Building2,title:"Property-first by design",copy:"Every organization can manage its own properties, inventory, bookings and operating preferences in a dedicated workspace."},
  {icon:Users,title:"Teams with clear access",copy:"Owners, managers and staff work within explicit roles and property assignments rather than one shared administrator account."},
