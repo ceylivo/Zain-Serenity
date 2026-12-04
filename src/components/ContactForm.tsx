@@ -3,7 +3,7 @@ import { useState } from "react";
 import { trackGenerateLead } from "@/lib/ga4";
 import { ArrowUpRight, CheckCircle2, Loader2, Mail, MessageSquare, UserRound } from "lucide-react";
 type FormState={name:string;email:string;message:string};
-export default function ContactPage(){
+export default function ContactForm(){
  const [form,setForm]=useState<FormState>({name:"",email:"",message:""});
  const [status,setStatus]=useState<"idle"|"sending"|"success"|"error">("idle");
  const [error,setError]=useState("");
