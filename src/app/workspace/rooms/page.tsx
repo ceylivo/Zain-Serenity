@@ -58,7 +58,7 @@ export default function RoomsWorkspacePage() {
     const [types, physical] = await Promise.all([readJson<RoomType[]>(typesResponse), readJson<PhysicalRoom[]>(physicalResponse)]);
     setRoomTypes(Array.isArray(types) ? types : []);
     setPhysicalRooms(Array.isArray(physical) ? physical : []);
-  }
+  }, [base]);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login?callbackUrl=/workspace/rooms");
@@ -100,7 +100,7 @@ export default function RoomsWorkspacePage() {
     setError("");
     void loadRooms().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load rooms."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [base]);
+  }, [base, loadRooms]);
 
   async function createRoomType(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
