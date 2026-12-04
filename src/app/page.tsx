@@ -1,7 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Boxes, CalendarCheck2, ChartNoAxesCombined, Check, Compass, CreditCard, ShieldCheck, Sparkles, Users, Workflow } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Hospitality, beautifully managed",
+  description: "A connected hospitality platform for property discovery, direct reservations and multi-property operations.",
+  alternates: { canonical: "/" },
+  openGraph: { title: "Zain Serenity | Hospitality, beautifully managed", description: "Discover stays and run hospitality operations through one connected platform.", url: "/", type: "website" },
+};
+
+const homeSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", name: "Zain Serenity", url: process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app", logo: "/brand/zain-serenity-mark.svg", description: "A connected hospitality platform for property discovery, direct reservations and hotel operations." },
+    { "@type": "SoftwareApplication", name: "Zain Serenity", applicationCategory: "BusinessApplication", operatingSystem: "Web", description: "Hospitality property discovery, reservations and multi-property operations software." },
+  ],
+};
 
 const capabilities = [
   { icon: CalendarCheck2, title: "Reservations that stay in sync", copy: "Manage enquiries, confirmed bookings, arrivals and departures with one reliable reservation record." },
@@ -13,7 +28,7 @@ const capabilities = [
 ];
 
 export default function HomePage() {
-  return <div className="overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
+  return <div className="overflow-hidden bg-[var(--background)] text-[var(--foreground)]">\n    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }} />
     <section className="relative isolate">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_5%,rgba(119,120,242,.24),transparent_35%),linear-gradient(135deg,#11152e_0%,#171a35_55%,#292e58_100%)]"/>
       <div className="absolute right-[-8rem] top-20 -z-10 h-[28rem] w-[28rem] rounded-full border border-white/10"/>
@@ -31,7 +46,7 @@ export default function HomePage() {
         </div>
         <div className="relative mx-auto w-full max-w-[510px]">
           <div className="absolute -inset-8 rounded-[3rem] bg-[#7778f2]/10 blur-3xl"/>
-          <div className="relative rounded-[2rem] border border-white/15 bg-[#f7f8fc] p-3 text-slate-900 shadow-2xl shadow-black/30">
+          <div className="relative rounded-[2rem] border border-white/15 bg-[var(--surface)] p-3 text-[var(--foreground)] shadow-2xl shadow-black/30">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-[#5b5ce2]"/><span className="text-xs font-bold tracking-wide">SERENITY WORKSPACE</span></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">ILLUSTRATIVE PREVIEW</span></div>
             <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Good morning</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Your property, in focus.</h2><div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white p-4"><p className="text-xs text-slate-500">Today’s arrivals</p><p className="mt-2 text-3xl font-semibold">—</p><p className="mt-1 text-[10px] text-emerald-700">Connected reservations</p></div><div className="rounded-2xl bg-white p-4"><p className="text-xs text-slate-500">Room readiness</p><p className="mt-2 text-3xl font-semibold">—</p><p className="mt-1 text-[10px] text-slate-500">Property inventory</p></div></div>
               <div className="mt-3 rounded-2xl bg-white p-4"><div className="flex items-center justify-between"><span className="text-sm font-semibold">Operations pulse</span><span className="text-[10px] text-slate-400">TODAY</span></div>{[{label:"Guest arrivals",width:"78%",value:"8"},{label:"Housekeeping",width:"56%",value:"5"},{label:"Maintenance",width:"22%",value:"2"}].map(item=><div key={item.label} className="mt-4"><div className="flex justify-between text-xs"><span className="text-slate-600">{item.label}</span><strong>{item.value}</strong></div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-[#5b5ce2]" style={{width:item.width}}/></div></div>)}</div>
