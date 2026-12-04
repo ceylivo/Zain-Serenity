@@ -37,10 +37,10 @@ export default async function PublicPropertyPage({ params }: Props) {
   }
   const currency = property.currency || resolved.currency;
 
-  return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#ccfbf1_0%,_#f8fafc_40%,_#f8fafc_100%)] px-4 py-10 sm:py-14">
+  return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e6e7ff_0%,_#f6f7fb_42%,_#f6f7fb_100%)] px-4 py-10 sm:py-14">
     <div className="mx-auto max-w-6xl space-y-8">
       <Link href="/properties" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-teal-800"><ArrowLeft size={16}/>All properties</Link>
-      <header className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-7 text-white shadow-xl sm:p-12">
+      <header className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#11152e] via-[#292e58] to-[#3436a8] p-7 text-white shadow-xl sm:p-12">
         <p className="text-xs font-bold uppercase tracking-[.22em] text-teal-300">A direct stay with {tenantSlug}</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">{property.name}</h1>
         <p className="mt-4 flex items-center gap-2 text-sm text-slate-300"><MapPin size={16}/>{property.address.city}{property.address.region ? `, ${property.address.region}` : ""} · {property.address.countryCode}</p>
@@ -54,7 +54,7 @@ export default async function PublicPropertyPage({ params }: Props) {
           {rooms.map((room) => {
             const plans = rateByRoom.get(room._id.toString()) ?? [];
             return <article key={room._id.toString()} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              {room.images?.[0] ? <Image unoptimized src={room.images[0]} alt={room.name} width={1200} height={560} sizes="(max-width: 768px) 100vw, 50vw" className="h-56 w-full object-cover"/> : <div className="flex h-44 items-center justify-center bg-gradient-to-br from-slate-900 to-teal-800 text-teal-100"><BedDouble size={42} strokeWidth={1.2}/></div>}
+              {room.images?.[0] ? <Image unoptimized src={room.images[0]} alt={room.name} width={1200} height={560} sizes="(max-width: 768px) 100vw, 50vw" className="h-56 w-full object-cover"/> : <div className="flex h-44 items-center justify-center bg-gradient-to-br from-[#11152e] to-[#4647c8] text-teal-100"><BedDouble size={42} strokeWidth={1.2}/></div>}
               <div className="space-y-4 p-5"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-xl font-bold text-slate-950">{room.name}</h3><span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600"><Users size={14}/>Up to {room.maxAdults} adults</span></div>
                 {room.description && <p className="text-sm leading-6 text-slate-600">{room.description}</p>}
                 {!!room.amenities?.length && <div className="flex flex-wrap gap-2">{room.amenities.slice(0,10).map((amenity) => <span key={amenity} className="rounded-full bg-teal-50 px-2.5 py-1 text-xs text-teal-900">{amenity}</span>)}</div>}
