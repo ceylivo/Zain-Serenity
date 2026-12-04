@@ -30,7 +30,7 @@ test("booking records preserve the source and contact snapshot for staff operati
   assert.match(model, /bookingSource/);
   assert.match(model, /guestContact/);
   assert.match(route, /bookingSource guestContact createdByUserId/);
-  assert.match(page, /ManualBookingForm/);
+  assert.match(page, /ManualBookingForm/);\n  assert.match(page, /<ManualBookingForm/);
   assert.match(page, /guestContact\?\.name/);
   assert.match(page, /booking\.bookingSource/);
 });

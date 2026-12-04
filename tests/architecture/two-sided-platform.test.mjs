@@ -13,9 +13,9 @@ test("traveller homepage leads with stay discovery and keeps the owner journey v
 
 test("property directory carries guest dates and guest count into direct booking", async () => {
   const directory = await read("../../src/components/PropertyDirectory.tsx");
-  assert.ok(directory.includes('params.set("checkIn", checkIn)'));
-  assert.ok(directory.includes('params.set("checkOut", checkOut)'));
-  assert.ok(directory.includes('params.set("guests", guests)'));
+  assert.ok(directory.includes('stayQuery.set("checkIn", checkIn)'));
+  assert.ok(directory.includes('stayQuery.set("checkOut", checkOut)'));
+  assert.ok(directory.includes('stayQuery.set("guests", guests)'));
   assert.ok(directory.includes("/book/"));
   assert.ok(directory.includes("Check rooms"));
 });
@@ -28,14 +28,14 @@ test("property owners are told about the free core workspace and external-channe
   assert.ok(guide.includes("Offline and external-channel reservations"));
 });
 
-test("privacy and terms are linked in the public footer and have canonical pages", async () => {
+test("privacy and terms are linked in the public footer, sitemap and have canonical pages", async () => {
   const footer = await read("../../src/components/Footer.tsx");
   const privacy = await read("../../src/app/privacy/page.tsx");
-  const terms = await read("../../src/app/terms/page.tsx");
+  const terms = await read("../../src/app/terms/page.tsx");\n  const sitemap = await read("../../src/app/sitemap.ts");
   assert.ok(footer.includes('href: "/privacy"'));
   assert.ok(footer.includes('href: "/terms"'));
   assert.ok(privacy.includes("Privacy policy"));
-  assert.ok(terms.includes("Terms of service"));
+  assert.ok(terms.includes("Terms of service"));\n  assert.ok(sitemap.includes("`${baseUrl}/privacy`"));\n  assert.ok(sitemap.includes("`${baseUrl}/terms`"));
 });
 
 test("brand lockups and social artwork use the same centered, symmetric arch mark", async () => {

@@ -9,23 +9,23 @@ Zain Serenity is a multi-property hospitality management platform evolving from 
 ### Public guest experience
 
 - Public property directory with bounded search and pagination.
-- Public property details, active room types, images and rate plans.
+- Public property details, active room types, images, published rates and a traveller-first search for destination, stay dates and guest count.
 - Date-specific availability backed by tenant/property-scoped inventory and booking data.
-- Authenticated customer booking and personal booking history.
+- Authenticated customer booking and personal booking history. Search dates and guest counts are carried into the property booking flow, where live inventory is checked.
 - Server-side pricing; the browser does not submit the booking total as authoritative.
 - Manual payment instructions for bank transfer, Easypaisa, JazzCash and cash on arrival, subject to each property's configuration.
 
 ### Property workspace
 
 - Tenant and property context with property-local timezone.
-- Booking management, room timeline and inventory management.
+- Booking management for direct and offline reservations (walk-in, phone, WhatsApp and other booking platforms), including guest contact snapshots and booking-source tracking; room timeline and inventory management.
 - Inventory blocks, reconciliation and reviewed corrections.
 - Housekeeping tasks and maintenance work orders.
 - Payment receipt verification, cash collection, reconciliation and refunds.
 - Per-property payment settings and operational dashboard.
 - First-run owner setup at /workspace/setup.
 
-### Platform foundation
+#### Public trust and owner pricing\n\n- Public privacy policy and terms of service.\n- Core owner workspace currently has no subscription fee; external providers may still charge their own fees.\n- Footer credits the product creator and Ceylivo Studio.\n\n## Platform foundation
 
 - Tenant membership roles and property-scoped authorization.
 - Tenant-aware persistence and audit events.
