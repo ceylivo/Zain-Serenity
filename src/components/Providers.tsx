@@ -42,7 +42,8 @@ function ServiceWorkerRegistration() {
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      <LoginMethodTracker />\n      <ServiceWorkerRegistration />
+      <LoginMethodTracker />
+      <ServiceWorkerRegistration />
       {children}
     </SessionProvider>
   );
