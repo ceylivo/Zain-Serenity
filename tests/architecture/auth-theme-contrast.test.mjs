@@ -14,7 +14,7 @@ test("dark theme preserves readable contrast for white and brand action buttons"
 
 test("product guide records the current page inventory and product boundaries", async () => {
   const guide = await read("../../docs/PRODUCT_GUIDE.md");
-  assert.match(guide, /39 page entry points/);
+  assert.match(guide, /41 page entry points/);
   assert.match(guide, /Stripe hosted Checkout is implemented for test mode but disabled by default/);
   assert.match(guide, /No verified Booking\.com, Expedia or Airbnb channel-manager sync/);
   assert.match(guide, /\/workspace\/housekeeping/);
