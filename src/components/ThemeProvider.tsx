@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 type Theme = "light" | "dark";
 type ThemeContextValue = { theme: Theme; toggleTheme: () => void; setTheme: (theme: Theme) => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-const CHANGE_EVENT = "zain-serenity-theme-change";
+const CHANGE_EVENT = "zain-serenity-theme-change";\nlet fallbackTheme: Theme | null = null;
 
 function getSnapshot(): Theme {
   try {
