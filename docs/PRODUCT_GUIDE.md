@@ -60,8 +60,8 @@ Zain Serenity platform
 3. Create an organization name, workspace URL slug, default currency and locale.
 4. Create the first property with its public name, URL slug, city, country and IANA timezone.
 5. Open Inventory to create room types, rate plans and nightly availability; add physical rooms where room-level assignment is needed.
-6. Configure the payment methods the property can actually accept.
-7. Check the public listing and property page before advertising the property.
+6. Add room photography from the Rooms workspace (up to 20 JPEG, PNG or WebP images per room category; 5 MB each).\n7. Configure the payment methods the property can actually accept.
+8. Check the public listing and property page before advertising the property.
 
 ### 2. Guest discovers and books
 
@@ -133,7 +133,7 @@ There are **41 page entry points** in `src/app` outside `src/app/api` (41 `page.
 | Route | Purpose |
 |---|---|
 | `/workspace` | Operational overview |
-| `/workspace/setup` | Create an organization and first property |
+| `/workspace/setup` | Create an organization and first property |\n| `/workspace/guide` | Guided owner handbook and first-time setup sequence |
 | `/workspace/staff` | Invite staff; manage memberships, roles and property access |
 | `/workspace/invitations/accept` | Accept a tenant workspace invitation |
 | `/workspace/bookings` | Search and manage reservations |
@@ -181,7 +181,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 
 - Tenant-aware organization and property foundation.
 - Public property discovery and property-specific booking.
-- Room types, physical rooms, rate plans and date-based inventory.
+- Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
 - Customer booking history and server-side pricing.
 - Booking search/status/date filtering and operational workflows.
 - Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
@@ -207,14 +207,14 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 
 ## What an owner should do first
 
-1. Register and verify an account.
-2. Create the organization and first property at `/workspace/setup`.
-3. Add room types and rates at `/workspace/inventory`.
-4. Add physical rooms at `/workspace/rooms` where room-level assignment is needed.
-5. Configure payment methods at `/workspace/payment-settings`.
-6. Invite staff at `/workspace/staff`.
-7. Preview the public listing at `/properties` and test a booking with a staging account.
-8. Check photos, rates, occupancy, policies, payment instructions and guest contact details before advertising.
+1. Register and verify an account.\n2. Open `/workspace/guide` for a guided explanation of the owner and staff workflows.
+3. Create the organization and first property at `/workspace/setup`.
+4. Add room types and rates at `/workspace/inventory`.
+5. Add up to 20 room photos per category and register physical rooms at `/workspace/rooms` where room-level assignment is needed.
+6. Configure payment methods at `/workspace/payment-settings`.
+7. Invite staff at `/workspace/staff`.
+8. Preview the public listing at `/properties` and test a booking with a staging account.
+9. Check photos, rates, occupancy, policies, payment instructions and guest contact details before advertising.
 
 See [Owner setup and launch checklist](OWNER_GO_LIVE_CHECKLIST.md) for production prerequisites.
 
