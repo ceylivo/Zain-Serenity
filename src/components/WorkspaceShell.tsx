@@ -43,7 +43,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[276px] flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--surface)] lg:flex">
       <Link href="/workspace" className="flex h-[76px] shrink-0 items-center border-b border-[var(--border)] px-5">
-        <Image src="/brand/zain-serenity-logo.svg" alt="Zain Serenity" width={270} height={64} className="h-11 w-auto" priority />
+        <><Image src="/brand/zain-serenity-logo.svg" alt="Zain Serenity" width={270} height={64} className="brand-logo-light h-11 w-auto" priority /><Image src="/brand/zain-serenity-logo-dark.svg" alt="Zain Serenity" width={270} height={64} className="brand-logo-dark h-11 w-auto" priority /></>
       </Link>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-6">
         <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--muted)]">Property workspace</p>
