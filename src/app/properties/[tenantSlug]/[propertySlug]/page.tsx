@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin, ShieldCheck, Users } from "lucide-react";
 import { resolvePublicProperty } from "@/lib/publicProperty";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
