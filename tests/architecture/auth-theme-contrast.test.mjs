@@ -6,7 +6,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("dark theme preserves readable contrast for white and brand action buttons", async () => {
   const css = await read("../../src/app/globals.css");
-  assert.match(css, /--action-bg:\s*#b8b9ff/);
+  assert.match(css, /\.auth-page button\[type="submit"\][\s\S]*?background-color:\s*#b8b9ff/);
   assert.match(css, /\.auth-page button\[type="submit"\]/);
   assert.match(css, /button\[class\*="bg-white"\]/);
   assert.match(css, /\[class\*="bg-\[var\(--brand-strong\)\]"\]/);
