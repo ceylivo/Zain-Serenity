@@ -1,158 +1,57 @@
 "use client";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
-import { Search, Calendar, X } from "lucide-react";
-import { motion } from "framer-motion";
-import { trackSelectDate, trackSearchAvailability } from "@/lib/ga4"; // ← GA4 tracking imports
+import { motion, useReducedMotion } from "framer-motion";
+import { MapPin, CalendarDays, Users, Search } from "lucide-react";
+import { trackSearchAvailability } from "@/lib/ga4";
+
+function localDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export default function SearchBar() {
   const router = useRouter();
-  const [checkIn, setCheckIn] = useState<Date | null>(null);
-  const [checkOut, setCheckOut] = useState<Date | null>(null);
+  const reduceMotion = useReducedMotion();
+  const today = localDate(new Date());
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = localDate(tomorrowDate);
+  const [destination, setDestination] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState("2");
+  const [error, setError] = useState("");
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    // GA4: search_availability event
-    trackSearchAvailability({
-      check_in_date: checkIn?.toISOString().split('T')[0],
-      check_out_date: checkOut?.toISOString().split('T')[0],
-    });
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (checkIn && checkOut && checkOut <= checkIn) {
+      setError("Check-out must be after check-in.");
+      return;
+    }
+    trackSearchAvailability({ check_in_date: checkIn || undefined, check_out_date: checkOut || undefined });
     const params = new URLSearchParams();
-    if (checkIn) params.append("checkIn", checkIn.toISOString().split("T")[0]);
-    if (checkOut) params.append("checkOut", checkOut.toISOString().split("T")[0]);
-    router.push(`/rooms?${params.toString()}`);
-  };
+    if (destination.trim()) params.set("q", destination.trim());
+    if (checkIn) params.set("checkIn", checkIn);
+    if (checkOut) params.set("checkOut", checkOut);
+    params.set("guests", guests);
+    router.push(`/properties?${params.toString()}`);
+  }
 
-  const clearDates = () => {
-    setCheckIn(null);
-    setCheckOut(null);
-  };
-
-  return (
-    <motion.form
-      onSubmit={handleSearch}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.6 }}
-      // Always row layout — mobile one line
-      className="relative flex flex-row items-stretch gap-2 sm:gap-3 
-                 bg-transparent border border-white/40 rounded-2xl p-2.5 sm:p-4"
-    >
-      {/* Check-in */}
-      <div className="flex-1 relative min-w-0">
-        <label className="absolute -top-2.5 left-3 sm:left-4 text-white/90 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider z-10">
-          Check‑in
-        </label>
-        <Calendar className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-white/70 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
-        <DatePicker
-          selected={checkIn}
-          onChange={(date: Date | null) => {
-            setCheckIn(date);
-            // GA4: select_date event for check-in
-            if (date) {
-              trackSelectDate({
-                check_in_date: date.toISOString().split('T')[0],
-              });
-            }
-            if (date && checkOut && date > checkOut) {
-              setCheckOut(null);
-            }
-          }}
-          selectsStart
-          startDate={checkIn}
-          endDate={checkOut}
-          placeholderText="Add date"
-          className="w-full bg-transparent text-white placeholder-white/40
-                     pl-8 sm:pl-10 pr-7 sm:pr-8 py-2.5 sm:py-3.5 text-sm sm:text-base
-                     border-b border-white/30 focus:outline-none focus:border-b-teal-400
-                     cursor-pointer transition-all duration-300"
-          dateFormat="dd MMM yyyy"
-          minDate={new Date()}
-          maxDate={checkOut ? checkOut : undefined}
-          popperPlacement="bottom-start"
-        />
-        {checkIn && (
-          <button
-            type="button"
-            onClick={() => setCheckIn(null)}
-            className="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 text-white/60 hover:text-white/90 p-1 transition-colors"
-          >
-            <X size={14} className="sm:w-4 sm:h-4" />
-          </button>
-        )}
-      </div>
-
-      {/* Check-out */}
-      <div className="flex-1 relative min-w-0">
-        <label className="absolute -top-2.5 left-3 sm:left-4 text-white/90 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider z-10">
-          Check‑out
-        </label>
-        <Calendar className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-white/70 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
-        <DatePicker
-          selected={checkOut}
-          onChange={(date: Date | null) => {
-            setCheckOut(date);
-            // GA4: select_date event for check-out
-            if (date) {
-              trackSelectDate({
-                check_out_date: date.toISOString().split('T')[0],
-              });
-            }
-            if (date && checkIn && date < checkIn) {
-              setCheckIn(null);
-            }
-          }}
-          selectsEnd
-          startDate={checkIn}
-          endDate={checkOut}
-          minDate={checkIn || new Date()}
-          placeholderText="Add date"
-          className="w-full bg-transparent text-white placeholder-white/40
-                     pl-8 sm:pl-10 pr-7 sm:pr-8 py-2.5 sm:py-3.5 text-sm sm:text-base
-                     border-b border-white/30 focus:outline-none focus:border-b-teal-400
-                     cursor-pointer transition-all duration-300"
-          dateFormat="dd MMM yyyy"
-          popperPlacement="bottom-start"
-        />
-        {checkOut && (
-          <button
-            type="button"
-            onClick={() => setCheckOut(null)}
-            className="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 text-white/60 hover:text-white/90 p-1 transition-colors"
-          >
-            <X size={14} className="sm:w-4 sm:h-4" />
-          </button>
-        )}
-      </div>
-
-      {/* Search Button — icon only on mobile, text + icon on sm+ */}
-      <motion.button
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.97 }}
-        type="submit"
-        aria-label="Search"
-        className="shrink-0 bg-gradient-to-r from-teal-500 to-emerald-500 
-                   text-white rounded-xl font-semibold 
-                   flex items-center justify-center gap-2 
-                   transition-all hover:from-teal-600 hover:to-emerald-600
-                   px-3 py-2.5 sm:px-6 sm:py-3.5"
-      >
-        <Search size={18} className="sm:w-5 sm:h-5" />
-        <span className="hidden sm:inline">Search</span>
-      </motion.button>
-
-      {/* Clear Dates – small, absolute top-right */}
-      {checkIn && checkOut && (
-        <button
-          type="button"
-          onClick={clearDates}
-          className="absolute -top-5 right-0 text-[10px] sm:text-xs text-teal-400/80 hover:text-teal-300 underline underline-offset-2"
-        >
-          Clear dates
-        </button>
-      )}
+  const field = "min-w-0 w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400";
+  return <div className="w-full">
+    <motion.form onSubmit={submit} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .45, ease: "easeOut" }} className="grid gap-2 rounded-[1.35rem] border border-white/70 bg-white p-2.5 shadow-[0_22px_60px_rgba(5,10,35,.22)] sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_.7fr_auto]">
+      <label className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-slate-50"><MapPin size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Where to?</span><input value={destination} onChange={event => setDestination(event.target.value)} placeholder="City, area or property" className={field}/></span></label>
+      <label className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-slate-50"><CalendarDays size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Check in</span><input aria-label="Check-in date" type="date" min={today} value={checkIn} onChange={event => setCheckIn(event.target.value)} className={field}/></span></label>
+      <label className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-slate-50"><CalendarDays size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Check out</span><input aria-label="Check-out date" type="date" min={checkIn || today} value={checkOut} onChange={event => setCheckOut(event.target.value)} className={field}/></span></label>
+      <label className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-slate-50"><Users size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Guests</span><select aria-label="Guests" value={guests} onChange={event => setGuests(event.target.value)} className={field}>{Array.from({length: 10}, (_, index) => index + 1).map(value => <option key={value} value={String(value)}>{value} {value === 1 ? "guest" : "guests"}</option>)}</select></span></label>
+      <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5b5ce2] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-950/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#4647c8] active:translate-y-0 sm:col-span-2 xl:col-span-1"><Search size={18}/>Find stays</button>
     </motion.form>
-  );
+    {error && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{error}</p>}
+    <p className="mt-3 text-xs text-white/70">Choose your dates now. Each property confirms live room availability before a reservation is placed.</p>
+  </div>;
 }

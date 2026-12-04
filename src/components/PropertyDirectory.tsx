@@ -3,7 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { MapPin, Search, Building2, ArrowRight, Loader2 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { MapPin, Search, Building2, ArrowRight, Loader2, CalendarDays, Users, Sparkles, ArrowUpRight } from "lucide-react";
 
 type Property = {
   id: string; name: string; slug: string; description: string; currency: string;
@@ -13,68 +14,95 @@ type Property = {
   tenant: { name: string; slug: string } | null;
 };
 type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number } };
-
-function formatMoney(amount: number, currency: string) {
-  try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount); }
-  catch { return `${currency} ${amount.toFixed(2)}`; }
-}
+function formatMoney(amount: number, currency: string) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
 
 export default function PropertyDirectory() {
   const [query, setQuery] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState("2");
   const [properties, setProperties] = useState<Property[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setQuery(params.get("q") || "");
+    setCheckIn(params.get("checkIn") || "");
+    setCheckOut(params.get("checkOut") || "");
+    setGuests(params.get("guests") || "2");
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     const debounce = setTimeout(() => {
-      setLoading(true);
-      setError("");
+      setLoading(true); setError("");
       void (async () => {
         try {
           const params = new URLSearchParams({ q: query, page: String(page), limit: "12" });
           const response = await fetch(`/api/public/properties?${params}`, { cache: "no-store", signal: controller.signal });
           const body = await response.json() as ResponseBody;
           if (!response.ok) throw new Error(body.error?.message || "Properties could not be loaded.");
-          setProperties(Array.isArray(body.data) ? body.data : []);
+          setProperties(Array.isArray(body.data) ? body.data.filter(item => item.tenant) : []);
           setPages(Math.max(1, body.pagination?.pages ?? 1));
           setTotal(body.pagination?.total ?? 0);
         } catch (cause) {
           if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Properties could not be loaded.");
-        } finally {
-          if (!controller.signal.aborted) setLoading(false);
-        }
+        } finally { if (!controller.signal.aborted) setLoading(false); }
       })();
-    }, 250);
+    }, 180);
     return () => { clearTimeout(debounce); controller.abort(); };
   }, [query, page]);
 
-  return <section className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e6e7ff_0%,_#f6f7fb_42%,_#f6f7fb_100%)] px-4 py-12 sm:py-16">
-    <div className="mx-auto max-w-7xl space-y-8">
-      <header className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#11152e] via-[#292e58] to-[#3436a8] px-6 py-12 text-white shadow-xl sm:px-10 sm:py-16">
-        <p className="text-xs font-bold uppercase tracking-[.24em] text-[#b8b9ff]">Discover your next stay</p>
-        <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">Find a place that feels like yours.</h1>
-        <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">Explore properties, compare room options and book directly with the people who host you.</p>
-        <div className="mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl border border-white/15 bg-[var(--surface)] p-2 shadow-lg sm:flex-row">
-          <label className="flex flex-1 items-center gap-3 px-3 text-[var(--muted)]"><Search size={19}/><span className="sr-only">Search properties</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search by property, city or country" className="w-full bg-transparent py-3 text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted)]"/></label>
-          <button type="button" onClick={() => setPage(1)} className="rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800">Explore properties</button>
-        </div>
+  const stayQuery = new URLSearchParams();
+  if (checkIn) stayQuery.set("checkIn", checkIn);
+  if (checkOut) stayQuery.set("checkOut", checkOut);
+  stayQuery.set("guests", guests);
+  const staySuffix = stayQuery.toString();
+  const validDates = !checkIn || !checkOut || checkOut > checkIn;
+
+  return <section className="min-h-screen bg-[var(--background)] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
+    <div className="mx-auto max-w-7xl space-y-10">
+      <header className="relative isolate overflow-hidden rounded-[2rem] bg-[#11152e] px-6 py-10 text-white shadow-2xl shadow-indigo-950/10 sm:px-10 sm:py-14">
+        <div className="absolute -right-24 -top-40 -z-10 h-[32rem] w-[32rem] rounded-full border border-white/10"/><div className="absolute -right-4 -top-20 -z-10 h-[24rem] w-[24rem] rounded-full border border-white/10"/><div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_75%_0%,rgba(119,120,242,.35),transparent_48%),linear-gradient(120deg,#11152e,#252a52)]"/>
+        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-[#b8b9ff]"><Sparkles size={14}/> Independent stays, discovered directly</p>
+        <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-[-.04em] sm:text-5xl">Your next stay starts here.</h1>
+        <p className="mt-4 max-w-2xl text-sm leading-7 text-white/70 sm:text-base">Explore guesthouses, boutique hotels and resorts. Compare published room options, see rates and book directly with the property.</p>
+        <form onSubmit={event => { event.preventDefault(); setPage(1); }} className="mt-8 grid gap-2 rounded-2xl border border-white/15 bg-white p-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_.7fr_auto]">
+          <label className="flex items-center gap-3 rounded-xl px-3 py-3"><Search size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Destination</span><input value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} placeholder="City, area or property" className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"/></span></label>
+          <label className="flex items-center gap-3 rounded-xl px-3 py-3"><CalendarDays size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Check in</span><input type="date" value={checkIn} onChange={event => setCheckIn(event.target.value)} className="w-full bg-transparent text-sm text-slate-900 outline-none"/></span></label>
+          <label className="flex items-center gap-3 rounded-xl px-3 py-3"><CalendarDays size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Check out</span><input type="date" min={checkIn || undefined} value={checkOut} onChange={event => setCheckOut(event.target.value)} className="w-full bg-transparent text-sm text-slate-900 outline-none"/></span></label>
+          <label className="flex items-center gap-3 rounded-xl px-3 py-3"><Users size={18} className="shrink-0 text-indigo-600"/><span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">Guests</span><select value={guests} onChange={event => setGuests(event.target.value)} className="w-full bg-transparent text-sm text-slate-900 outline-none">{Array.from({length:10},(_,i)=>i+1).map(n=><option key={n} value={String(n)}>{n} {n===1?"guest":"guests"}</option>)}</select></span></label>
+          <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5b5ce2] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#4647c8] sm:col-span-2 lg:col-span-1"><Search size={17}/>Search stays</button>
+        </form>
+        {!validDates && <p role="alert" className="mt-2 text-sm text-rose-200">Check-out must be after check-in.</p>}
+        <p className="mt-3 text-xs text-white/55">Dates and guest count carry into your booking. Each property checks live inventory before confirming availability.</p>
       </header>
 
       <section className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-teal-700">Curated stays</p><h2 className="mt-1 text-2xl font-bold text-[var(--foreground)]">Available properties</h2></div><p className="text-sm text-slate-500">{total} {total === 1 ? "property" : "properties"} listed</p></div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.17em] text-[var(--accent-strong)]">Explore independently hosted stays</p><h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Properties to explore</h2></div><p className="text-sm text-[var(--muted)]">{total} {total === 1 ? "property" : "properties"} listed</p></div>
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
-        {loading ? <div className="flex min-h-48 items-center justify-center text-sm text-slate-500"><Loader2 className="mr-2 animate-spin"/>Finding properties…</div> : properties.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {properties.map((property) => <article key={property.id} className="group flex flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm transition hover:-translate-y-1 hover:border-[var(--accent)]/50 hover:shadow-xl">
-            {property.coverImage ? <Image unoptimized src={property.coverImage} alt={property.name} width={960} height={416} sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="h-52 w-full object-cover transition duration-500 group-hover:scale-[1.02]"/> : <div className="flex h-52 items-center justify-center bg-gradient-to-br from-[#11152e] via-[#292e58] to-[#4647c8] text-white"><Building2 size={44} strokeWidth={1.2} className="text-teal-200"/></div>}
-            <div className="flex flex-1 flex-col p-5"><p className="text-xs font-semibold uppercase tracking-wide text-teal-700">{property.tenant?.name}</p><h3 className="mt-2 text-xl font-bold text-slate-950">{property.name}</h3><p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500"><MapPin size={15}/>{property.address.city}{property.address.region ? `, ${property.address.region}` : ""} · {property.address.countryCode}</p><p className="mt-3 line-clamp-3 text-sm leading-6 text-[var(--muted)]">{property.description || "Discover rooms, amenities and direct booking options at this property."}</p>{property.startingRate && <p className="mt-4 text-sm font-semibold text-teal-800">From {formatMoney(property.startingRate.amount, property.startingRate.currency)} <span className="font-normal text-slate-500">/ night</span></p>}<Link href={`/properties/${encodeURIComponent(property.tenant?.slug ?? "")}/${encodeURIComponent(property.slug)}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950">Explore property <ArrowRight size={16} className="transition group-hover:translate-x-1"/></Link></div>
-          </article>)}
-        </div> : <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center"><Building2 className="mx-auto text-slate-400" size={32}/><h3 className="mt-4 font-semibold text-slate-900">No properties found</h3><p className="mt-2 text-sm text-slate-500">{query ? "Try another property name or destination." : "Published properties will appear here when they are ready to welcome guests."}</p></div>}
-        {pages > 1 && <nav aria-label="Property pages" className="flex items-center justify-center gap-3"><button type="button" disabled={page <= 1 || loading} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-40">Previous</button><span className="text-sm text-slate-500">Page {page} of {pages}</span><button type="button" disabled={page >= pages || loading} onClick={() => setPage((value) => Math.min(pages, value + 1))} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-40">Next</button></nav>}
+        {loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1,2,3,4,5,6].map(n=><div key={n} className="h-[27rem] animate-pulse rounded-3xl bg-[var(--surface-muted)]"/>)}</div> : properties.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {properties.map((property,index) => {
+            const detail = `/properties/${encodeURIComponent(property.tenant!.slug)}/${encodeURIComponent(property.slug)}`;
+            const booking = `/book/${encodeURIComponent(property.tenant!.slug)}/${encodeURIComponent(property.slug)}${staySuffix ? `?${staySuffix}` : ""}`;
+            return <motion.article key={property.id} initial={reduceMotion ? false : {opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.42,delay:index%3*.06}} whileHover={reduceMotion ? undefined : {y:-5}} className="group flex flex-col overflow-hidden rounded-[1.7rem] border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-shadow hover:shadow-xl">
+              <Link href={detail} className="relative block h-56 overflow-hidden bg-[var(--surface-muted)]">{property.coverImage ? <Image unoptimized src={property.coverImage} alt={property.name} width={960} height={560} sizes="(max-width:640px) 100vw,(max-width:1280px) 50vw,33vw" className="h-full w-full object-cover transition duration-700 group-hover:scale-105"/> : <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#171a35] to-[#5557d9] text-white"><Building2 size={44} strokeWidth={1.2}/></div>}<span className="absolute left-4 top-4 rounded-full border border-white/30 bg-slate-950/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">Direct property booking</span></Link>
+              <div className="flex flex-1 flex-col p-5"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)]">{property.tenant?.name}</p><h3 className="mt-2 text-xl font-semibold tracking-tight">{property.name}</h3><p className="mt-2 flex items-center gap-1.5 text-sm text-[var(--muted)]"><MapPin size={15}/>{property.address.city}{property.address.region ? `, ${property.address.region}` : ""} · {property.address.countryCode}</p><p className="mt-3 line-clamp-3 text-sm leading-6 text-[var(--muted)]">{property.description || "Explore room options, amenities and published rates."}</p>
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-4">{property.startingRate ? <p className="text-xs text-[var(--muted)]">From <strong className="text-base text-[var(--foreground)]">{formatMoney(property.startingRate.amount,property.startingRate.currency)}</strong> / night</p> : <p className="text-xs text-[var(--muted)]">See published rates</p>}<span className="text-xs font-semibold text-[var(--accent-strong)]">View rooms</span></div>
+                <div className="mt-4 grid grid-cols-2 gap-2"><Link href={detail} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-3 text-xs font-semibold transition hover:border-[var(--accent)]">Property details</Link><Link href={validDates ? booking : detail} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-strong)] px-3 py-3 text-xs font-semibold text-white transition hover:brightness-110">Check rooms <ArrowRight size={14}/></Link></div>
+              </div>
+            </motion.article>;
+          })}
+        </div> : <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center"><Building2 className="mx-auto text-[var(--muted)]" size={32}/><h3 className="mt-4 text-lg font-semibold">No stays match this search</h3><p className="mt-2 text-sm text-[var(--muted)]">{query ? "Try another destination or property name." : "Published stays will appear here as property owners join."}</p><button type="button" onClick={() => setQuery("")} className="mt-5 text-sm font-semibold text-[var(--accent-strong)]">Clear destination search</button></div>}
+        {pages > 1 && <nav aria-label="Property pages" className="flex items-center justify-center gap-3"><button type="button" disabled={page<=1||loading} onClick={()=>setPage(value=>Math.max(1,value-1))} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold disabled:opacity-40">Previous</button><span className="text-sm text-[var(--muted)]">Page {page} of {pages}</span><button type="button" disabled={page>=pages||loading} onClick={()=>setPage(value=>Math.min(pages,value+1))} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold disabled:opacity-40">Next</button></nav>}
       </section>
+
+      <section className="relative overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-10"><div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-[var(--accent)]/10 blur-3xl"/><div className="relative flex flex-wrap items-center justify-between gap-5"><div><p className="text-xs font-bold uppercase tracking-[.17em] text-[var(--accent-strong)]">Own a guesthouse, hotel or resort?</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">Your property deserves a better operating system.</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-[var(--muted)]">Publish your rooms for direct bookings, or use the workspace to manage walk-ins and reservations from calls, WhatsApp and other channels. Core owner tools currently have no subscription fee.</p></div><Link href="/workspace/setup" className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110">List your property <ArrowUpRight size={16}/></Link></div></section>
     </div>
   </section>;
 }
