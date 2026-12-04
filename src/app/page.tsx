@@ -15,7 +15,7 @@ const capabilities = [
 export default function HomePage() {
   return <div className="overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
     <section className="relative isolate">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_5%,rgba(180,139,80,.18),transparent_35%),linear-gradient(135deg,#11152e_0%,#171a35_55%,#292e58_100%)]"/>
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_5%,rgba(119,120,242,.24),transparent_35%),linear-gradient(135deg,#11152e_0%,#171a35_55%,#292e58_100%)]"/>
       <div className="absolute right-[-8rem] top-20 -z-10 h-[28rem] w-[28rem] rounded-full border border-white/10"/>
       <div className="absolute right-[-2rem] top-44 -z-10 h-[16rem] w-[16rem] rounded-full border border-white/10"/>
       <div className="mx-auto grid min-h-[680px] max-w-7xl items-center gap-12 px-5 py-24 text-white sm:px-8 lg:grid-cols-[1.1fr_.9fr] lg:py-28">
