@@ -60,7 +60,8 @@ Zain Serenity platform
 3. Create an organization name, workspace URL slug, default currency and locale.
 4. Create the first property with its public name, URL slug, city, country and IANA timezone.
 5. Open Inventory to create room types, rate plans and nightly availability; add physical rooms where room-level assignment is needed.
-6. Add room photography from the Rooms workspace (up to 20 JPEG, PNG or WebP images per room category; 5 MB each).\n7. Configure the payment methods the property can actually accept.
+6. Add room photography from the Rooms workspace (up to 20 JPEG, PNG or WebP images per room category; 5 MB each).
+7. Configure the payment methods the property can actually accept.
 8. Check the public listing and property page before advertising the property.
 
 ### 2. Guest discovers and books
