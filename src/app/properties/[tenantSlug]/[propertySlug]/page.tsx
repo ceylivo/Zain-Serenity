@@ -1,4 +1,4 @@
-import Link from "next/link";
+import type { Metadata } from "next";\nimport Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
@@ -15,6 +15,27 @@ function money(value: number, currency: string) {
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { tenantSlug, propertySlug } = await params;
+  const resolved = await resolvePublicProperty({ tenantSlug, propertySlug });
+  if (!resolved.ok) return { title: "Property unavailable", robots: { index: false, follow: false } };
+  const property = await Property.findOne({ _id: resolved.propertyId, tenantId: resolved.tenantId, status: "active" })
+    .select("name description address.city address.region address.countryCode")
+    .lean();
+  if (!property) return { title: "Property unavailable", robots: { index: false, follow: false } };
+  const title = `${property.name} | Direct stays with Zain Serenity`;
+  const description = (property.description || `Explore rooms and book a direct stay at ${property.name} in ${property.address.city}, ${property.address.countryCode}.`).slice(0, 160);
+  const canonical = `/properties/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(propertySlug)}`;
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { type: "website", title, description, url: canonical, siteName: "Zain Serenity" },
+    twitter: { card: "summary", title, description },
+    robots: { index: true, follow: true },
+  };
+}
 
 export default async function PublicPropertyPage({ params }: Props) {
   const { tenantSlug, propertySlug } = await params;
