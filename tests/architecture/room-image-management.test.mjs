@@ -9,8 +9,10 @@ test("room image uploads are tenant-scoped, permission-checked and validate actu
   assert.ok(route.includes("MAX_UPLOAD_BYTES = 5 * 1024 * 1024"));
   assert.ok(route.includes("imageMime(bytes)"));
   assert.ok(route.includes('allowed_formats: ["jpg", "jpeg", "png", "webp"]'));
-  assert.ok(route.includes("access.tenantId.toString()"));
-  assert.ok(route.includes("access.propertyId.toString()"));
+  assert.ok(route.includes("const tenantId = access.tenantId"));
+  assert.ok(route.includes("const propertyId = access.propertyId"));
+  assert.ok(route.includes("tenantId.toString()"));
+  assert.ok(route.includes("propertyId.toString()"));
   assert.ok(route.includes('action: "inventory.room_image.uploaded"'));
   assert.ok(!route.includes('session.user.role !== "admin"'));
 });
