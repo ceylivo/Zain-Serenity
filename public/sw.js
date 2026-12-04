@@ -1,4 +1,9 @@
-const VERSION="zain-serenity-pwa-v3";const STATIC_CACHE=VERSION+"-static";const PAGE_CACHE=VERSION+"-public-pages";const IMAGE_CACHE=VERSION+"-images";const DATA_CACHE=VERSION+"-public-data";const OFFLINE_URL="/offline";
+const VERSION = "zain-serenity-pwa-v3";
+const STATIC_CACHE = VERSION + "-static";
+const PAGE_CACHE = VERSION + "-public-pages";
+const IMAGE_CACHE = VERSION + "-images";
+const DATA_CACHE = VERSION + "-public-data";
+const OFFLINE_URL = "/offline";
 const PRECACHE=[OFFLINE_URL,"/brand/pwa-icon.svg","/brand/zain-serenity-mark.svg","/brand/zain-serenity-logo.svg","/brand/zain-serenity-logo-dark.svg"];
 const PRIVATE_PREFIXES=["/api/","/workspace","/platform","/admin","/login","/register","/forgot-password","/reset-password","/my-bookings","/book/","/booking"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(STATIC_CACHE).then(cache=>cache.addAll(PRECACHE)).then(()=>self.skipWaiting()));});
