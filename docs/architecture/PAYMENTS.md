@@ -21,9 +21,9 @@ This document describes the tenant-scoped payment workflow currently implemented
 | Easypaisa | Same manual verification workflow |
 | JazzCash | Same manual verification workflow |
 | Cash on arrival | Customer selects the method; staff explicitly records cash collection |
-| Stripe | Not enabled yet. No simulated or live charge is created |
+| Stripe | Hosted Checkout in test mode is implemented; it remains unavailable until valid test keys and a webhook signing secret are configured and `STRIPE_ENABLED=true`. Live mode is not supported by this release |
 
-Stripe must remain disabled until a separate test-mode integration is implemented and reviewed. Live mode requires separate explicit approval.
+Stripe test Checkout is implemented but disabled by default. It requires a test publishable key, secret key and webhook signing secret. The signed webhook validates the event and checks booking, tenant, property, amount and currency before transactional settlement. Live card payments are outside this release.
 
 ## Tenant and property configuration
 
@@ -77,7 +77,7 @@ Booking paymentStatus is updated independently (unpaid, pending, failed, paid, o
 - MongoDB indexes must be built before enabling payment traffic; in particular, the unique active-attempt index prevents concurrent duplicate attempts.
 - Configure each property's payment instructions before enabling its corresponding method.
 - Staff permissions are checked server-side for payment verification and cash collection.
-- The current implementation does not initiate external provider charges, process provider webhooks, or import/reconcile bank statements. Internal refund requests, approvals, settlement evidence and currency-separated ledger reconciliation are implemented; these do not move money.
+- Manual bank transfer, Easypaisa and JazzCash do not initiate provider charges or import bank statements. Stripe test Checkout can create a hosted test-mode card session and process signed test webhooks when explicitly enabled. Internal refund requests, approvals, settlement evidence and currency-separated ledger reconciliation do not move money; Stripe refunds must be issued in the Stripe Dashboard and reconciled manually.
 
 
 ## Operations workspace
