@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,11 @@ type RoomType = { _id: string; name: string; slug: string; description?: string;
 type PhysicalRoom = { _id: string; roomTypeId: string; roomNumber: string; floor?: string; status: string };
 const field = "mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15";
 const managers = ["tenant_owner", "property_manager"];
+async function readJson<T>(response: Response): Promise<T> {
+  const body = await response.json() as ApiBody<T>;
+  if (!response.ok) throw new Error(body.error?.message || "The request could not be completed.");
+  return body.data as T;
+}
 const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 
 export default function RoomsWorkspacePage() {
@@ -44,13 +49,7 @@ export default function RoomsWorkspacePage() {
   const canManage = managers.includes(membership?.role ?? "");
   const base = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}` : "";
 
-  async function readJson<T>(response: Response): Promise<T> {
-    const body = await response.json() as ApiBody<T>;
-    if (!response.ok) throw new Error(body.error?.message || "The request could not be completed.");
-    return body.data as T;
-  }
-
-  async function loadRooms() {
+  const loadRooms = useCallback(async () => {
     if (!base) return;
     const [typesResponse, physicalResponse] = await Promise.all([
       fetch(`${base}/room-types`, { cache: "no-store" }),
