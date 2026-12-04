@@ -18,18 +18,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     await dbConnect();
-    const tenants = await Tenant.find({ status: "active" }).select("_id").lean();
+    const tenants = await Tenant.find({ status: "active" }).select("_id slug").lean();
     if (!tenants.length) return staticRoutes;
     const properties = await Property.find({ tenantId: { $in: tenants.map(item => item._id) }, status: "active" })
       .select("tenantId slug updatedAt")
       .lean();
-    const tenantById = new Set(tenants.map(item => item._id.toString()));
+    const tenantById = new Map(tenants.map(item => [item._id.toString(), item.slug]));
     return [
       ...staticRoutes,
       ...properties
         .filter(property => tenantById.has(property.tenantId.toString()))
         .map(property => ({
-          url: `${baseUrl}/properties/${property.tenantId.toString()}/${encodeURIComponent(property.slug)}`,
+          url: `${baseUrl}/properties/${encodeURIComponent(tenantById.get(property.tenantId.toString()) ?? "")}/${encodeURIComponent(property.slug)}`,
           lastModified: property.updatedAt ?? now,
           changeFrequency: "weekly" as const,
           priority: 0.8,
