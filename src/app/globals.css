@@ -55,7 +55,7 @@ body {
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* Transitional aliases keep legacy screens readable while they are migrated. */
-.text-teal-600, .text-teal-700, .text-teal-800 { color: var(--accent-strong) !important; }
+.text-teal-100 { color: #e1e2ff !important; }\n.text-teal-200 { color: #cccdff !important; }\n.text-teal-300 { color: #b8b9ff !important; }\n.text-teal-400, .text-teal-500, .text-teal-600, .text-teal-700, .text-teal-800, .text-teal-900 { color: var(--accent-strong) !important; }
 .bg-teal-50, .bg-teal-100 { background-color: color-mix(in srgb, var(--accent) 9%, var(--surface)) !important; }
 .border-teal-100, .border-teal-200 { border-color: color-mix(in srgb, var(--accent) 24%, var(--border)) !important; }
 .bg-teal-600, .bg-teal-700, .bg-teal-800 { background-color: var(--accent-strong) !important; color: #fff !important; }
