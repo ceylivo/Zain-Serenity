@@ -26,6 +26,9 @@ export interface CreateInventoryBookingInput {
   guests: number;
   children: number;
   specialRequests?: string;
+  bookingSource?: "online" | "walk_in" | "phone" | "whatsapp" | "other_channel";
+  guestContact?: { name: string; email?: string; phone?: string };
+  createdByUserId?: string;
 }
 function dateKey(date: Date): string { return date.toISOString().slice(0, 10); }
 function getNights(start: Date, end: Date): string[] {

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ClipboardList, Loader2, LogIn, LogOut, RefreshCw } from "lucide-react";\nimport ManualBookingForm from "@/components/ManualBookingForm";
+import { CalendarDays, ClipboardList, Loader2, LogIn, LogOut, RefreshCw } from "lucide-react";
+import ManualBookingForm from "@/components/ManualBookingForm";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string; currency: string };
