@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const homeSchema = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", name: "Zain Serenity", url: process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app", logo: "/brand/zain-serenity-mark.svg", description: "A connected hospitality platform for property discovery, direct reservations and hotel operations." },
+    { "@type": "Organization", name: "Zain Serenity", url: process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app", logo: (process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app") + "/brand/zain-serenity-mark.svg", description: "A connected hospitality platform for property discovery, direct reservations and hotel operations." },
     { "@type": "SoftwareApplication", name: "Zain Serenity", applicationCategory: "BusinessApplication", operatingSystem: "Web", description: "Hospitality property discovery, reservations and multi-property operations software." },
   ],
 };
