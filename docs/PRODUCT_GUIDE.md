@@ -1,0 +1,211 @@
+# Zain Serenity — Product Guide and Route Catalogue
+
+Last reviewed: 2026-12-04. This guide describes the code currently in this repository, not future roadmap promises.
+
+## What is Zain Serenity?
+
+Zain Serenity is a two-sided hospitality platform:
+
+1. **Guest discovery and direct booking:** travellers discover published guesthouses, boutique hotels, resorts and other accommodation properties, inspect room options and rates, check date-specific availability, and create reservations.
+2. **Hospitality operations SaaS:** each hospitality business creates an organization workspace, manages one or more properties, configures rooms and rates, operates reservations, coordinates staff, runs housekeeping and maintenance, and reviews payment activity.
+
+In simple words: **it combines a property-discovery and booking website with the software that a guesthouse or hotel owner uses to run the business.**
+
+It is inspired by the broad guest journey of Booking.com, but it is not currently a Booking.com-scale online travel agency (OTA), nor a full channel manager.
+
+## Who is it for?
+
+| Audience | What they need | What they do |
+|---|---|---|
+| Travellers / guests | Find a stay and reserve it | Browse properties, inspect rooms/rates, check availability, book, view bookings and payment status |
+| Guesthouse / hotel / resort owners | Publish and operate an accommodation business | Create an organization and property, set up inventory/rates, manage bookings, configure payment methods and invite staff |
+| Property managers / front desk | Run daily guest operations | Review reservations, assign rooms, coordinate arrivals/departures and review permitted payments |
+| Housekeeping staff | Know which rooms need cleaning | Work through cleaning/readiness tasks and update task status |
+| Maintenance staff | Track property issues | Manage assigned repair/work orders and their statuses |
+| Platform operator | Maintain the application and legacy administration | Use the separate legacy admin area where authorized; this is distinct from tenant ownership |
+
+One person can be a guest in one booking and an owner in a different organization. User identity is global; business access is granted through tenant memberships and property assignments.
+
+## The business structure
+
+```text
+Zain Serenity platform
+  └── Hospitality business / Tenant
+        ├── Owner and staff memberships
+        ├── Property A
+        │     ├── Room types (what guests can book)
+        │     ├── Physical rooms (actual units in the building)
+        │     ├── Rate plans and nightly inventory
+        │     ├── Reservations and guest stays
+        │     ├── Payments, receipts and refund ledger
+        │     ├── Housekeeping tasks
+        │     └── Maintenance work orders
+        └── Property B (optional, with its own operations)
+```
+
+- **Tenant / organization:** the hospitality business or group that owns the workspace.
+- **Property:** one actual guesthouse, hotel, resort or accommodation location.
+- **Room type:** a sellable category, e.g. Standard Double, Deluxe Suite or Family Room. Guests generally reserve a room type.
+- **Physical room:** an actual room/unit, e.g. Room 101. Staff can assign it to a booking.
+- **Rate plan:** nightly price and stay rules for a room type.
+- **Inventory:** the sellable quantity for each date. Booking and block operations update it with concurrency safeguards.
+- **Membership:** grants a user a tenant role and optionally access to selected properties.
+
+## How it works, step by step
+
+### 1. Owner creates a business
+
+1. Register and verify an email address.
+2. Sign in and open `/workspace/setup`.
+3. Create an organization name, workspace URL slug, default currency and locale.
+4. Create the first property with its public name, URL slug, city, country and IANA timezone.
+5. Open Inventory to create room types, rate plans and nightly availability; add physical rooms where room-level assignment is needed.
+6. Configure the payment methods the property can actually accept.
+7. Check the public listing and property page before advertising the property.
+
+### 2. Guest discovers and books
+
+1. Guest visits the public property directory.
+2. Opens a property page and reviews published room types and rates.
+3. Selects dates and guest count; the system checks date-specific inventory.
+4. Signs in/registers if required and submits a reservation.
+5. The server calculates the authoritative total from persisted booking/rate/date data. The browser does not set the final price.
+6. Guest checks the reservation and separate payment status in My Bookings.
+
+### 3. Staff deliver the stay
+
+1. Authorized staff review reservations in the workspace.
+2. Staff update booking operations and assign a physical room where applicable.
+3. Room Timeline helps coordinate room use, arrivals and departures.
+4. Housekeeping tracks cleaning and room readiness.
+5. Maintenance tracks repairs and work orders that can affect rooms or operations.
+6. Server-side role and property permissions limit what each staff member can access.
+
+### 4. Payments and finance
+
+- Bank transfer, Easypaisa and JazzCash are manual methods: the guest submits evidence and authorized staff verify or reject it.
+- Cash on arrival is not marked collected until authorized staff explicitly record receiving the cash.
+- Stripe hosted Checkout is implemented for test mode but disabled by default. It requires valid test publishable/secret keys and a webhook signing secret; live card charges are not part of this release.
+- Refund requests, approvals, external settlement evidence and internal reconciliation are recorded. The internal refund ledger does **not** transfer money to a bank or wallet.
+- Internal reconciliation is not an automatic bank-statement feed or a currency-conversion service.
+
+## Page inventory
+
+There are **39 page entry points** in `src/app` outside `src/app/api` (39 `page.tsx` files at this revision). API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+
+### Public, guest and account pages
+
+| Route | Purpose |
+|---|---|
+| `/` | Homepage: explains the platform and directs guests/owners to the right journey |
+| `/about` | Platform purpose and operating principles |
+| `/contact` | Contact/enquiry form |
+| `/properties` | Public directory of active properties |
+| `/properties/:tenantSlug/:propertySlug` | Public details for one property and its published accommodation options |
+| `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
+| `/my-bookings` | Signed-in guest's bookings and independent booking/payment statuses |
+| `/login` | Sign in with credentials and optional Google OAuth when configured |
+| `/register` | Create a customer account and verify email |
+| `/forgot-password` | Request a password-reset email |
+| `/reset-password` | Set a new password using the emailed single-use token |
+| `/gallery` | Legacy public gallery |
+| `/rooms` | Legacy public room listing |
+| `/rooms/:id` | Legacy public room detail |
+| `/booking` | Legacy booking entry point; property-scoped SaaS booking is preferred |
+| `/offline` | PWA offline fallback |
+
+### Owner and staff workspace
+
+| Route | Purpose |
+|---|---|
+| `/workspace` | Operational overview |
+| `/workspace/setup` | Create an organization and first property |
+| `/workspace/staff` | Invite staff; manage memberships, roles and property access |
+| `/workspace/invitations/accept` | Accept a tenant workspace invitation |
+| `/workspace/bookings` | Search and manage reservations |
+| `/workspace/rooms` | Create room categories and physical room records |
+| `/workspace/room-timeline` | Room occupancy/assignment and daily operations timeline |
+| `/workspace/inventory` | Room types, rate plans, inventory and availability |
+| `/workspace/inventory-reconciliation` | Review inventory block history and corrections |
+| `/workspace/housekeeping` | Cleaning and room-readiness tasks |
+| `/workspace/maintenance` | Property maintenance work orders |
+| `/workspace/payments` | Payment attempts, receipt verification and cash collection |
+| `/workspace/reconciliation` | Internal payment/refund totals and outstanding balances by currency |
+| `/workspace/refunds` | Refund request, approval/rejection and external settlement evidence |
+| `/workspace/payment-settings` | Configure payment methods and instructions per property |
+
+### Legacy administration pages
+
+| Route | Purpose |
+|---|---|
+| `/admin/login` | Legacy admin sign-in |
+| `/admin` | Legacy admin overview |
+| `/admin/bookings` | Legacy booking administration |
+| `/admin/gallery` | Legacy gallery administration |
+| `/admin/rooms` | Legacy room administration |
+| `/admin/rooms/new` | Create a legacy room record |
+| `/admin/rooms/:id/edit` | Edit a legacy room record |
+| `/admin/users` | Legacy user administration |
+
+The legacy admin area coexists with the tenant/property workspace. A legacy global admin role is not automatically a tenant owner or a platform super-admin. The tenant-aware workspace is the primary SaaS direction.
+
+## Problems it solves
+
+| Disconnected operation | Connected workflow in Zain Serenity |
+|---|---|
+| Rates and availability live in spreadsheets/messages | Room types, rate plans and date-based inventory in one workspace |
+| Reservations are scattered across calls and notebooks | Property-scoped booking records and lifecycle |
+| Shared logins make access unclear | Membership roles and property assignments |
+| Front desk cannot see room readiness | Room timeline, housekeeping and maintenance work |
+| Payment proof is hard to track | Private receipt uploads, staff verification and payment statuses |
+| Refunds and outstanding balances are hard to audit | Refund ledger and currency-separated internal reconciliation |
+| Multiple properties repeat setup | One tenant can manage multiple independently configured properties |
+
+## Implemented scope and important limits
+
+### Implemented in the current codebase
+
+- Tenant-aware organization and property foundation.
+- Public property discovery and property-specific booking.
+- Room types, physical rooms, rate plans and date-based inventory.
+- Customer booking history and server-side pricing.
+- Booking search/status/date filtering and operational workflows.
+- Staff membership, invitations, role and property scoping.
+- Housekeeping and maintenance workflows.
+- Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival workflows.
+- Private payment receipt evidence and staff verification.
+- Stripe test Checkout/webhook code, disabled until test configuration is explicitly enabled.
+- Refund request/approval/evidence ledger and internal reconciliation.
+- Persistent light/dark theme, responsive workspace shell, SEO metadata and installable PWA foundation.
+
+### Not a full Booking.com clone
+
+- No verified Booking.com, Expedia or Airbnb channel-manager sync is in this release.
+- SaaS subscription billing and platform commission collection are not in the verified scope.
+- Stripe live-mode payments are not supported.
+- Manual wallet/bank transfer methods are not automatic provider settlement integrations.
+- Refund ledger entries do not send money; external settlement is performed outside the app and recorded by staff.
+- Internal reconciliation does not import bank statements or convert currencies.
+- Full Urdu translation and RTL visual QA are incomplete; storing an Urdu locale preference does not mean every screen is translated.
+- PWA offline support is a safe static-asset/offline-fallback foundation, not a fully offline booking/workspace application.
+- Production credentials, staging verification, monitoring, backup/restore drills, deployment and release approval are operational tasks, not proven by CI alone.
+
+## What an owner should do first
+
+1. Register and verify an account.
+2. Create the organization and first property at `/workspace/setup`.
+3. Add room types and rates at `/workspace/inventory`.
+4. Add physical rooms at `/workspace/rooms` where room-level assignment is needed.
+5. Configure payment methods at `/workspace/payment-settings`.
+6. Invite staff at `/workspace/staff`.
+7. Preview the public listing at `/properties` and test a booking with a staging account.
+8. Check photos, rates, occupancy, policies, payment instructions and guest contact details before advertising.
+
+See [Owner setup and launch checklist](OWNER_GO_LIVE_CHECKLIST.md) for production prerequisites.
+
+## Remember it this way
+
+- **Guests use the public side to find and book a stay.**
+- **Owners use the workspace to set up and run properties.**
+- **Staff use role-limited workspace tools to deliver the stay.**
+- **Zain Serenity connects the reservation to the rooms, people, operations and payment records behind it.**
