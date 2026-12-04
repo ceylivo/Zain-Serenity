@@ -7,14 +7,16 @@ type Theme = "light" | "dark";
 type ThemeContextValue = { theme: Theme; toggleTheme: () => void; setTheme: (theme: Theme) => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const CHANGE_EVENT = "zain-serenity-theme-change";
+let fallbackTheme: Theme | null = null;
 
 function getSnapshot(): Theme {
   try {
     const stored = window.localStorage.getItem("zain-serenity-theme");
     if (stored === "dark" || stored === "light") return stored;
   } catch {
-    // Storage may be unavailable in private browsing; use the system preference.
+    // Private browsing can disable storage; retain an in-memory preference below.
   }
+  if (fallbackTheme) return fallbackTheme;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -23,11 +25,14 @@ function getServerSnapshot(): Theme {
 }
 
 function subscribe(onChange: () => void) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener("storage", onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
+  media.addEventListener("change", onChange);
   return () => {
     window.removeEventListener("storage", onChange);
     window.removeEventListener(CHANGE_EVENT, onChange);
+    media.removeEventListener("change", onChange);
   };
 }
 
@@ -42,9 +47,11 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback((next: Theme) => {
     try {
       window.localStorage.setItem("zain-serenity-theme", next);
-    } finally {
-      window.dispatchEvent(new Event(CHANGE_EVENT));
+      fallbackTheme = null;
+    } catch {
+      fallbackTheme = next;
     }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   }, []);
 
   const toggleTheme = useCallback(() => setTheme(theme === "dark" ? "light" : "dark"), [setTheme, theme]);

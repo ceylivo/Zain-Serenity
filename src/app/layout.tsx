@@ -15,10 +15,11 @@ export const metadata: Metadata = {
   authors: [{ name: "Zain Serenity" }], creator: "Zain Serenity", publisher: "Zain Serenity",
   openGraph: { type: "website", url: process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app", siteName: "Zain Serenity", title: "Zain Serenity | Hospitality, beautifully managed", description: "Discover stays and run hospitality operations through one connected platform.", locale: "en_US", images: [{ url: "/brand/zain-serenity-social.svg", width: 1200, height: 630, alt: "Zain Serenity hospitality platform" }] },
   twitter: { card: "summary_large_image", title: "Zain Serenity | Hospitality, beautifully managed", description: "Property discovery, reservations and operations in one platform.", images: ["/brand/zain-serenity-social.svg"] },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Zain Serenity" },
   icons: { icon: "/brand/zain-serenity-mark.svg", shortcut: "/brand/zain-serenity-mark.svg", apple: "/brand/zain-serenity-mark.svg" },
   robots: { index: true, follow: true }, category: "technology",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 5, themeColor: "#173936", colorScheme: "light dark" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 5, themeColor: "#5b5ce2", colorScheme: "light dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" suppressHydrationWarning><body className="min-h-screen antialiased">

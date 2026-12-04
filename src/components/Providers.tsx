@@ -29,10 +29,21 @@ function LoginMethodTracker() {
   return null;
 }
 
+function ServiceWorkerRegistration() {
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+      // PWA enhancement is optional; the website remains fully usable without it.
+    });
+  }, []);
+  return null;
+}
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <LoginMethodTracker />
+      <ServiceWorkerRegistration />
       {children}
     </SessionProvider>
   );

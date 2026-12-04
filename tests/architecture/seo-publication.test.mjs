@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const robots = await readFile(new URL("../../src/app/robots.ts", import.meta.url), "utf8");
 const sitemap = await readFile(new URL("../../src/app/sitemap.ts", import.meta.url), "utf8");
+const propertyPage = await readFile(new URL("../../src/app/properties/[tenantSlug]/[propertySlug]/page.tsx", import.meta.url), "utf8");
 const layout = await readFile(new URL("../../src/app/layout.tsx", import.meta.url), "utf8");
 
 test("search crawlers are kept away from private application and API routes", () => {
@@ -12,10 +13,20 @@ test("search crawlers are kept away from private application and API routes", ()
   }
 });
 
-test("sitemap publishes only public entry points", () => {
-  assert.match(sitemap, /new URL\("\/", baseUrl\)/);
-  assert.match(sitemap, /new URL\("\/properties", baseUrl\)/);
+test("sitemap publishes public entry points and active tenant-scoped property pages only", () => {
+  for (const route of ["/properties", "/about", "/contact"]) assert.ok(sitemap.includes(route));
+  assert.ok(sitemap.includes('Tenant.find({ status: "active" })'));
+  assert.ok(sitemap.includes('status: "active"'));
+  assert.ok(sitemap.includes("/properties/"));
   assert.doesNotMatch(sitemap, /workspace|admin|my-bookings|api\//);
+});
+
+test("property pages publish property-specific canonical, Open Graph and Twitter metadata", () => {
+  assert.ok(propertyPage.includes("generateMetadata"));
+  assert.ok(propertyPage.includes("alternates: { canonical }"));
+  assert.ok(propertyPage.includes("openGraph:"));
+  assert.ok(propertyPage.includes("twitter:"));
+  assert.ok(propertyPage.includes("robots: { index: true, follow: true }"));
 });
 
 test("canonical metadata follows the configured deployment origin", () => {
