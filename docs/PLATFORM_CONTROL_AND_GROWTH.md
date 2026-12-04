@@ -10,7 +10,7 @@
 
 The event collector records page views, property detail views, search actions and booking-flow starts. It stores pseudonymous visitor/session identifiers, route and optional tenant/property references. It excludes names, email addresses, payment details, raw search text and full IP addresses. Events are rate-limited and automatically expire after 400 days.
 
-The initial public discovery signal uses 45% normalized property-view demand, 35% booking conversion, 15% listing freshness and 5% exploration exposure. It is not a paid placement or verified quality ranking. Property-level verified review quality, cancellation/no-show rates, availability reliability, verification, freshness controls and anti-fraud rules must be incorporated before the score is treated as a full trust ranking.
+The initial public discovery signal uses 45% normalized property-view demand, 35% online booking conversion, 15% listing freshness and 5% exploration exposure. Manual and walk-in bookings remain in owner reports but do not count as marketplace conversion. It is not a paid placement or verified quality ranking. Property-level verified review quality, cancellation/no-show rates, availability reliability, verification, freshness controls and anti-fraud rules must be incorporated before the score is treated as a full trust ranking.
 
 ## Owner reporting
 
