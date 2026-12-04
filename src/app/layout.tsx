@@ -23,6 +23,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, maxi
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" suppressHydrationWarning><body className="min-h-screen antialiased">
+    <Script id="theme-preload" strategy="beforeInteractive">{`try { const saved = localStorage.getItem("zain-serenity-theme"); const dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark ? "dark" : "light"; document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch {}`}</Script>
     {process.env.NEXT_PUBLIC_GA_ID ? <>
       <Script src={"https://www.googletagmanager.com/gtag/js?id=" + process.env.NEXT_PUBLIC_GA_ID} strategy="afterInteractive" />
       <Script id="ga4-init" strategy="afterInteractive">{ "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '" + process.env.NEXT_PUBLIC_GA_ID + "', { page_path: window.location.pathname });" }</Script>
