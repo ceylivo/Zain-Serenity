@@ -1,0 +1,9 @@
+import {NextResponse} from "next/server";
+import mongoose from "mongoose";
+import {getServerSession} from "next-auth";
+import {authOptions} from "@/app/api/auth/[...nextauth]/route";
+import {getPlatformRole} from "@/lib/platformAccess";
+import dbConnect from "@/lib/dbConnect";
+import Property from "@/models/Property";
+import AuditLog from "@/models/AuditLog";
+export async function PATCH(request:Request,context:{params:Promise<{propertyId:string}>}){const session=await getServerSession(authOptions);if(!session?.user?.id||!getPlatformRole(session.user))return NextResponse.json({error:"Platform access required."},{status:403});const{propertyId}=await context.params;if(!mongoose.isValidObjectId(propertyId))return NextResponse.json({error:"Invalid property identifier."},{status:400});let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Invalid JSON body."},{status:400});}const status=(body as {status?:unknown})?.status;if(status!=="active"&&status!=="inactive"&&status!=="maintenance")return NextResponse.json({error:"Status must be active, inactive or maintenance."},{status:422});await dbConnect();const property=await Property.findByIdAndUpdate(propertyId,{$set:{status}},{new:true}).select("name slug status tenantId").lean();if(!property)return NextResponse.json({error:"Property not found."},{status:404});await AuditLog.create({actorUserId:new mongoose.Types.ObjectId(session.user.id),tenantId:property.tenantId,propertyId:property._id,action:"platform.property.status_changed",resourceType:"property",resourceId:property._id.toString(),outcome:"success",metadata:{status}});return NextResponse.json({data:{id:property._id.toString(),status:property.status}},{headers:{"Cache-Control":"no-store"}});}

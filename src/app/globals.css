@@ -120,3 +120,12 @@ body {
   background-color: #d0d1ff !important;
   color: #171a35 !important;
 }
+
+/* Responsive canvas: give desktop layouts room without sacrificing mobile density. */
+@media (min-width: 1440px) { .max-w-7xl { max-width: min(96vw, 1680px); } .max-w-6xl { max-width: min(94vw, 1500px); } .max-w-5xl { max-width: min(90vw, 1320px); } }
+@media (min-width: 1920px) { .max-w-7xl { max-width: min(94vw, 1760px); } }
+:root { --font-display-fallback: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; --font-body-fallback: "Avenir Next", Avenir, "Segoe UI", Inter, ui-sans-serif, system-ui, sans-serif; --font-data: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+body { font-family: var(--font-ui), var(--font-body-fallback); font-optical-sizing: auto; }
+.font-serif-luxury, .font-display { font-family: var(--font-editorial), var(--font-display-fallback); }
+.tabular-nums, .font-mono { font-variant-numeric: tabular-nums lining-nums; }
+@media (min-width: 1024px) { .workspace-canvas, [data-workspace-canvas] { width: 100%; max-width: none; } }
