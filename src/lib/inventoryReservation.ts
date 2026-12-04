@@ -146,7 +146,7 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
         tenantId: input.tenantId, propertyId: input.propertyId, userId: input.userId,
         roomId: roomTypeId.toString(), roomTypeId, ratePlanId,
         checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, children: input.children,
-        specialRequests: input.specialRequests ?? "", totalPrice: total, currency: rate.currency,
+        specialRequests: input.specialRequests ?? "", bookingSource: input.bookingSource ?? "online", guestContact: input.guestContact, createdByUserId: input.createdByUserId ? new mongoose.Types.ObjectId(input.createdByUserId) : undefined, totalPrice: total, currency: rate.currency,
         pricing: { nights: nights.length, subtotal, taxes, discount: 0, total },
         paymentStatus: "unpaid", status: "pending",
       }], { session });
