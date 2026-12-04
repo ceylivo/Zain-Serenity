@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";\nimport { useSearchParams } from "next/navigation";
+import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { MapPin, Search, Building2, ArrowRight, CalendarDays, Users, Sparkles, ArrowUpRight } from "lucide-react";
@@ -17,10 +18,11 @@ type ResponseBody = { data?: Property[]; error?: { message?: string }; paginatio
 function formatMoney(amount: number, currency: string) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
 
 export default function PropertyDirectory() {
-  const [query, setQuery] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [guests, setGuests] = useState("2");
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [checkIn, setCheckIn] = useState(() => searchParams.get("checkIn") ?? "");
+  const [checkOut, setCheckOut] = useState(() => searchParams.get("checkOut") ?? "");
+  const [guests, setGuests] = useState(() => searchParams.get("guests") ?? "2");
   const [properties, setProperties] = useState<Property[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -28,14 +30,6 @@ export default function PropertyDirectory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const reduceMotion = useReducedMotion();
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setQuery(params.get("q") || "");
-    setCheckIn(params.get("checkIn") || "");
-    setCheckOut(params.get("checkOut") || "");
-    setGuests(params.get("guests") || "2");
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

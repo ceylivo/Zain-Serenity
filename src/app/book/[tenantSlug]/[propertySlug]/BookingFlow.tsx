@@ -54,16 +54,17 @@ function money(amount: number, currency: string) {
 
 export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: string; propertySlug: string }) {
   const { status: authStatus } = useSession();
-  const router = useRouter();\n  const searchParams = useSearchParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const base = useMemo(() => `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}`, [tenantSlug, propertySlug]);
   const [rooms, setRooms] = useState<RoomType[]>([]);
   const [rates, setRates] = useState<RatePlan[]>([]);
   const [settings, setSettings] = useState<PaymentSettings>({ enabledMethods: [] });
   const [roomTypeId, setRoomTypeId] = useState("");
   const [ratePlanId, setRatePlanId] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [guests, setGuests] = useState(1);
+  const [checkIn, setCheckIn] = useState(() => searchParams.get("checkIn") ?? "");
+  const [checkOut, setCheckOut] = useState(() => searchParams.get("checkOut") ?? "");
+  const [guests, setGuests] = useState(() => { const value = Number.parseInt(searchParams.get("guests") ?? "", 10); return Number.isInteger(value) && value >= 1 && value <= 10 ? value : 1; });
   const [children, setChildren] = useState(0);
   const [specialRequests, setSpecialRequests] = useState("");
   const [availabilityState, setAvailabilityState] = useState<{ key: string; roomTypes: Availability[]; error: string }>({ key: "", roomTypes: [], error: "" });
@@ -76,17 +77,6 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedCheckIn = params.get("checkIn") ?? "";
-    const requestedCheckOut = params.get("checkOut") ?? "";
-    const requestedGuests = Number.parseInt(params.get("guests") ?? "", 10);
-    const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-    if (validDate(requestedCheckIn)) setCheckIn(requestedCheckIn);
-    if (validDate(requestedCheckOut) && (!requestedCheckIn || requestedCheckOut > requestedCheckIn)) setCheckOut(requestedCheckOut);
-    if (Number.isInteger(requestedGuests) && requestedGuests >= 1 && requestedGuests <= 10) setGuests(requestedGuests);
-  }, []);
 
   const selectedRoom = rooms.find((item) => item._id === roomTypeId);
   const availableRates = rates.filter((item) => item.roomTypeId === roomTypeId);
