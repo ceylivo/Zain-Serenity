@@ -89,7 +89,19 @@ Zain Serenity platform
 - Refund requests, approvals, external settlement evidence and internal reconciliation are recorded. The internal refund ledger does **not** transfer money to a bank or wallet.
 - Internal reconciliation is not an automatic bank-statement feed or a currency-conversion service.
 
-## Offline and external-channel reservations\n\nProperty owners and authorized booking staff can use the workspace to record reservations received outside the public Zain Serenity booking flow, including walk-ins, telephone calls, WhatsApp and other booking channels. These records use the same room inventory reservation service and tenant/property safeguards as online bookings. Staff capture the guest name and contact details, stay dates, room type and rate plan; the server calculates the price. This makes the workspace useful as a lightweight property-management system even when the property has not received an online lead from the public directory. External reservations are operational records created by staff; they do not automatically create a guest login or a guest self-service account.\n\n## Current owner pricing\n\nThe core owner workspace is currently offered without a subscription fee. Third-party payment processing, communication, hosting or other external services may still have their own costs. Any future platform-level paid feature or fee must be disclosed before acceptance.\n\n## Traveller discovery\n\nThe homepage and property directory are designed around travellers first: destination/property search, stay dates and guest count can be carried into the property booking journey. Property pages expose published room types, rates, amenities and booking entry points. The final date-specific inventory check occurs in the booking flow; a directory search alone is not a guarantee of availability.\n\n## Page inventory
+## Offline and external-channel reservations
+
+Property owners and authorized booking staff can use the workspace to record reservations received outside the public Zain Serenity booking flow, including walk-ins, telephone calls, WhatsApp and other booking channels. These records use the same room inventory reservation service and tenant/property safeguards as online bookings. Staff capture the guest name and contact details, stay dates, room type and rate plan; the server calculates the price. This makes the workspace useful as a lightweight property-management system even when the property has not received an online lead from the public directory. External reservations are operational records created by staff; they do not automatically create a guest login or a guest self-service account.
+
+## Current owner pricing
+
+The core owner workspace is currently offered without a subscription fee. Third-party payment processing, communication, hosting or other external services may still have their own costs. Any future platform-level paid feature or fee must be disclosed before acceptance.
+
+## Traveller discovery
+
+The homepage and property directory are designed around travellers first: destination/property search, stay dates and guest count can be carried into the property booking journey. Property pages expose published room types, rates, amenities and booking entry points. The final date-specific inventory check occurs in the booking flow; a directory search alone is not a guarantee of availability.
+
+## Page inventory
 
 There are **41 page entry points** in `src/app` outside `src/app/api` (41 `page.tsx` files at this revision). API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
@@ -112,7 +124,9 @@ There are **41 page entry points** in `src/app` outside `src/app/api` (41 `page.
 | `/rooms` | Legacy public room listing |
 | `/rooms/:id` | Legacy public room detail |
 | `/booking` | Legacy booking entry point; property-scoped SaaS booking is preferred |
-| `/offline` | PWA offline fallback |\n| `/privacy` | Public privacy policy for guest and owner information |\n| `/terms` | Public terms of service for travellers, owners and staff |
+| `/offline` | PWA offline fallback |
+| `/privacy` | Public privacy policy for guest and owner information |
+| `/terms` | Public terms of service for travellers, owners and staff |
 
 ### Owner and staff workspace
 
@@ -169,7 +183,8 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Public property discovery and property-specific booking.
 - Room types, physical rooms, rate plans and date-based inventory.
 - Customer booking history and server-side pricing.
-- Booking search/status/date filtering and operational workflows.\n- Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
+- Booking search/status/date filtering and operational workflows.
+- Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
 - Staff membership, invitations, role and property scoping.
 - Housekeeping and maintenance workflows.
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival workflows.

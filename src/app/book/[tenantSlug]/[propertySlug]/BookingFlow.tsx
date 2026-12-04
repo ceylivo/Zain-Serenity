@@ -82,7 +82,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
     const requestedCheckIn = params.get("checkIn") ?? "";
     const requestedCheckOut = params.get("checkOut") ?? "";
     const requestedGuests = Number.parseInt(params.get("guests") ?? "", 10);
-    const validDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+    const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
     if (validDate(requestedCheckIn)) setCheckIn(requestedCheckIn);
     if (validDate(requestedCheckOut) && (!requestedCheckIn || requestedCheckOut > requestedCheckIn)) setCheckOut(requestedCheckOut);
     if (Number.isInteger(requestedGuests) && requestedGuests >= 1 && requestedGuests <= 10) setGuests(requestedGuests);

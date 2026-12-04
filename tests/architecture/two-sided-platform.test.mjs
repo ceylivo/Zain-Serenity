@@ -31,11 +31,14 @@ test("property owners are told about the free core workspace and external-channe
 test("privacy and terms are linked in the public footer, sitemap and have canonical pages", async () => {
   const footer = await read("../../src/components/Footer.tsx");
   const privacy = await read("../../src/app/privacy/page.tsx");
-  const terms = await read("../../src/app/terms/page.tsx");\n  const sitemap = await read("../../src/app/sitemap.ts");
+  const terms = await read("../../src/app/terms/page.tsx");
+  const sitemap = await read("../../src/app/sitemap.ts");
   assert.ok(footer.includes('href: "/privacy"'));
   assert.ok(footer.includes('href: "/terms"'));
   assert.ok(privacy.includes("Privacy policy"));
-  assert.ok(terms.includes("Terms of service"));\n  assert.ok(sitemap.includes("`${baseUrl}/privacy`"));\n  assert.ok(sitemap.includes("`${baseUrl}/terms`"));
+  assert.ok(terms.includes("Terms of service"));
+  assert.ok(sitemap.includes("`${baseUrl}/privacy`"));
+  assert.ok(sitemap.includes("`${baseUrl}/terms`"));
 });
 
 test("brand lockups and social artwork use the same centered, symmetric arch mark", async () => {

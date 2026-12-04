@@ -25,7 +25,13 @@ Zain Serenity is a multi-property hospitality management platform evolving from 
 - Per-property payment settings and operational dashboard.
 - First-run owner setup at /workspace/setup.
 
-#### Public trust and owner pricing\n\n- Public privacy policy and terms of service.\n- Core owner workspace currently has no subscription fee; external providers may still charge their own fees.\n- Footer credits the product creator and Ceylivo Studio.\n\n## Platform foundation
+#### Public trust and owner pricing
+
+- Public privacy policy and terms of service.
+- Core owner workspace currently has no subscription fee; external providers may still charge their own fees.
+- Footer credits the product creator and Ceylivo Studio.
+
+## Platform foundation
 
 - Tenant membership roles and property-scoped authorization.
 - Tenant-aware persistence and audit events.

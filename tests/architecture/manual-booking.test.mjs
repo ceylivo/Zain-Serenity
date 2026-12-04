@@ -30,7 +30,12 @@ test("booking records preserve the source and contact snapshot for staff operati
   assert.match(model, /bookingSource/);
   assert.match(model, /guestContact/);
   assert.match(route, /bookingSource guestContact createdByUserId/);
-  assert.match(page, /ManualBookingForm/);\n  assert.match(page, /<ManualBookingForm/);
+  assert.match(page, /ManualBookingForm/);
+  assert.match(page, /<ManualBookingForm/);
   assert.match(page, /guestContact\?\.name/);
   assert.match(page, /booking\.bookingSource/);
+  const flow = await read("../../src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx");
+  assert.match(flow, /params\.get\("checkIn"\)/);
+  assert.match(flow, /params\.get\("checkOut"\)/);
+  assert.match(flow, /params\.get\("guests"\)/);
 });

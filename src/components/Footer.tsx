@@ -4,7 +4,7 @@ import { ArrowUpRight, Building2, Compass, ShieldCheck } from "lucide-react";
 
 const footerGroups = [
   { title: "Discover", links: [{ href: "/properties", label: "Explore stays" }, { href: "/about", label: "Our story" }, { href: "/contact", label: "Contact" }] },
-  { title: "For property owners", links: [{ href: "/workspace/setup", label: "List and manage for free" }, { href: "/login", label: "Owner sign in" }, { href: "/about#owners", label: "How it works" }] },
+  { title: "For property owners", links: [{ href: "/workspace/setup", label: "List and manage for free" }, { href: "/login", label: "Owner sign in" }, { href: "/#owners", label: "How it works" }] },
   { title: "Your information", links: [{ href: "/privacy", label: "Privacy policy" }, { href: "/terms", label: "Terms of service" }] },
 ];
 
