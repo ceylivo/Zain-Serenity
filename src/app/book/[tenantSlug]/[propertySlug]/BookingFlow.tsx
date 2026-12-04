@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, CreditCard, Loader2, UploadCloud } from "lucide-react";
 
 type RoomType = {
@@ -55,15 +55,16 @@ function money(amount: number, currency: string) {
 export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: string; propertySlug: string }) {
   const { status: authStatus } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const base = useMemo(() => `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}`, [tenantSlug, propertySlug]);
   const [rooms, setRooms] = useState<RoomType[]>([]);
   const [rates, setRates] = useState<RatePlan[]>([]);
   const [settings, setSettings] = useState<PaymentSettings>({ enabledMethods: [] });
   const [roomTypeId, setRoomTypeId] = useState("");
   const [ratePlanId, setRatePlanId] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [guests, setGuests] = useState(1);
+  const [checkIn, setCheckIn] = useState(() => searchParams.get("checkIn") ?? "");
+  const [checkOut, setCheckOut] = useState(() => searchParams.get("checkOut") ?? "");
+  const [guests, setGuests] = useState(() => { const value = Number.parseInt(searchParams.get("guests") ?? "", 10); return Number.isInteger(value) && value >= 1 && value <= 10 ? value : 1; });
   const [children, setChildren] = useState(0);
   const [specialRequests, setSpecialRequests] = useState("");
   const [availabilityState, setAvailabilityState] = useState<{ key: string; roomTypes: Availability[]; error: string }>({ key: "", roomTypes: [], error: "" });

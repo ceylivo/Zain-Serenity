@@ -33,7 +33,7 @@ test("public directory provides debounced search, cancellation, pagination and e
   assert.match(directory, /setTimeout\(\(\) =>/);
   assert.match(directory, /Previous/);
   assert.match(directory, /Next/);
-  assert.match(directory, /No properties found/);
+  assert.match(directory, /No stays match this search/);
   assert.match(directory, /property\.coverImage/);
   assert.match(directory, /property\.startingRate/);
   assert.match(directory, /role="alert"/);

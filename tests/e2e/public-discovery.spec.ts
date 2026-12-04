@@ -8,9 +8,9 @@ test("published-property directory renders a usable customer discovery surface",
   expect(payload.pagination).toBeTruthy();
 
   await page.goto("/properties");
-  await expect(page.getByRole("heading", { name: "Find a place that feels like yours." })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Search properties" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Available properties" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your next stay starts here." })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Destination" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Properties to explore" })).toBeVisible();
   await expect(page.locator("main")).toHaveCount(1);
 
   const searchResponse = await request.get("/api/public/properties?q=serenity&limit=12");
@@ -18,10 +18,10 @@ test("published-property directory renders a usable customer discovery surface",
   const searchPayload = await searchResponse.json();
   expect(Array.isArray(searchPayload.data)).toBeTruthy();
 
-  const search = page.getByRole("textbox", { name: "Search properties" });
+  const search = page.getByRole("textbox", { name: "Destination" });
   await search.fill("serenity");
   await expect(search).toHaveValue("serenity");
-  await expect(page.getByRole("heading", { name: "Available properties" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Properties to explore" })).toBeVisible();
   await expect(page.getByText("Properties could not be loaded.")).toHaveCount(0);
 });
 
@@ -36,7 +36,7 @@ test("public customer pages expose keyboard skip navigation", async ({ page }) =
 test("property discovery has no horizontal overflow on a mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/properties");
-  await expect(page.getByRole("heading", { name: "Available properties" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Properties to explore" })).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
