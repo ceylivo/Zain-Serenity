@@ -8,8 +8,8 @@ test("workspace routes use a shared responsive navigation shell without the publ
   const shell = await read("../../src/components/WorkspaceShell.tsx");
   const wrapper = await read("../../src/components/PublicLayoutWrapper.tsx");
   assert.ok(layout.includes("WorkspaceShell"));
-  for (const href of ["/workspace/bookings", "/workspace/room-timeline", "/workspace/inventory", "/workspace/housekeeping", "/workspace/maintenance", "/workspace/payments", "/workspace/payment-settings"]) assert.ok(shell.includes(href));
-  assert.ok(shell.includes("aria-current"));
+  for (const href of ["/workspace/bookings", "/workspace/rooms", "/workspace/room-timeline", "/workspace/inventory", "/workspace/housekeeping", "/workspace/maintenance", "/workspace/payments", "/workspace/payment-settings"]) assert.ok(shell.includes(href));
+  assert.ok(shell.includes("aria-current"));\n  assert.ok(shell.includes("overflow-y-auto"));\n  assert.ok(shell.includes("overscroll-contain"));
   assert.ok(shell.includes("aria-label"));
   assert.ok(wrapper.includes("isWorkspaceRoute"));
   assert.ok(wrapper.includes('href="#main-content"'));
