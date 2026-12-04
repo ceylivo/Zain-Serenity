@@ -5,7 +5,7 @@
     <linearGradient id="arch" x1="142" y1="92" x2="370" y2="414" gradientUnits="userSpaceOnUse"><stop stop-color="#D7D8FF"/><stop offset="1" stop-color="#8587F8"/></linearGradient>
     <linearGradient id="door" x1="206" y1="202" x2="306" y2="408" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#BFC1FF"/></linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
   <path d="M64 364C112 304 170 274 256 274s144 30 192 90" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="2"/>
   <path d="M126 402V246a130 130 0 0 1 260 0v156" fill="none" stroke="url(#arch)" stroke-width="22" stroke-linecap="round"/>
   <path d="M192 402V270a64 64 0 0 1 128 0v132" fill="none" stroke="url(#door)" stroke-width="18" stroke-linecap="round"/>

@@ -16,8 +16,6 @@
   --success: #0f9f83;
   --danger: #d84b67;
   --shadow-soft: 0 18px 55px rgb(25 32 72 / 8%);
-  --action-bg: #4647c8;
-  --action-fg: #ffffff;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -35,8 +33,6 @@
   --success: #48d6b5;
   --danger: #ff7892;
   --shadow-soft: 0 18px 55px rgb(0 0 0 / 24%);
-  --action-bg: #b8b9ff;
-  --action-fg: #171a35;
 }
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; background: var(--background); }
 body {
@@ -83,30 +79,3 @@ body {
 .brand-logo-dark { display: none; }
 :root[data-theme="dark"] .brand-logo-light { display: none; }
 :root[data-theme="dark"] .brand-logo-dark { display: block; }
-
-
-/* Final contrast and authentication-surface hardening. */
-:root[data-theme="dark"] [class*="bg-gradient-to-b"][class*="from-white"] {
-  background: var(--background) !important;
-}
-:root[data-theme="dark"] [class*="bg-white/70"],
-:root[data-theme="dark"] [class*="bg-white/80"] {
-  background: var(--surface) !important;
-  border-color: var(--border) !important;
-}
-:root[data-theme="dark"] button[class*="bg-white"],
-:root[data-theme="dark"] a[class*="bg-white"] {
-  color: var(--foreground) !important;
-}
-:root[data-theme="dark"] [class*="bg-[var(--brand-strong)]"] {
-  background-color: #26314d !important;
-  color: #f5f6ff !important;
-}
-:root[data-theme="dark"] button[class*="bg-black"],
-:root[data-theme="dark"] a[class*="bg-black"] {
-  color: #ffffff !important;
-}
-:root[data-theme="dark"] button[class*="bg-white"][class*="text-white"],
-:root[data-theme="dark"] a[class*="bg-white"][class*="text-white"] {
-  color: var(--foreground) !important;
-}

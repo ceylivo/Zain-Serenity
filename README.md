@@ -169,10 +169,6 @@ This repository uses a proprietary source-visible license. The source may be vie
 - Owner-facing staff invitations support seven-day expiring hashed tokens, email delivery, verified-email acceptance, property scoping and transactional membership creation. Email provider credentials must be configured.
 - Production backups, restore drills, monitoring, provider credentials, DNS/hosting configuration and deployment are external operational gates.
 
-## Understand the product
-
-Read the [Product guide and route catalogue](docs/PRODUCT_GUIDE.md) for the platform purpose, target audiences, end-to-end workflows, page inventory and current scope/limitations.
-
 ## Operational documentation
 
 - [SaaS operations and recovery runbook](docs/SAAS_OPERATIONS_RUNBOOK.md)
