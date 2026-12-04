@@ -54,6 +54,6 @@ test("authentication pages keep dark surfaces and primary button text readable",
       const style = getComputedStyle(element);
       return { foreground: style.color, background: style.backgroundColor };
     });
-    expect(contrastRatio(buttonColors.foreground, buttonColors.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(buttonColors.foreground, buttonColors.background), `Insufficient primary action contrast on ${route}`).toBeGreaterThanOrEqual(4.5);
   }
 });

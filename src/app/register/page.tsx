@@ -56,7 +56,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-teal-50/20 flex items-center justify-center py-12 px-4">
+    <div className="auth-page min-h-screen bg-gradient-to-b from-white to-teal-50/20 flex items-center justify-center py-12 px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

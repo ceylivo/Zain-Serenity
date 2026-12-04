@@ -8,9 +8,9 @@ test("published-property directory renders a usable customer discovery surface",
   expect(payload.pagination).toBeTruthy();
 
   await page.goto("/properties");
-  await expect(page.getByRole("heading", { name: "Find a place that feels like yours." })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Search properties" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Available properties" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your next stay starts here." })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Destination" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Properties to explore" })).toBeVisible();
   await expect(page.locator("main")).toHaveCount(1);
 
   const searchResponse = await request.get("/api/public/properties?q=serenity&limit=12");

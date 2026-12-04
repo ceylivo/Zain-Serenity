@@ -110,3 +110,13 @@ body {
 :root[data-theme="dark"] a[class*="bg-white"][class*="text-white"] {
   color: var(--foreground) !important;
 }
+
+/* Authentication actions keep a deliberate light-on-dark contrast pair. */
+:root[data-theme="dark"] .auth-page button[type="submit"] {
+  background-color: #b8b9ff !important;
+  color: #171a35 !important;
+}
+:root[data-theme="dark"] .auth-page button[type="submit"]:hover {
+  background-color: #d0d1ff !important;
+  color: #171a35 !important;
+}
