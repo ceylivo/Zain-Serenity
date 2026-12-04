@@ -182,6 +182,8 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Tenant-aware organization and property foundation.
 - Public property discovery and property-specific booking.
 - Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
+- Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.
+- Platform listing operations include an address-based property map explorer. Map precision depends on the property address; live visitor GPS locations are not collected.
 - Customer booking history and server-side pricing.
 - Booking search/status/date filtering and operational workflows.
 - Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
