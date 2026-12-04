@@ -3,12 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen } from "lucide-react";
 import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const navigation = [
   { href: "/workspace", label: "Overview", description: "Property performance", icon: LayoutDashboard },
+  { href: "/workspace/guide", label: "Getting started", description: "Learn the workspace step by step", icon: BookOpen },
   { href: "/workspace/insights", label: "Performance & insights", description: "Guest demand and booking activity", icon: ChartNoAxesCombined },
   { href: "/workspace/reviews", label: "Reviews & reputation", description: "Moderate verified guest feedback", icon: Star },
   { href: "/workspace/setup", label: "Workspace setup", description: "Organization and property", icon: Settings2 },
@@ -41,7 +42,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     </Link>;
   });
 
-  return <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+  return <div className="workspace-shell min-h-screen bg-[var(--background)] text-[var(--foreground)]">
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[276px] flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--surface)] lg:flex">
       <Link href="/workspace" className="flex h-[76px] shrink-0 items-center border-b border-[var(--border)] px-5">
@@ -71,7 +72,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
           <nav aria-label="Mobile workspace navigation" className="space-y-1">{links(true)}</nav>
         </aside>
       </div>}
-      <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-4.75rem)] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-4.75rem)] w-full px-3 py-5 sm:px-5 lg:px-7 xl:px-9 2xl:px-12 lg:py-8">{children}</main>
     </div>
   </div>;
 }

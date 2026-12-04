@@ -5,12 +5,13 @@ import type { FormEvent } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import RoomPhotoManager from "@/components/RoomPhotoManager";
 import { BedDouble, Building2, DoorOpen, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
 
 type ApiBody<T> = { data?: T; error?: { message?: string } };
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string; currency: string };
-type RoomType = { _id: string; name: string; slug: string; description?: string; currency: string; baseNightlyRate: number; inventoryCount: number; maxAdults: number; maxChildren: number; status: string };
+type RoomType = { _id: string; name: string; slug: string; description?: string; images?: string[]; currency: string; baseNightlyRate: number; inventoryCount: number; maxAdults: number; maxChildren: number; status: string };
 type PhysicalRoom = { _id: string; roomTypeId: string; roomNumber: string; floor?: string; status: string };
 const field = "mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15";
 const managers = ["tenant_owner", "property_manager"];
@@ -181,7 +182,7 @@ export default function RoomsWorkspacePage() {
       <section className="grid gap-5 xl:grid-cols-2">
         <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="flex items-center justify-between border-b border-[var(--border)] p-5"><div><h2 className="font-semibold">Room categories</h2><p className="mt-1 text-xs text-[var(--muted)]">Guest-facing room inventory</p></div><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-xs font-semibold">{roomTypes.length}</span></div>
-          {loading ? <p className="p-6 text-sm text-[var(--muted)]">Loading…</p> : roomTypes.length ? <div className="divide-y divide-[var(--border)]">{roomTypes.map(item => <article key={item._id} className="flex flex-wrap items-center justify-between gap-3 p-5"><div><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-xs text-[var(--muted)]">{item.maxAdults} adults · {item.maxChildren} children · {item.inventoryCount} units</p></div><p className="text-sm font-semibold tabular-nums">{item.currency} {item.baseNightlyRate.toLocaleString()}</p></article>)}</div> : <p className="p-6 text-sm text-[var(--muted)]">No room categories yet. Create your first category above.</p>}
+          {loading ? <p className="p-6 text-sm text-[var(--muted)]">Loading…</p> : roomTypes.length ? <div className="divide-y divide-[var(--border)]">{roomTypes.map(item => <article key={item._id} className="flex flex-wrap items-center justify-between gap-3 p-5"><div><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-xs text-[var(--muted)]">{item.maxAdults} adults · {item.maxChildren} children · {item.inventoryCount} units</p><RoomPhotoManager base={base} roomTypeId={item._id} initialImages={item.images ?? []} onSaved={images => setRoomTypes(current => current.map(room => room._id === item._id ? { ...room, images } : room))}/></div><p className="text-sm font-semibold tabular-nums">{item.currency} {item.baseNightlyRate.toLocaleString()}</p></article>)}</div> : <p className="p-6 text-sm text-[var(--muted)]">No room categories yet. Create your first category above.</p>}
         </div>
         <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="flex items-center justify-between border-b border-[var(--border)] p-5"><div><h2 className="font-semibold">Physical rooms</h2><p className="mt-1 text-xs text-[var(--muted)]">Real room numbers and readiness</p></div><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-xs font-semibold">{physicalRooms.length}</span></div>

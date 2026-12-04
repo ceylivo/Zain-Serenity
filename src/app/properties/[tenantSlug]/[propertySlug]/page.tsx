@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BedDouble, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin, ShieldCheck, Users } from "lucide-react";
 import { resolvePublicProperty } from "@/lib/publicProperty";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
 import RatePlan from "@/models/RatePlan";
 import PropertyReviews from "@/components/PropertyReviews";
+import RoomImageGallery from "@/components/RoomImageGallery";
+import PropertyLocationMap from "@/components/PropertyLocationMap";
 
 type Props = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
 
@@ -59,37 +60,40 @@ export default async function PublicPropertyPage({ params }: Props) {
     rateByRoom.set(key, [...(rateByRoom.get(key) ?? []), rate]);
   }
   const currency = property.currency || resolved.currency;
+  const isUrdu = property.locale === "ur";
+  const locationLabel = [property.address.city, property.address.region, property.address.countryCode].filter(Boolean).join(", ");
 
-  return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e6e7ff_0%,_#f6f7fb_42%,_#f6f7fb_100%)] px-4 py-10 sm:py-14">
-    <div className="mx-auto max-w-6xl space-y-8">
-      <Link href="/properties" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-teal-800"><ArrowLeft size={16}/>All properties</Link>
-      <header className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#11152e] via-[#292e58] to-[#3436a8] p-7 text-white shadow-xl sm:p-12">
-        <p className="text-xs font-bold uppercase tracking-[.22em] text-teal-300">A direct stay with {tenantSlug}</p>
+  return <main lang={isUrdu ? "ur" : "en"} dir={isUrdu ? "rtl" : "ltr"} className="min-h-screen bg-[var(--background)] px-3 py-6 text-[var(--foreground)] sm:px-6 sm:py-10 xl:px-10">
+    <div className="mx-auto w-full max-w-[1760px] space-y-8">
+      <Link href="/properties" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--accent-strong)]"><ArrowLeft size={16}/>{isUrdu ? "تمام پراپرٹیز" : "All properties"}</Link>
+      <header className="overflow-hidden rounded-[2rem] bg-[#142b2a] p-7 text-white shadow-xl sm:p-12">
+        <p className="text-xs font-bold uppercase tracking-[.22em] text-[#d8b77c]">{isUrdu ? "براہ راست قیام — " : "A direct stay with "}{tenantSlug}</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">{property.name}</h1>
-        <p className="mt-4 flex items-center gap-2 text-sm text-slate-300"><MapPin size={16}/>{property.address.city}{property.address.region ? `, ${property.address.region}` : ""} · {property.address.countryCode}</p>
-        {property.description && <p className="mt-5 max-w-3xl text-sm leading-7 text-slate-300 sm:text-base">{property.description}</p>}
+        <p className="mt-4 flex items-center gap-2 text-sm text-white/75"><MapPin size={16}/>{property.address.city}{property.address.region ? `, ${property.address.region}` : ""} · {property.address.countryCode}</p>
+        {property.description && <p className="mt-5 max-w-3xl text-sm leading-7 text-white/75 sm:text-base">{property.description}</p>}
         <div className="mt-7 flex flex-wrap gap-3 text-xs font-medium text-slate-200"><span className="rounded-full border border-white/15 bg-white/10 px-3 py-2">Check-in {property.checkInTime}</span><span className="rounded-full border border-white/15 bg-white/10 px-3 py-2">Check-out {property.checkOutTime}</span><span className="rounded-full border border-white/15 bg-white/10 px-3 py-2">{property.timezone}</span></div>
       </header>
 
       <section className="space-y-5">
-        <div><p className="text-xs font-bold uppercase tracking-[.16em] text-teal-700">Stay your way</p><h2 className="mt-1 text-2xl font-bold text-slate-950">Rooms and rates</h2><p className="mt-2 text-sm text-slate-500">Choose a room and compare the available rate plans. Availability is checked for your dates during booking.</p></div>
-        {rooms.length ? <div className="grid gap-5 md:grid-cols-2">
+        <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[var(--accent-strong)]">{isUrdu ? "اپنے قیام کا انتخاب کریں" : "Stay your way"}</p><h2 className="mt-1 text-2xl font-bold text-[var(--foreground)]">{isUrdu ? "کمرے اور نرخ" : "Rooms and rates"}</h2><p className="mt-2 text-sm text-[var(--muted)]">{isUrdu ? "کمرہ منتخب کریں اور دستیاب نرخوں کا موازنہ کریں۔ بکنگ کے دوران آپ کی تاریخوں کی دستیابی چیک کی جائے گی۔" : "Choose a room and compare the available rate plans. Availability is checked for your dates during booking."}</p></div>
+        {rooms.length ? <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
           {rooms.map((room) => {
             const plans = rateByRoom.get(room._id.toString()) ?? [];
-            return <article key={room._id.toString()} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              {room.images?.[0] ? <Image unoptimized src={room.images[0]} alt={room.name} width={1200} height={560} sizes="(max-width: 768px) 100vw, 50vw" className="h-56 w-full object-cover"/> : <div className="flex h-44 items-center justify-center bg-gradient-to-br from-[#11152e] to-[#4647c8] text-teal-100"><BedDouble size={42} strokeWidth={1.2}/></div>}
-              <div className="space-y-4 p-5"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-xl font-bold text-slate-950">{room.name}</h3><span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600"><Users size={14}/>Up to {room.maxAdults} adults</span></div>
+            return <article key={room._id.toString()} className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+              <RoomImageGallery images={room.images ?? []} name={room.name}/>
+              <div className="space-y-4 p-5"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-xl font-bold text-[var(--foreground)]">{room.name}</h3><span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-3 py-1 text-xs font-medium text-[var(--muted)]"><Users size={14}/>{isUrdu ? `زیادہ سے زیادہ ${room.maxAdults} بالغ` : `Up to ${room.maxAdults} adults`}</span></div>
                 {room.description && <p className="text-sm leading-6 text-slate-600">{room.description}</p>}
-                {!!room.amenities?.length && <div className="flex flex-wrap gap-2">{room.amenities.slice(0,10).map((amenity) => <span key={amenity} className="rounded-full bg-teal-50 px-2.5 py-1 text-xs text-teal-900">{amenity}</span>)}</div>}
-                <div className="space-y-2 border-t border-slate-100 pt-4">{plans.length ? plans.map((plan) => <div key={plan._id.toString()} className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold text-slate-900">{plan.name}</p><p className="mt-1 text-xs text-slate-500">{plan.isRefundable ? "Refundable" : "Non-refundable"} · {plan.minimumNights}+ night(s)</p></div><p className="font-bold text-teal-800">{money(plan.nightlyRate, plan.currency || currency)}<span className="text-xs font-normal text-slate-500"> / night</span></p></div>) : <p className="text-sm text-amber-800">No active rate plans are available for online booking yet.</p>}</div>
-                {plans.length ? <Link href={`/book/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(propertySlug)}`} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-900">Check dates and book <ArrowRight size={16}/></Link> : <p className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm text-slate-500">Online booking is not available for this room yet.</p>}
+                {!!room.amenities?.length && <div className="flex flex-wrap gap-2">{room.amenities.slice(0,10).map((amenity) => <span key={amenity} className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-xs text-[var(--foreground)]">{amenity}</span>)}</div>}
+                <div className="space-y-2 border-t border-[var(--border)] pt-4">{plans.length ? plans.map((plan) => <div key={plan._id.toString()} className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold text-slate-900">{plan.name}</p><p className="mt-1 text-xs text-[var(--muted)]">{isUrdu ? (plan.isRefundable ? "قابلِ واپسی" : "ناقابلِ واپسی") : (plan.isRefundable ? "Refundable" : "Non-refundable")} · {plan.minimumNights}+ {isUrdu ? "راتیں" : "night(s)"}</p></div><p className="font-bold text-[var(--accent-strong)]">{money(plan.nightlyRate, plan.currency || currency)}<span className="text-xs font-normal text-[var(--muted)]"> / {isUrdu ? "رات" : "night"}</span></p></div>) : <p className="text-sm text-amber-800">{isUrdu ? "آن لائن بکنگ کے لیے ابھی کوئی فعال نرخ دستیاب نہیں۔" : "No active rate plans are available for online booking yet."}</p>}</div>
+                {plans.length ? <Link href={`/book/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(propertySlug)}`} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-3 text-sm font-semibold text-[var(--action-fg)] hover:opacity-90">{isUrdu ? "تاریخیں چیک کریں اور بک کریں" : "Check dates and book"} <ArrowRight size={16}/></Link> : <p className="rounded-xl bg-slate-100 px-4 py-3 text-center text-sm text-[var(--muted)]">{isUrdu ? "اس کمرے کے لیے آن لائن بکنگ ابھی دستیاب نہیں۔" : "Online booking is not available for this room yet."}</p>}
               </div>
             </article>;
           })}
-        </div> : <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">This property has not published any rooms for online booking yet.</div>}
+        </div> : <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center text-sm text-[var(--muted)]">{isUrdu ? "اس پراپرٹی نے ابھی آن لائن بکنگ کے لیے کمرے شائع نہیں کیے۔" : "This property has not published any rooms for online booking yet."}</div>}
       </section>
+      <PropertyLocationMap name={property.name} address={locationLabel} locale={property.locale}/>
       <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug}/>
-      <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-teal-100 bg-white p-5 text-sm text-slate-600"><ShieldCheck className="text-teal-700" size={20}/><span>Direct reservation · Final inventory and pricing are verified securely when you book.</span></footer>
+      <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]"><ShieldCheck className="text-[var(--accent-strong)]" size={20}/><span>{isUrdu ? "براہ راست بکنگ · حتمی دستیابی اور قیمت کی محفوظ تصدیق بکنگ کے وقت ہوتی ہے۔" : "Direct reservation · Final inventory and pricing are verified securely when you book."}</span></footer>
     </div>
   </main>;
 }
