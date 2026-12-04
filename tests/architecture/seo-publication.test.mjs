@@ -6,6 +6,9 @@ const robots = await readFile(new URL("../../src/app/robots.ts", import.meta.url
 const sitemap = await readFile(new URL("../../src/app/sitemap.ts", import.meta.url), "utf8");
 const propertyPage = await readFile(new URL("../../src/app/properties/[tenantSlug]/[propertySlug]/page.tsx", import.meta.url), "utf8");
 const layout = await readFile(new URL("../../src/app/layout.tsx", import.meta.url), "utf8");
+const home = await readFile(new URL("../../src/app/page.tsx", import.meta.url), "utf8");
+const propertiesPage = await readFile(new URL("../../src/app/properties/page.tsx", import.meta.url), "utf8");
+const contactPage = await readFile(new URL("../../src/app/contact/page.tsx", import.meta.url), "utf8");
 
 test("search crawlers are kept away from private application and API routes", () => {
   for (const route of ["/api/", "/admin", "/workspace", "/my-bookings", "/reset-password"]) {
@@ -36,4 +39,18 @@ test("canonical metadata follows the configured deployment origin", () => {
 
 test("analytics is not loaded without an explicit GA4 measurement ID", () => {
   assert.match(layout, /process\.env\.NEXT_PUBLIC_GA_ID \?/);
+});
+
+test("public entry pages expose canonical metadata and homepage structured data", () => {
+  assert.ok(home.includes('alternates: { canonical: "/" }'));
+  assert.ok(home.includes('type="application/ld+json"'));
+  assert.ok(home.includes('"SoftwareApplication"'));
+  assert.ok(propertiesPage.includes('alternates: { canonical: "/properties" }'));
+  assert.ok(contactPage.includes('alternates: { canonical: "/contact" }'));
+});
+
+test("saved light or dark appearance is applied before hydration", () => {
+  assert.ok(layout.includes('id="theme-preload"'));
+  assert.ok(layout.includes('strategy="beforeInteractive"'));
+  assert.ok(layout.includes('localStorage.getItem("zain-serenity-theme")'));
 });
