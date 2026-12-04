@@ -6,7 +6,7 @@ export interface IBooking {
  roomTypeId?:mongoose.Types.ObjectId; physicalRoomId?:mongoose.Types.ObjectId|null; ratePlanId?:mongoose.Types.ObjectId;
  checkIn:Date; checkOut:Date; guests:number; children:number; totalPrice:number; currency?:string;
  pricing?:{nights:number;subtotal:number;taxes:number;discount:number;total:number};
- paymentStatus?:PaymentStatus; status:BookingStatus; specialRequests?:string; createdAt:Date; updatedAt:Date;
+ paymentStatus?:PaymentStatus; status:BookingStatus; specialRequests?:string; bookingSource?:\"online\"|\"walk_in\"|\"phone\"|\"whatsapp\"|\"other_channel\"; guestContact?:{name:string;email?:string;phone?:string}; createdByUserId?:mongoose.Types.ObjectId; createdAt:Date; updatedAt:Date;
 }
 const BookingSchema=new Schema<IBooking>({
  tenantId:{type:Schema.Types.ObjectId,ref:"Tenant",index:true},propertyId:{type:Schema.Types.ObjectId,ref:"Property",index:true},

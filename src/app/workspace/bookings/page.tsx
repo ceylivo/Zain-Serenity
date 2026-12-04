@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ClipboardList, Loader2, LogIn, LogOut, RefreshCw } from "lucide-react";
+import { CalendarDays, ClipboardList, Loader2, LogIn, LogOut, RefreshCw } from "lucide-react";\nimport ManualBookingForm from "@/components/ManualBookingForm";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string; currency: string };
-type Booking = { _id: string; userId: string; checkIn: string; checkOut: string; guests: number; children?: number; totalPrice: number; currency?: string; status: string; paymentStatus?: string; physicalRoomId?: string | null; roomTypeId?: string; specialRequests?: string };
+type Booking = { _id: string; userId: string; bookingSource?: "online" | "walk_in" | "phone" | "whatsapp" | "other_channel"; guestContact?: { name: string; email?: string; phone?: string }; checkIn: string; checkOut: string; guests: number; children?: number; totalPrice: number; currency?: string; status: string; paymentStatus?: string; physicalRoomId?: string | null; roomTypeId?: string; specialRequests?: string };
 type Room = { _id: string; roomNumber: string; roomTypeId: string; status: string };
 type Api<T> = { data?: T; error?: { message?: string }; pagination?: { page: number; limit: number; total: number; pages: number } };
 const roles = ["tenant_owner", "property_manager", "booking_manager", "receptionist"];
@@ -169,7 +169,7 @@ export default function BookingOperationsPage() {
           const assigned = rooms.find((room) => room._id === booking.physicalRoomId);
           const allowedAssign = canOperate && ["pending","confirmed"].includes(booking.status);
           return <article key={booking._id} className="space-y-3 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-950">Booking · {booking._id.slice(-8).toUpperCase()}</p><p className="mt-1 text-xs text-slate-500">Guest ref {booking.userId.slice(-8)} · {booking.guests} adults · {booking.children ?? 0} children</p></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize">{label(booking.status)}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs capitalize text-sky-800">Payment: {label(booking.paymentStatus)}</span></div></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-950">Booking · {booking._id.slice(-8).toUpperCase()}</p><p className="mt-1 text-xs text-slate-500">{booking.guestContact?.name || `Guest ref ${booking.userId.slice(-8)}`} · {booking.guests} adults · {booking.children ?? 0} children · {label(booking.bookingSource || "online")}</p>{booking.guestContact?.email && <p className="mt-1 text-xs text-slate-500">{booking.guestContact.email}</p>}{booking.guestContact?.phone && <p className="mt-1 text-xs text-slate-500">{booking.guestContact.phone}</p>}</div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize">{label(booking.status)}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs capitalize text-sky-800">Payment: {label(booking.paymentStatus)}</span></div></div>
             <div className="grid gap-2 text-sm sm:grid-cols-3"><p className="text-slate-600">Check-in <strong className="block text-slate-900">{date(booking.checkIn)}</strong></p><p className="text-slate-600">Check-out <strong className="block text-slate-900">{date(booking.checkOut)}</strong></p><p className="text-slate-600">Total <strong className="block text-slate-900">{booking.currency ?? "PKR"} {booking.totalPrice.toLocaleString()}</strong></p></div>
             <p className="text-sm text-slate-600">Physical room: <strong className="text-slate-900">{assigned ? assigned.roomNumber : booking.physicalRoomId ? "Assigned room not in current list" : "Not assigned"}</strong></p>
             {booking.specialRequests && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Guest requests: {booking.specialRequests}</p>}
