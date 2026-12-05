@@ -250,6 +250,8 @@ export const localeMessages = {
     "notifications.messageBody": "A new message is waiting in your property conversation.",
     "notifications.paymentTitle": "Payment update",
     "notifications.paymentBody": "Your payment status has changed. Open your booking to review the latest details.",
+    "notifications.paymentProofTitle": "Payment proof submitted",
+    "notifications.paymentProofBody": "A guest submitted payment proof. Review the payment in your workspace.",
   },
   ur: {
     "nav.explore": "رہائش تلاش کریں",
@@ -502,6 +504,8 @@ export const localeMessages = {
     "notifications.messageBody": "آپ کی پراپرٹی سے متعلق گفتگو میں نیا پیغام موجود ہے۔",
     "notifications.paymentTitle": "ادائیگی کی تازہ صورتحال",
     "notifications.paymentBody": "آپ کی ادائیگی کی صورتحال تبدیل ہوئی ہے۔ تازہ تفصیلات دیکھنے کے لیے اپنی بکنگ کھولیں۔",
+    "notifications.paymentProofTitle": "ادائیگی کا ثبوت جمع ہو گیا",
+    "notifications.paymentProofBody": "مہمان نے ادائیگی کا ثبوت جمع کرایا ہے۔ ورک اسپیس میں اس کی جانچ کریں۔",
   },
 } as const;
 
