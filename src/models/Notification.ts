@@ -4,6 +4,7 @@ export const NOTIFICATION_TYPES = [
   "booking_created",
   "booking_confirmed",
   "payment_updated",
+  "payment_proof_submitted",
   "message_received",
   "system",
 ] as const;
