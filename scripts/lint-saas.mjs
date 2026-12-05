@@ -100,6 +100,7 @@ const files = [
   "src/app/api/public/properties/route.ts",
   "src/app/api/public/tenants/[tenantSlug]/properties/[propertySlug]/availability/route.ts",
   "src/components/PropertyDirectory.tsx",
+  "src/app/my-wishlist/page.tsx",
   "src/app/properties/page.tsx",
   "src/app/properties/[tenantSlug]/[propertySlug]/page.tsx",
   "src/models/RateLimitBucket.ts",
