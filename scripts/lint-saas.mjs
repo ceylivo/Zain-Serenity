@@ -128,7 +128,8 @@ const files = [
   "src/app/about/page.tsx",
   "src/app/contact/page.tsx",
   "src/components/ThemeProvider.tsx",
-  "src/components/ThemeToggle.tsx"
+  "src/components/ThemeToggle.tsx",
+  "src/components/OfflineStatus.tsx"
 ];
 
 const results = await eslint.lintFiles(files);
