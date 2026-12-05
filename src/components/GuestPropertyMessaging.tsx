@@ -27,7 +27,6 @@ export default function GuestPropertyMessaging({ tenantSlug, propertySlug, local
 
   const load = useCallback(async () => {
     if (status !== "authenticated") return;
-    setLoading(true);
     try {
       const response = await fetch(endpoint, { cache: "no-store" });
       const body = await response.json() as ResponseBody;
