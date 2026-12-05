@@ -34,7 +34,7 @@ export function scoreProperty(input: PropertyRankingInput, maxViews: number, now
   const reviewScore = ((averageRating * reviewCount) + (4.2 * 5)) / (reviewCount + 5) / 5;
   // No historical data is neutral, not a penalty. No-shows carry a higher operational cost.
   const reliabilityScore = reliabilitySample > 0
-    ? Math.max(0, Math.min(1, (completed - cancelled - noShows * 1.5 + reliabilitySample) / (2.5 * reliabilitySample)))
+    ? Math.max(0, Math.min(1, completed / (completed + cancelled + noShows * 1.5)))
     : 0.8;
   const createdAt = input.createdAt instanceof Date ? input.createdAt.getTime() : new Date(input.createdAt).getTime();
   const ageDays = Number.isFinite(createdAt) ? Math.max(0, (now - createdAt) / 86400000) : 90;
