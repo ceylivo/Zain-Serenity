@@ -29,7 +29,7 @@ const NotificationSchema = new Schema<IUserNotification>({
   type: { type: String, enum: NOTIFICATION_TYPES, required: true },
   title: { type: String, required: true, trim: true, maxlength: 120 },
   body: { type: String, required: true, trim: true, maxlength: 500 },
-  href: { type: String, required: true, maxlength: 500, match: /^\\// },
+  href: { type: String, required: true, maxlength: 500, validate: (value: string) => value.startsWith("/") },
   dedupeKey: { type: String, maxlength: 180 },
   readAt: { type: Date },
 }, { timestamps: { createdAt: true, updatedAt: false }, versionKey: false });
