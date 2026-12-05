@@ -118,6 +118,7 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
     discount = fromMinorUnits(promotionPrice.discountMinor, rate.currency);
     taxes = fromMinorUnits(taxMinor, rate.currency);
     total = fromMinorUnits(promotionPrice.taxableSubtotalMinor + taxMinor, rate.currency);
+    if (total <= 0) throw new RangeError("Promotion cannot reduce a reservation to a zero-value stay.");
   } catch (error) {
     if (promotion && error instanceof RangeError) {
       throw new InventoryReservationError("Promotion does not apply to this booking amount.", "PROMOTION_INVALID");
