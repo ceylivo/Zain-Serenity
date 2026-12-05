@@ -2,6 +2,7 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { MessageCircle, Send, Loader2, UserRound, ArrowUpRight } from "lucide-react";
 
@@ -11,6 +12,8 @@ type ResponseBody = { data?: Conversation[]; error?: { message?: string } };
 
 export default function GuestPropertyMessaging({ tenantSlug, propertySlug, locale = "en" }: { tenantSlug: string; propertySlug: string; locale?: "en" | "ur" }) {
   const { status } = useSession();
+  const searchParams = useSearchParams();
+  const bookingId = searchParams.get("bookingId") ?? "";
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
@@ -43,7 +46,7 @@ export default function GuestPropertyMessaging({ tenantSlug, propertySlug, local
     if (!draft.trim() || sending) return;
     setSending(true); setError(""); setNotice("");
     try {
-      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(active ? { conversationId: active.id } : {}), message: draft.trim(), subject: "Property enquiry" }) });
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(active ? { conversationId: active.id } : {}), ...(!active && bookingId ? { bookingId } : {}), message: draft.trim(), subject: "Property enquiry" }) });
       const body = await response.json() as { error?: { message?: string } };
       if (!response.ok) throw new Error(body.error?.message || "Message could not be sent.");
       setDraft(""); setNotice(urdu ? "آپ کا پیغام پراپرٹی کو بھیج دیا گیا ہے۔" : "Your message has been sent to the property.");
