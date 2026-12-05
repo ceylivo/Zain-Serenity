@@ -23,13 +23,18 @@ test("traveller navigation exposes discovery, bookings, saved stays and help on 
   assert.match(nav, /aria-expanded/);
 });
 
-test("traveller help page explains the booking journey without promising unsupported payment or availability guarantees", async () => {
-  const help = await read("../../src/app/help/page.tsx");
-  assert.match(help, /Find the right stay/);
-  assert.match(help, /Choose dates and guests/);
-  assert.match(help, /Review payment details/);
-  assert.match(help, /Keep your trip organised/);
-  assert.match(help, /availability is checked in the reservation flow/i);
+test("traveller help page explains the booking journey through localized message keys", async () => {
+  const help = await read("../../src/components/HelpContent.tsx");
+  const messages = await read("../../src/lib/localeMessages.ts");
+  assert.match(help, /t\("help\.step1\.title"\)/);
+  assert.match(help, /t\("help\.step2\.title"\)/);
+  assert.match(help, /t\("help\.step3\.title"\)/);
+  assert.match(help, /t\("help\.step4\.title"\)/);
+  assert.match(messages, /"help\.step1\.title": "Find the right stay"/);
+  assert.match(messages, /"help\.step2\.title": "Choose dates and guests"/);
+  assert.match(messages, /"help\.step3\.title": "Review payment details"/);
+  assert.match(messages, /"help\.step4\.title": "Keep your trip organised"/);
+  assert.match(messages, /Availability is checked before you submit/);
 });
 
 test("legacy green promotional banner is replaced with the purple-indigo brand", async () => {
