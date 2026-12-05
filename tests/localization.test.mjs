@@ -9,7 +9,7 @@ test("English and Urdu dictionaries provide the same typed traveller message key
   assert.match(messages, /export const localeMessages = \{/);
   assert.match(messages, /en: \{/);
   assert.match(messages, /ur: \{/);
-  for (const key of ["nav.explore", "nav.bookings", "nav.notifications", "help.step1.title", "help.step4.body", "notifications.emptyTitle"]) {
+  for (const key of ["nav.explore", "nav.bookings", "nav.notifications", "help.step1.title", "help.step4.body", "notifications.emptyTitle", "booking.roomType", "booking.promo", "myBookings.title", "myBookings.paymentAttempts"]) {
     assert.ok(messages.includes(`"${key}"`), `Missing locale key: ${key}`);
     assert.equal((messages.match(new RegExp(`"${key}"\\s*:`, "g")) ?? []).length, 2, `Locale key must exist in English and Urdu: ${key}`);
   }
