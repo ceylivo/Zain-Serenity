@@ -58,7 +58,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const { status: authStatus } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const base = useMemo(() => `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}`, [tenantSlug, propertySlug]);
   const [rooms, setRooms] = useState<RoomType[]>([]);
   const [rates, setRates] = useState<RatePlan[]>([]);
