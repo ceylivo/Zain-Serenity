@@ -1,0 +1,143 @@
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { resolveTenantAccess } from "@/lib/tenantAccess";
+import { resolvePublicProperty } from "@/lib/publicProperty";
+import { rateLimit } from "@/lib/rateLimiter";
+import dbConnect from "@/lib/dbConnect";
+import Booking from "@/models/Booking";
+import MessageConversation from "@/models/MessageConversation";
+import ConversationMessage from "@/models/ConversationMessage";
+import User from "@/models/User";
+
+export const runtime = "nodejs";
+type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
+const fail = (message: string, status: number) => NextResponse.json({ error: { message } }, { status });
+
+async function resolveContext(context: Context, userId: string) {
+  const { tenantSlug, propertySlug } = await context.params;
+  const property = await resolvePublicProperty({ tenantSlug, propertySlug });
+  if (!property.ok) return { ok: false as const, response: fail("This property is not available.", 404) };
+  const staff = await resolveTenantAccess({ userId, tenantSlug, propertySlug, permission: "message:read" });
+  const staffCanReply = staff.ok && staff.propertyId?.equals(property.propertyId)
+    ? await resolveTenantAccess({ userId, tenantSlug, propertySlug, permission: "message:reply" })
+    : null;
+  return { ok: true as const, tenantSlug, propertySlug, property, staff: staff.ok && staff.propertyId?.equals(property.propertyId), canReply: Boolean(staffCanReply?.ok) };
+}
+
+export async function GET(_request: Request, context: Context) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId || !mongoose.isValidObjectId(userId)) return fail("Sign in to view messages.", 401);
+  const resolved = await resolveContext(context, userId);
+  if (!resolved.ok) return resolved.response;
+  await dbConnect();
+  const filter = resolved.staff
+    ? { tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId }
+    : { tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, guestUserId: new mongoose.Types.ObjectId(userId) };
+  const conversations = await MessageConversation.find(filter).sort({ lastMessageAt: -1 }).limit(50).lean();
+  const ids = conversations.map((conversation) => conversation._id);
+  const [messages, guests] = await Promise.all([
+    ConversationMessage.find({ conversationId: { $in: ids }, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId }).sort({ createdAt: 1 }).limit(1500).lean(),
+    User.find({ _id: { $in: [...new Set(conversations.map((conversation) => conversation.guestUserId.toString()))] } }).select("name").lean(),
+  ]);
+  const guestNames = new Map(guests.map((guest) => [guest._id.toString(), guest.name]));
+  const data = conversations.map((conversation) => ({
+    id: conversation._id.toString(),
+    subject: conversation.subject,
+    status: conversation.status,
+    bookingId: conversation.bookingId?.toString() ?? null,
+    guestUserId: conversation.guestUserId.toString(),
+    guestName: guestNames.get(conversation.guestUserId.toString()) || "Guest",
+    lastMessageAt: conversation.lastMessageAt,
+    messages: messages.filter((message) => message.conversationId.equals(conversation._id)).slice(-30).map((message) => ({
+      id: message._id.toString(), senderRole: message.senderRole, senderUserId: message.senderUserId.toString(),
+      body: message.body, createdAt: message.createdAt,
+    })),
+  }));
+  return NextResponse.json({ data, capabilities: { staff: resolved.staff, canReply: resolved.canReply } }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request, context: Context) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId || !mongoose.isValidObjectId(userId)) return fail("Sign in before sending a message.", 401);
+  const resolved = await resolveContext(context, userId);
+  if (!resolved.ok) return resolved.response;
+  let input: unknown;
+  try { input = await request.json(); } catch { return fail("Message details must be valid JSON.", 400); }
+  if (!input || typeof input !== "object" || Array.isArray(input)) return fail("A message object is required.", 422);
+  const body = input as Record<string, unknown>;
+  const text = typeof body.message === "string" ? body.message.trim() : "";
+  const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
+  const bookingId = typeof body.bookingId === "string" ? body.bookingId : "";
+  if (text.length < 1 || text.length > 2000) return fail("Messages must contain between 1 and 2,000 characters.", 422);
+  if (conversationId && !mongoose.isValidObjectId(conversationId)) return fail("Invalid conversation reference.", 422);
+  if (bookingId && !mongoose.isValidObjectId(bookingId)) return fail("Invalid booking reference.", 422);
+  const limit = await rateLimit("guest-messaging:" + userId, 30, 60 * 60 * 1000);
+  if (!limit.ok) return fail("You have reached the messaging limit. Try again later.", 429);
+  await dbConnect();
+
+  if (resolved.staff && !resolved.canReply) return fail("Your role can view messages but cannot reply.", 403);
+  const isStaff = resolved.staff && resolved.canReply;
+  let conversation = conversationId
+    ? await MessageConversation.findOne({ _id: conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId })
+    : null;
+
+  if (conversationId && !conversation) return fail("This conversation could not be found.", 404);
+  if (conversation && !isStaff && conversation.guestUserId.toString() !== userId) return fail("You do not have access to this conversation.", 403);
+  if (conversation && !isStaff && conversation.status !== "open") return fail("This conversation is closed.", 409);
+  if (conversation && isStaff && conversation.status !== "open") return fail("This conversation is closed. Reopen it before replying.", 409);
+
+  if (!conversation) {
+    if (isStaff) return fail("Select an existing guest conversation before replying.", 422);
+    if (bookingId) {
+      const booking = await Booking.findOne({ _id: bookingId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, userId }).select("_id").lean();
+      if (!booking) return fail("The booking reference does not belong to your account and this property.", 403);
+    }
+    conversation = await MessageConversation.create({
+      tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId,
+      guestUserId: new mongoose.Types.ObjectId(userId),
+      ...(bookingId ? { bookingId: new mongoose.Types.ObjectId(bookingId) } : {}),
+      subject: typeof body.subject === "string" ? body.subject.trim().slice(0, 120) || "Stay enquiry" : "Stay enquiry",
+      status: "open", lastMessageAt: new Date(), lastMessagePreview: text.slice(0, 180),
+    });
+  } else {
+    conversation.lastMessageAt = new Date();
+    conversation.lastMessagePreview = text.slice(0, 180);
+    await conversation.save();
+  }
+
+  const message = await ConversationMessage.create({
+    tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId,
+    conversationId: conversation._id, senderUserId: new mongoose.Types.ObjectId(userId),
+    senderRole: isStaff ? "staff" : "guest", body: text,
+  });
+  return NextResponse.json({ data: { conversationId: conversation._id.toString(), message: { id: message._id.toString(), senderRole: message.senderRole, body: message.body, createdAt: message.createdAt } } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+}
+
+
+export async function PATCH(request: Request, context: Context) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId || !mongoose.isValidObjectId(userId)) return fail("Sign in to manage conversations.", 401);
+  const resolved = await resolveContext(context, userId);
+  if (!resolved.ok) return resolved.response;
+  if (!resolved.staff || !resolved.canReply) return fail("Staff reply permission is required to manage conversation status.", 403);
+  let input: unknown;
+  try { input = await request.json(); } catch { return fail("Conversation details must be valid JSON.", 400); }
+  if (!input || typeof input !== "object" || Array.isArray(input)) return fail("A conversation status is required.", 422);
+  const body = input as Record<string, unknown>;
+  if (typeof body.conversationId !== "string" || !mongoose.isValidObjectId(body.conversationId) || (body.status !== "open" && body.status !== "closed")) {
+    return fail("Provide a valid conversation and status.", 422);
+  }
+  await dbConnect();
+  const updated = await MessageConversation.findOneAndUpdate(
+    { _id: body.conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId },
+    { $set: { status: body.status } },
+    { new: true }
+  ).select("_id status").lean();
+  if (!updated) return fail("This conversation could not be found.", 404);
+  return NextResponse.json({ data: { conversationId: updated._id.toString(), status: updated.status } }, { headers: { "Cache-Control": "no-store" } });
+}

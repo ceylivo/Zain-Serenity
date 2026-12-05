@@ -22,6 +22,8 @@ export const PERMISSIONS = [
   "payment:refund",
   "report:read",
   "review:moderate",
+  "message:read",
+  "message:reply",
   "audit:read",
 ] as const;
 
@@ -44,6 +46,8 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "payment:read",
     "report:read",
     "review:moderate",
+    "message:read",
+    "message:reply",
   ],
   booking_manager: [
     "property:read",
@@ -52,6 +56,8 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "booking:create",
     "booking:update",
     "booking:cancel",
+    "message:read",
+    "message:reply",
   ],
   payment_verifier: [
     "property:read",
@@ -66,6 +72,8 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "booking:read",
     "booking:create",
     "booking:update",
+    "message:read",
+    "message:reply",
   ],
   housekeeping: ["property:read", "inventory:read", "inventory:housekeeping"],
   analyst: ["tenant:read", "property:read", "report:read"],

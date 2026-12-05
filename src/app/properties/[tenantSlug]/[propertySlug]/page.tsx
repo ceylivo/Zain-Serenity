@@ -9,6 +9,8 @@ import RatePlan from "@/models/RatePlan";
 import PropertyReviews from "@/components/PropertyReviews";
 import RoomImageGallery from "@/components/RoomImageGallery";
 import PropertyLocationMap from "@/components/PropertyLocationMap";
+import GuestPropertyMessaging from "@/components/GuestPropertyMessaging";
+import SaveStayButton from "@/components/SaveStayButton";
 
 type Props = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
 
@@ -91,7 +93,9 @@ export default async function PublicPropertyPage({ params }: Props) {
           })}
         </div> : <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center text-sm text-[var(--muted)]">{isUrdu ? "اس پراپرٹی نے ابھی آن لائن بکنگ کے لیے کمرے شائع نہیں کیے۔" : "This property has not published any rooms for online booking yet."}</div>}
       </section>
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[var(--muted)]">Keep this property in your travel shortlist.</p><div className="flex items-center gap-2"><SaveStayButton tenantSlug={tenantSlug} propertySlug={propertySlug}/><Link href="/my-wishlist" className="text-xs font-semibold text-[var(--accent-strong)] hover:underline">My saved stays</Link></div></div>
       <PropertyLocationMap name={property.name} address={locationLabel} locale={property.locale}/>
+      <GuestPropertyMessaging tenantSlug={tenantSlug} propertySlug={propertySlug} locale={property.locale}/>
       <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug}/>
       <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]"><ShieldCheck className="text-[var(--accent-strong)]" size={20}/><span>{isUrdu ? "براہ راست بکنگ · حتمی دستیابی اور قیمت کی محفوظ تصدیق بکنگ کے وقت ہوتی ہے۔" : "Direct reservation · Final inventory and pricing are verified securely when you book."}</span></footer>
     </div>

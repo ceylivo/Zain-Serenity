@@ -8,9 +8,9 @@ test("experience system documents distinct hospitality brand and accessibility p
   const css = await read("../../src/app/globals.css");
   assert.ok(doc.includes("hospitality marketplace and operating system"));
   assert.ok(doc.includes("prefers-reduced-motion"));
-  assert.ok(css.includes("--background: #f4f7f5"));
-  assert.ok(css.includes("--background: #0c1718"));
-  assert.ok(css.includes("max-width: min(94vw, 2048px)"));
+  assert.ok(css.includes("--background: #f6f7fb"));
+  assert.ok(css.includes("--background: #0b1020"));
+  assert.ok(css.includes("max-width: min(94vw, 6800px)"));
 });
 
 test("workspace guide is discoverable and includes the real owner workflow", async () => {

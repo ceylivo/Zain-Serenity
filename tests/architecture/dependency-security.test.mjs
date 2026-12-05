@@ -4,5 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("cross-spawn lockfile resolves to the patched release", async () => {
   const lock = JSON.parse(await readFile(new URL("../../package-lock.json", import.meta.url), "utf8"));
-  assert.equal(lock.packages["node_modules/cross-spawn"]?.version, "7.1.0");
+  assert.equal(lock.packages["node_modules/cross-spawn"]?.version, "7.1.2");
+  const pkg = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.equal(pkg.overrides?.["cross-spawn"], "7.1.2");
 });

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -12,6 +12,7 @@ const navigation = [
   { href: "/workspace/guide", label: "Getting started", description: "Learn the workspace step by step", icon: BookOpen },
   { href: "/workspace/insights", label: "Performance & insights", description: "Guest demand and booking activity", icon: ChartNoAxesCombined },
   { href: "/workspace/reviews", label: "Reviews & reputation", description: "Moderate verified guest feedback", icon: Star },
+  { href: "/workspace/messages", label: "Guest messages", description: "Talk with travellers and guests", icon: MessageSquare },
   { href: "/workspace/setup", label: "Workspace setup", description: "Organization and property", icon: Settings2 },
   { href: "/workspace/staff", label: "Team & access", description: "Roles and permissions", icon: Users },
   { href: "/workspace/bookings", label: "Bookings", description: "Reservations and guest stays", icon: BedDouble },
