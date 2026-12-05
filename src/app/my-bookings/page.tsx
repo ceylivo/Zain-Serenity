@@ -230,7 +230,7 @@ function MyBookingsContent() {
 export default function MyBookingsPage() {
   const { t } = useLocale();
   return (
-    <Suspense fallback={<main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">Loading your bookings…</main>}>
+    <Suspense fallback={<main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">{t("myBookings.loading")}</main>}>
       <MyBookingsContent />
     </Suspense>
   );
