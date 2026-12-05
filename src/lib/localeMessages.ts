@@ -246,6 +246,10 @@ export const localeMessages = {
     "footer.rights": "All rights reserved.",
     "footer.freeWorkspace": "Core owner workspace is free to use.",
     "footer.designedBy": "Designed and built by",
+    "notifications.messageTitle": "New message",
+    "notifications.messageBody": "A new message is waiting in your property conversation.",
+    "notifications.paymentTitle": "Payment update",
+    "notifications.paymentBody": "Your payment status has changed. Open your booking to review the latest details.",
   },
   ur: {
     "nav.explore": "رہائش تلاش کریں",
@@ -494,6 +498,10 @@ export const localeMessages = {
     "footer.tagline": "آزادانہ رہائش دریافت کریں، براہِ راست بکنگ کریں اور مہمان نوازی کی ٹیموں کو اپنی پراپرٹیز بہتر انداز میں چلانے کے لیے سہولت دیں۔",
     "footer.cta": "رہائش تلاش کریں",
     "offline.body": "آپ آف لائن ہیں۔ پہلے سے محفوظ عوامی صفحات کھل سکتے ہیں، لیکن تازہ دستیابی، بکنگ، ادائیگی اور ورک اسپیس کے لیے انٹرنیٹ ضروری ہے۔",
+    "notifications.messageTitle": "نیا پیغام",
+    "notifications.messageBody": "آپ کی پراپرٹی سے متعلق گفتگو میں نیا پیغام موجود ہے۔",
+    "notifications.paymentTitle": "ادائیگی کی تازہ صورتحال",
+    "notifications.paymentBody": "آپ کی ادائیگی کی صورتحال تبدیل ہوئی ہے۔ تازہ تفصیلات دیکھنے کے لیے اپنی بکنگ کھولیں۔",
   },
 } as const;
 
