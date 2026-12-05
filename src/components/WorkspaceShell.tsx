@@ -8,6 +8,7 @@ import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLocale } from "@/components/LocaleProvider";
+import NotificationUnreadBadge from "@/components/NotificationUnreadBadge";
 
 const navigation = [
   { href: "/workspace", labelKey: "workspace.overview", descriptionKey: "workspace.overviewDesc", icon: LayoutDashboard },
@@ -44,7 +45,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     return <Link key={item.href} href={item.href} onClick={() => mobile && setMobileOpen(false)} aria-current={selected ? "page" : undefined}
       className={`group flex items-start gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 ${selected ? "bg-[var(--surface-muted)] text-[var(--foreground)] ring-1 ring-[var(--accent)]/30" : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"}`}>
       <Icon size={18} className={selected ? "mt-0.5 shrink-0 text-[var(--accent-strong)]" : "mt-0.5 shrink-0 opacity-65"} />
-      <span className="min-w-0"><span className="block font-semibold">{t(item.labelKey)}</span><span className="mt-0.5 block text-xs font-normal opacity-70">{t(item.descriptionKey)}</span></span>
+      <span className="min-w-0"><span className="flex items-center gap-2 font-semibold">{t(item.labelKey)}{item.href === "/workspace/notifications" ? <NotificationUnreadBadge /> : null}</span><span className="mt-0.5 block text-xs font-normal opacity-70">{t(item.descriptionKey)}</span></span>
     </Link>;
   });
 
