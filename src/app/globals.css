@@ -232,3 +232,19 @@ h1, h2, h3, h4, button, input, select, textarea { font-family: inherit; }
 .zs-soft-pulse { animation: zs-soft-pulse 5s ease-in-out infinite; }
 @keyframes zs-soft-pulse { 0%,100% { opacity: .72; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .zs-float, .zs-soft-pulse { animation: none !important; } }
+
+
+/* Distinct editorial hierarchy for the traveller-facing experience. */
+.public-site h1, .public-site h2 {
+  font-family: var(--font-editorial), "Iowan Old Style", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -.035em;
+}
+.public-site h3, .public-site h4 { font-family: var(--font-ui), "Avenir Next", sans-serif; }
+button:not(:disabled), [role="button"] {
+  transition-property: transform, box-shadow, background-color, border-color, color, opacity;
+  transition-duration: .18s;
+  transition-timing-function: cubic-bezier(.2,.7,.2,1);
+}
+button:not(:disabled):active, [role="button"]:active { transform: scale(.985); }
+button:disabled { cursor: not-allowed; }
