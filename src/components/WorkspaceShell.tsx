@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent, Bell } from "lucide-react";
 import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -20,6 +20,7 @@ const navigation = [
   { href: "/workspace/room-timeline", label: "Room timeline", description: "Daily property operations", icon: CalendarClock },
   { href: "/workspace/inventory", label: "Inventory & rates", description: "Availability and pricing", icon: Boxes },
   { href: "/workspace/promotions", label: "Promotions", description: "Campaigns and coupon codes", icon: BadgePercent },
+  { href: "/workspace/notifications", label: "Notifications", description: "Booking and account activity", icon: Bell },
   { href: "/workspace/inventory-reconciliation", label: "Inventory audit", description: "Tracked block history", icon: ClipboardList },
   { href: "/workspace/housekeeping", label: "Housekeeping", description: "Cleaning and room readiness", icon: SprayCan },
   { href: "/workspace/maintenance", label: "Maintenance", description: "Repairs and work orders", icon: Wrench },
