@@ -38,7 +38,28 @@ export default function GuestPropertyMessaging({ tenantSlug, propertySlug, local
     finally { setLoading(false); }
   }, [endpoint, status]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const body = await response.json() as ResponseBody;
+        if (!response.ok) throw new Error(body.error?.message || "Unable to load messages.");
+        if (active) {
+          const rows = Array.isArray(body.data) ? body.data : [];
+          setConversations(rows);
+          setConversationId(current => rows.some(row => row.id === current) ? current : rows[0]?.id ?? "");
+          setError("");
+        }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Unable to load messages.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [endpoint, status]);
 
   async function send(event: FormEvent) {
     event.preventDefault();
