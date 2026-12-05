@@ -28,7 +28,7 @@
     "nodemailer10": "npm:nodemailer@10.6.1",
     "react": "19.2.8",
     "react-datepicker": "^9.1.0",
-    "react-dom": "19.2.8",
+    "react-dom": "19.3.1",
     "recharts": "^3.10.1",
     "three": "^0.185.1"
   },
