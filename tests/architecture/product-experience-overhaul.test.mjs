@@ -87,3 +87,12 @@ test("saved stays remain private to the signed-in guest and discovery ranking pe
   assert.match(discovery, /reliabilityRows/);
   assert.match(discovery, /noShowBookings/);
 });
+
+test("platform owner command center reports guest messaging operations without exposing private message content", async () => {
+  const page = await read("../../src/app/platform/page.tsx");
+  assert.match(page, /MessageConversation\.countDocuments/);
+  assert.match(page, /ConversationMessage\.countDocuments/);
+  assert.match(page, /Open guest conversations/);
+  assert.match(page, /Guest messages · 30 days/);
+  assert.doesNotMatch(page, /ConversationMessage\.find/);
+});
