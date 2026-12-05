@@ -4,6 +4,8 @@ import dbConnect from "@/lib/dbConnect";
 import InventoryDay from "@/models/InventoryDay";
 import RoomType from "@/models/RoomType";
 import Booking from "@/models/Booking";
+import Membership from "@/models/Membership";
+import Notification from "@/models/Notification";
 import RatePlan from "@/models/RatePlan";
 import Promotion from "@/models/Promotion";
 import PromotionRedemption from "@/models/PromotionRedemption";
@@ -213,6 +215,33 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
           code: promotion.code, currency: rate.currency, discountAmount: discount,
         }], { session });
       }
+
+      const staffRecipients = await Membership.find({
+        tenantId: input.tenantId,
+        status: "active",
+        $or: [
+          { role: "tenant_owner" },
+          { role: { $in: ["property_manager", "booking_manager", "receptionist"] }, propertyIds: input.propertyId },
+        ],
+      }).select("userId").session(session).lean();
+      const recipientIds = new Map(staffRecipients.map((member) => [member.userId.toString(), member.userId]));
+      recipientIds.set(input.userId, new mongoose.Types.ObjectId(input.userId));
+      const notifications = [...recipientIds.entries()].map(([recipientId, userId]) => {
+        const isGuest = recipientId === input.userId;
+        return {
+          recipientUserId: userId,
+          tenantId: input.tenantId,
+          propertyId: input.propertyId,
+          type: "booking_created" as const,
+          title: isGuest ? "Your booking is reserved" : "New booking received",
+          body: isGuest
+            ? "Your stay has been reserved. Review your booking and payment options."
+            : `A new reservation was created for ${nights.length} night(s).`,
+          href: isGuest ? "/my-bookings" : "/workspace/bookings",
+          dedupeKey: `booking.created:${booking._id.toString()}`,
+        };
+      });
+      await Notification.create(notifications, { session });
       bookingId = booking._id;
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
 
