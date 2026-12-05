@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         "/reset-password",
         "/verify",
         "/my-bookings",
+        "/notifications",
         "/my-wishlist",
       ],
     },

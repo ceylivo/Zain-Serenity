@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useState } from "react";
-import { ArrowUpRight, Bookmark, CalendarCheck2, CircleHelp, Menu, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, CalendarCheck2, CircleHelp, Bell, Menu, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const links = [
   { href: "/properties", label: "Explore stays" },
   { href: "/my-bookings", label: "My bookings", icon: CalendarCheck2 },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/my-wishlist", label: "Saved stays", icon: Bookmark },
   { href: "/help", label: "Help", icon: CircleHelp },
 ];
