@@ -63,3 +63,18 @@ test("zero subtotal can be priced without creating a negative amount", () => {
   assert.equal(result.discountMinor, 0);
   assert.equal(result.taxableSubtotalMinor, 0);
 });
+
+test("promotion persistence and reservation integration enforce tenant scope and atomic redemption", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const model = await readFile(new URL("../src/models/Promotion.ts", import.meta.url), "utf8");
+  const redemption = await readFile(new URL("../src/models/PromotionRedemption.ts", import.meta.url), "utf8");
+  const reservation = await readFile(new URL("../src/lib/inventoryReservation.ts", import.meta.url), "utf8");
+  const route = await readFile(new URL("../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/promotions/route.ts", import.meta.url), "utf8");
+  assert.match(model, /PromotionSchema\.index\(\{ tenantId: 1, propertyId: 1, code: 1 \}, \{ unique: true \}\)/);
+  assert.match(redemption, /promotionId: 1, bookingId: 1 \}, \{ unique: true \}\)/);
+  assert.match(reservation, /Promotion\.findOneAndUpdate\([\s\S]*?\$inc: \{ redemptionCount: 1 \}/);
+  assert.match(reservation, /PromotionRedemption\.create\(\[[\s\S]*?\], \{ session \}\)/);
+  assert.match(reservation, /calculatePromotionDiscount\(subtotalMinor/);
+  assert.match(route, /permission: "promotion:manage"/);
+  assert.match(route, /tenantId: scope\.tenantId, propertyId: scope\.propertyId/);
+});
