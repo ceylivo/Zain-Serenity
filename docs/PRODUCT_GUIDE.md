@@ -1,6 +1,6 @@
 # Zain Serenity — Product Guide and Route Catalogue
 
-Last reviewed: 2026-12-04. This guide describes the code currently in this repository, not future roadmap promises.
+Last reviewed: 2026-12-06. This guide describes the code currently in this repository, not future roadmap promises.
 
 ## What is Zain Serenity?
 
