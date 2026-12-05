@@ -10,7 +10,9 @@ test("experience system documents distinct hospitality brand and accessibility p
   assert.ok(doc.includes("prefers-reduced-motion"));
   assert.ok(css.includes("--background: #f6f7fb"));
   assert.ok(css.includes("--background: #0b1020"));
-  assert.ok(css.includes("max-width: min(94vw, 6800px)"));
+  assert.ok(css.includes("max-width: min(82vw, 1760px)"));
+  assert.ok(css.includes("max-width: min(78vw, 1920px)"));
+  assert.ok(!css.includes("max-width: min(94vw, 6800px)"));
 });
 
 test("workspace guide is discoverable and includes the real owner workflow", async () => {
