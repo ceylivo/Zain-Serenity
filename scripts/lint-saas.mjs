@@ -18,6 +18,8 @@ const files = [
   "src/models/Promotion.ts",
   "src/models/PromotionRedemption.ts",
   "src/models/Notification.ts",
+  "src/models/MessageConversation.ts",
+  "src/models/ConversationMessage.ts",
   "src/components/NotificationInbox.tsx",
   "src/components/LocaleProvider.tsx",
   "src/components/LanguageSwitcher.tsx",
@@ -75,7 +77,7 @@ const files = [
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/receipt/route.ts",
   "src/app/workspace/messages/page.tsx",
   "tests/message-notifications.test.mjs",
-  "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/verify/route.ts",
+
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/collect-cash/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/refunds/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/reconciliation/route.ts",
