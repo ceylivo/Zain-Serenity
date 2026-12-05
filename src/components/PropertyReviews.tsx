@@ -27,7 +27,19 @@ export default function PropertyReviews({ tenantSlug, propertySlug, locale = "en
     setData(body.data as Payload);
   }, [endpoint, urdu]);
 
-  useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : (urdu ? "مہمانوں کے جائزے لوڈ نہیں ہو سکے۔" : "Guest reviews could not be loaded."))); }, [refresh, urdu]);
+  useEffect(() => {
+    let active = true;
+    fetch(endpoint)
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error?.message || (urdu ? "مہمانوں کے جائزے لوڈ نہیں ہو سکے۔" : "Guest reviews could not be loaded."));
+        if (active) setData(body.data as Payload);
+      })
+      .catch(cause => {
+        if (active) setError(cause instanceof Error ? cause.message : (urdu ? "مہمانوں کے جائزے لوڈ نہیں ہو سکے۔" : "Guest reviews could not be loaded."));
+      });
+    return () => { active = false; };
+  }, [endpoint, urdu]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
