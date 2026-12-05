@@ -88,7 +88,6 @@ export default function PromotionsWorkspacePage() {
   useEffect(() => {
     if (!base) return;
     let active = true;
-    setLoading(true);
     void loadPromotions().catch((cause) => {
       if (active) setError(cause instanceof Error ? cause.message : "Unable to load promotions.");
     }).finally(() => { if (active) setLoading(false); });
@@ -146,8 +145,8 @@ export default function PromotionsWorkspacePage() {
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900">{notice}</div>}
         <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">Tenant<select className={input} value={tenantSlug} onChange={(event) => { setProperties([]); setPropertySlug(""); setTenantSlug(event.target.value); }}><option value="">Choose tenant</option>{memberships.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label>
-          <label className="text-sm font-medium text-slate-700">Property<select className={input} value={propertySlug} onChange={(event) => setPropertySlug(event.target.value)}><option value="">Choose property</option>{properties.map((item) => <option key={item._id} value={item.slug}>{item.name} · {item.currency}</option>)}</select></label>
+          <label className="text-sm font-medium text-slate-700">Tenant<select className={input} value={tenantSlug} onChange={(event) => { setLoading(true); setProperties([]); setPromotions([]); setPropertySlug(""); setTenantSlug(event.target.value); }}><option value="">Choose tenant</option>{memberships.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label>
+          <label className="text-sm font-medium text-slate-700">Property<select className={input} value={propertySlug} onChange={(event) => { setLoading(true); setPropertySlug(event.target.value); }}><option value="">Choose property</option>{properties.map((item) => <option key={item._id} value={item.slug}>{item.name} · {item.currency}</option>)}</select></label>
         </section>
         {!tenantSlug || !propertySlug ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600"><Building2 className="mx-auto mb-3" size={30}/>Select a tenant and property to manage campaigns.</div> : <>
           {canManage && <form onSubmit={createPromotion} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3">
