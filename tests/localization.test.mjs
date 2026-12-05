@@ -64,7 +64,7 @@ test("property details respect the traveller cookie and pass locale to guest wid
   const reviews = await read("../src/components/PropertyReviews.tsx");
   const gallery = await read("../src/components/RoomImageGallery.tsx");
   const save = await read("../src/components/SaveStayButton.tsx");
-  assert.match(property, /cookies\(\).*zs-locale/);
+  assert.match(property, /cookies\(\)[\s\S]*zs-locale/);
   assert.match(property, /preferredLocale === "ur"/);
   assert.match(property, /locale=\{locale\}/);
   assert.match(reviews, /urdu \? "مہمانوں کے تجربات"/);
