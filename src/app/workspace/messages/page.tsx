@@ -24,6 +24,7 @@ export default function WorkspaceMessagesPage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [statusBusy, setStatusBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const membership = useMemo(() => memberships.find(item => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
@@ -78,6 +79,7 @@ export default function WorkspaceMessagesPage() {
   }, [tenantSlug]);
 
   useEffect(() => { if (endpoint) void load(); }, [endpoint, load]);
+  useEffect(() => { if (!endpoint) return; const timer = window.setInterval(() => void load(), 20000); return () => window.clearInterval(timer); }, [endpoint, load]);
 
   async function send() {
     if (!selected || !draft.trim() || sending) return;
@@ -89,6 +91,19 @@ export default function WorkspaceMessagesPage() {
       setDraft(""); setNotice("Reply sent."); await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Message could not be sent."); }
     finally { setSending(false); }
+  }
+
+  async function changeConversationStatus() {
+    if (!selected || statusBusy) return;
+    setStatusBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(endpoint, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: selected.id, status: selected.status === "open" ? "closed" : "open" }) });
+      const body = await response.json() as Api<unknown>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to update conversation status.");
+      setNotice(selected.status === "open" ? "Conversation closed." : "Conversation reopened.");
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update conversation status."); }
+    finally { setStatusBusy(false); }
   }
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center text-sm text-[var(--muted)]"><Loader2 className="mr-2 animate-spin" size={18}/>Loading inbox…</div>;
@@ -116,7 +131,7 @@ export default function WorkspaceMessagesPage() {
       </aside>
       <section className="zs-glass flex min-h-[620px] flex-col overflow-hidden rounded-3xl">
         {selected ? <>
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-[var(--surface-muted)] p-2.5 text-[var(--accent-strong)]"><UserRound size={18}/></span><div className="min-w-0"><h2 className="truncate font-semibold">{selected.guestName}</h2><p className="text-xs text-[var(--muted)]">{selected.subject} · {selected.bookingId ? "Booking linked" : "Pre-booking"}</p></div></div><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide">{selected.status}</span></div>
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-[var(--surface-muted)] p-2.5 text-[var(--accent-strong)]"><UserRound size={18}/></span><div className="min-w-0"><h2 className="truncate font-semibold">{selected.guestName}</h2><p className="text-xs text-[var(--muted)]">{selected.subject} · {selected.bookingId ? "Booking linked" : "Pre-booking"}</p></div></div><div className="flex items-center gap-2"><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide">{selected.status}</span><button type="button" onClick={() => void changeConversationStatus()} disabled={statusBusy} className="rounded-xl border border-[var(--border)] px-3 py-2 text-[10px] font-semibold text-[var(--accent-strong)] disabled:opacity-50">{statusBusy ? "Saving…" : selected.status === "open" ? "Close thread" : "Reopen thread"}</button></div></div>
           <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
             {selected.messages.map(message => <div key={message.id} className={`flex ${message.senderRole === "staff" ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${message.senderRole === "staff" ? "bg-[var(--accent-strong)] text-white" : "bg-[var(--surface-muted)] text-[var(--foreground)]"}`}><p className="whitespace-pre-wrap text-sm leading-6">{message.body}</p><p className={`mt-2 text-[10px] ${message.senderRole === "staff" ? "text-white/70" : "text-[var(--muted)]"}`}>{message.senderRole === "staff" ? "Your team" : selected.guestName} · {new Date(message.createdAt).toLocaleString()}</p></div></div>)}
           </div>
