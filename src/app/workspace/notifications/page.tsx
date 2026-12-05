@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Bell, CheckCheck, Loader2, RefreshCw } from "lucide-react";
+
+type NotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  href: string;
+  readAt?: string | null;
+  createdAt: string;
+};
+type ApiBody = { data?: NotificationItem[]; unreadCount?: number; error?: { message?: string } };
+
+export default function NotificationsPage() {
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+
+  const load = async (mode: "all" | "unread" = filter) => {
+    setError("");
+    const response = await fetch(`/api/notifications?limit=100${mode === "unread" ? "&unread=true" : ""}`, { cache: "no-store" });
+    const body = await response.json() as ApiBody;
+    if (!response.ok) throw new Error(body.error?.message || "Unable to load notifications.");
+    setItems(Array.isArray(body.data) ? body.data : []);
+    setUnreadCount(body.unreadCount ?? 0);
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/notifications?limit=100", { cache: "no-store" })
+      .then(async (response) => {
+        const body = await response.json() as ApiBody;
+        if (!response.ok) throw new Error(body.error?.message || "Unable to load notifications.");
+        if (active) {
+          setItems(Array.isArray(body.data) ? body.data : []);
+          setUnreadCount(body.unreadCount ?? 0);
+        }
+      })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load notifications."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const markRead = async (id: string) => {
+    const response = await fetch(`/api/notifications/${encodeURIComponent(id)}`, { method: "PATCH" });
+    if (!response.ok) throw new Error("Unable to update notification.");
+    setItems((current) => current.map((item) => item.id === id ? { ...item, readAt: new Date().toISOString() } : item));
+    setUnreadCount((current) => Math.max(0, current - 1));
+  };
+
+  const markAllRead = async () => {
+    setSaving(true); setError("");
+    try {
+      const response = await fetch("/api/notifications", { method: "PATCH" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "Unable to mark notifications as read.");
+      const readAt = new Date().toISOString();
+      setItems((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
+      setUnreadCount(0);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update notifications.");
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-sm font-semibold uppercase tracking-wide text-indigo-700">Your activity</p><h1 className="mt-1 text-3xl font-bold text-slate-950">Notifications</h1><p className="mt-2 text-sm text-slate-600">Booking updates and important activity for your account and properties.</p></div>
+          <div className="flex items-center gap-2"><span className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-800">{unreadCount} unread</span><button type="button" onClick={() => void markAllRead()} disabled={saving || unreadCount === 0} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50">{saving ? <Loader2 size={15} className="animate-spin"/> : <CheckCheck size={15}/>}Mark all read</button></div>
+        </header>
+        {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
+        <div className="flex items-center justify-between">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => { setFilter("all"); void load("all").catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load notifications.")); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${filter === "all" ? "bg-indigo-700 text-white" : "text-slate-600"}`}>All</button><button type="button" onClick={() => { setFilter("unread"); void load("unread").catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load notifications.")); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${filter === "unread" ? "bg-indigo-700 text-white" : "text-slate-600"}`}>Unread</button></div>
+          <button type="button" onClick={() => void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to refresh."))} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600"><RefreshCw size={15}/>Refresh</button>
+        </div>
+        {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin"/>Loading your notifications…</div> : items.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"><Bell className="mx-auto mb-3 text-slate-400" size={30}/><h2 className="font-semibold text-slate-900">You’re all caught up</h2><p className="mt-1 text-sm text-slate-500">New booking and account activity will appear here.</p></div> : <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {items.map((item) => <article key={item.id} className={`flex gap-3 p-4 sm:p-5 ${item.readAt ? "" : "bg-indigo-50/50"}`}>
+            <div className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${item.readAt ? "bg-slate-200" : "bg-indigo-600"}`} aria-label={item.readAt ? "Read" : "Unread"}/>
+            <div className="min-w-0 flex-1"><p className="font-semibold text-slate-950">{item.title}</p><p className="mt-1 text-sm leading-6 text-slate-600">{item.body}</p><p className="mt-2 text-xs text-slate-400">{new Date(item.createdAt).toLocaleString()}</p></div>
+            <Link href={item.href} onClick={() => { if (!item.readAt) void markRead(item.id).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to mark notification read.")); }} className="shrink-0 self-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open</Link>
+          </article>)}
+        </div>}
+      </div>
+    </main>
+  );
+}
