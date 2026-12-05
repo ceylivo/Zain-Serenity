@@ -10,13 +10,14 @@ export default function SaveStayButton({ tenantSlug, propertySlug, locale = "en"
   const { status } = useSession();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [checkedKey, setCheckedKey] = useState("");
+  const ready = status !== "authenticated" || checkedKey === `${tenantSlug}:${propertySlug}`;
   useEffect(() => {
-    if (status !== "authenticated") { setReady(true); return; }
+    if (status !== "authenticated") return;
     let active = true;
     void fetch("/api/wishlist", { cache: "no-store" }).then(response => response.json()).then(body => {
       if (active && Array.isArray(body.data)) setSaved(body.data.some((item: { tenantSlug: string; slug: string }) => item.tenantSlug === tenantSlug && item.slug === propertySlug));
-    }).catch(() => undefined).finally(() => { if (active) setReady(true); });
+    }).catch(() => undefined).finally(() => { if (active) setCheckedKey(`${tenantSlug}:${propertySlug}`); });
     return () => { active = false; };
   }, [status, tenantSlug, propertySlug]);
   async function toggle() {
