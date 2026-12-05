@@ -47,8 +47,8 @@ test("authentication pages keep dark surfaces and primary button text readable",
       };
     });
 
-    expect(surfaces.pageBackground).toBe("rgb(12, 23, 24)");
-    expect(surfaces.cardBackground).toBe("rgb(19, 35, 36)");
+    expect(surfaces.pageBackground).toBe("rgb(11, 16, 32)");
+    expect(surfaces.cardBackground).toBe("rgb(18, 26, 45)");
 
     const buttonColors = await submit.evaluate((element) => {
       const style = getComputedStyle(element);
