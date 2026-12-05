@@ -18,6 +18,7 @@ test("notification inbox and mark-read APIs always scope by the authenticated re
   assert.match(list, /recipientUserId: new mongoose\.Types\.ObjectId\(userId\)/);
   assert.match(list, /Notification\.updateMany\([\s\S]*?recipientUserId: new mongoose\.Types\.ObjectId\(userId\)/);
   assert.match(single, /_id: new mongoose\.Types\.ObjectId\(notificationId\), recipientUserId: new mongoose\.Types\.ObjectId\(userId\)/);
+  assert.match(robots, /"\/notifications"/);
 });
 
 test("booking and notifications commit in the same inventory transaction", async () => {
