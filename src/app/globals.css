@@ -248,3 +248,11 @@ button:not(:disabled), [role="button"] {
 }
 button:not(:disabled):active, [role="button"]:active { transform: scale(.985); }
 button:disabled { cursor: not-allowed; }
+
+/* Urdu script fallback and right-to-left traveller/workspace layout. */
+html[lang="ur"] body {
+  font-family: "Noto Naskh Arabic", "Noto Nastaliq Urdu", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+html[dir="rtl"] { direction: rtl; }
+html[dir="rtl"] .skip-link { right: 1rem; left: auto; }
