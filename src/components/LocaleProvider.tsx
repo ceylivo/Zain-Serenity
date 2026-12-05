@@ -18,7 +18,7 @@ export default function LocaleProvider({ children, initialLocale }: { children: 
     return () => window.removeEventListener("zs-locale-change", onChange);
   }, []);
   const getSnapshot = useCallback((): Locale => (
-    document.cookie.split("; ").some((entry) => entry === "zs-locale=ur") ? "ur" : "en"
+    document.cookie.split(";").some((entry) => entry.trim() === "zs-locale=ur") ? "ur" : "en"
   ), []);
   const getServerSnapshot = useCallback(() => initialLocale, [initialLocale]);
   const locale = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
