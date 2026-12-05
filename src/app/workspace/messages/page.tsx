@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loader2 } from "lucide-react";
@@ -11,7 +11,7 @@ type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string
 type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; messages: Message[] };
 type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: boolean; canReply: boolean } };
 
-export default function WorkspaceMessagesPage() {
+function WorkspaceMessagesContent() {
   const { status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -164,4 +164,12 @@ export default function WorkspaceMessagesPage() {
       </section>
     </div>}
   </div>;
+}
+
+export default function WorkspaceMessagesPage() {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-7xl px-4 py-10 text-sm text-slate-500">Loading guest messages…</main>}>
+      <WorkspaceMessagesContent />
+    </Suspense>
+  );
 }
