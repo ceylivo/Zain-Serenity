@@ -68,7 +68,7 @@ export default function PropertyDirectory() {
     <div className="mx-auto max-w-7xl space-y-10">
       <header className="relative isolate overflow-hidden rounded-[2rem] bg-[#11152e] px-6 py-10 text-white shadow-2xl shadow-indigo-950/10 sm:px-10 sm:py-14">
         <div className="absolute -right-24 -top-40 -z-10 h-[32rem] w-[32rem] rounded-full border border-white/10"/><div className="absolute -right-4 -top-20 -z-10 h-[24rem] w-[24rem] rounded-full border border-white/10"/><div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_75%_0%,rgba(119,120,242,.35),transparent_48%),linear-gradient(120deg,#11152e,#252a52)]"/>
-        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-[#b8b9ff]"><Sparkles size={14}/> Independent stays, discovered directly</p>
+        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-[#b8b9ff]"><Sparkles size={14}/> {t("directory.heroEyebrow")}</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-[-.04em] sm:text-5xl">{t("directory.heroTitle")}</h1>
         <p className="mt-4 max-w-2xl text-sm leading-7 text-white/70 sm:text-base">{t("directory.heroDescription")}</p>
         <form onSubmit={event => { event.preventDefault(); setPage(1); window.dispatchEvent(new CustomEvent("zs:track", { detail: { eventName: "search", path: window.location.pathname } })); }} className="mt-8 grid gap-2 rounded-2xl border border-white/15 bg-white p-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_.7fr_auto]">
