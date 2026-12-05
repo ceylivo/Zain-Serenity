@@ -47,9 +47,10 @@ export async function POST(request: Request, context: RouteContext) {
   const guests = readInteger(body.guests, { min: 1, max: 50 });
   const children = body.children === undefined ? 0 : readInteger(body.children, { min: 0, max: 50 });
   const specialRequests = body.specialRequests === undefined ? "" : readString(body.specialRequests, { max: 2000 });
+  const promotionCode = body.promotionCode === undefined ? "" : readString(body.promotionCode, { min: 3, max: 32 });
 
   if (!roomTypeId || !mongoose.isValidObjectId(roomTypeId) || !ratePlanId || !mongoose.isValidObjectId(ratePlanId) ||
-      !isValidDateOnly(checkIn) || !isValidDateOnly(checkOut) || guests === null || children === null || specialRequests === null) {
+      !isValidDateOnly(checkIn) || !isValidDateOnly(checkOut) || guests === null || children === null || specialRequests === null || promotionCode === null) {
     return errorResponse("VALIDATION_ERROR", "Provide valid room type, rate plan, dates, guest counts and special requests.", 422);
   }
 
@@ -74,7 +75,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ data: booking }, { status: 201 });
   } catch (error) {
     if (error instanceof InventoryReservationError) {
-      const status = error.code === "INSUFFICIENT_INVENTORY" || error.code === "INVENTORY_INCONSISTENT" ? 409
+      const status = error.code === "INSUFFICIENT_INVENTORY" || error.code === "INVENTORY_INCONSISTENT" || error.code === "PROMOTION_LIMIT_REACHED" ? 409
         : error.code === "TRANSACTION_UNAVAILABLE" ? 503
         : error.code === "RESERVATION_FAILED" ? 500
         : 422;
@@ -142,7 +143,7 @@ export async function GET(request: Request, context: RouteContext) {
 
   const [items, total] = await Promise.all([
     Booking.find(filter)
-      .select("userId roomId roomTypeId physicalRoomId ratePlanId checkIn checkOut guests children totalPrice currency pricing paymentStatus status specialRequests bookingSource guestContact createdByUserId createdAt updatedAt")
+      .select("userId roomId roomTypeId physicalRoomId ratePlanId checkIn checkOut guests children totalPrice currency pricing paymentStatus status specialRequests bookingSource guestContact createdByUserId promotionId promotionCode pricing createdAt updatedAt")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

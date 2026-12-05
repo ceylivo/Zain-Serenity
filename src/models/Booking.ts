@@ -10,6 +10,8 @@ export interface IBooking {
   roomTypeId?: mongoose.Types.ObjectId;
   physicalRoomId?: mongoose.Types.ObjectId | null;
   ratePlanId?: mongoose.Types.ObjectId;
+  promotionId?: mongoose.Types.ObjectId;
+  promotionCode?: string;
   checkIn: Date;
   checkOut: Date;
   guests: number;
@@ -34,6 +36,8 @@ const BookingSchema = new Schema<IBooking>({
   roomTypeId: { type: Schema.Types.ObjectId, ref: "RoomType", index: true },
   physicalRoomId: { type: Schema.Types.ObjectId, ref: "PhysicalRoom", default: null },
   ratePlanId: { type: Schema.Types.ObjectId, ref: "RatePlan" },
+  promotionId: { type: Schema.Types.ObjectId, ref: "Promotion", index: true },
+  promotionCode: { type: String, uppercase: true, trim: true, maxlength: 32 },
   checkIn: { type: Date, required: true },
   checkOut: { type: Date, required: true },
   guests: { type: Number, required: true, min: 1, max: 50 },
