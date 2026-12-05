@@ -47,6 +47,8 @@ test("guest messaging is tenant/property scoped, rate limited and only linked to
   assert.match(route, /permission: "message:read"/);
   assert.match(route, /permission: "message:reply"/);
   assert.match(route, /rateLimit/);
+  assert.match(route, /export async function PATCH/);
+  assert.match(route, /status: body.status/);
   assert.match(route, /guestUserId: new mongoose.Types.ObjectId\(userId\)/);
   assert.match(route, /userId \}/);
   assert.match(route, /maxlength: 2000|text.length > 2000/);
