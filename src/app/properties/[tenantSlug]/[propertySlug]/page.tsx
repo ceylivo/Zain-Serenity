@@ -100,7 +100,7 @@ export default async function PublicPropertyPage({ params }: Props) {
       <PropertyLocationMap name={property.name} address={locationLabel} locale={locale}/>
       <GuestPropertyMessaging tenantSlug={tenantSlug} propertySlug={propertySlug} locale={locale}/>
       <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug} locale={locale}/>
-      <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]"><ShieldCheck className="text-[var(--accent-strong)]" size={20}/><span>{isUrdu ? "براہ راست بکنگ · حتمی دستیابی اور قیمت کی محفوظ تصدیق بکنگ کے وقت ہوتی ہے۔" : "Direct reservation · {isUrdu ? "براہ راست ریزرویشن · بکنگ کے وقت دستیابی اور قیمت کی محفوظ تصدیق کی جاتی ہے۔" : "Direct reservation · Final inventory and pricing are verified securely when you book."}"}</span></footer>
+      <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]"><ShieldCheck className="text-[var(--accent-strong)]" size={20}/><span>{isUrdu ? "براہ راست ریزرویشن · بکنگ کے وقت دستیابی اور قیمت کی محفوظ تصدیق کی جاتی ہے۔" : "Direct reservation · Final inventory and pricing are verified securely when you book."}</span></footer>
     </div>
   </main>;
 }
