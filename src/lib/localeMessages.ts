@@ -240,6 +240,11 @@ export const localeMessages = {
     "footer.terms": "Terms of service",
     "footer.tagline": "Discover independent places to stay, book directly and give hospitality teams a better way to run their properties.",
     "footer.cta": "Explore stays",
+    "directory.noDescription": "Explore room options, amenities and published rates.",
+    "footer.emailUs": "Email us",
+    "footer.rights": "All rights reserved.",
+    "footer.freeWorkspace": "Core owner workspace is free to use.",
+    "footer.designedBy": "Designed and built by",
   },
   ur: {
     "nav.explore": "رہائش تلاش کریں",
@@ -418,6 +423,11 @@ export const localeMessages = {
     "payment.cash": "آمد پر نقد ادائیگی",
     "payment.stripe": "کریڈٹ یا ڈیبٹ کارڈ (Stripe)",
 
+    "directory.noDescription": "کمروں، سہولیات اور شائع شدہ قیمتوں کی تفصیلات دیکھیں۔",
+    "footer.emailUs": "ہمیں ای میل کریں",
+    "footer.rights": "تمام حقوق محفوظ ہیں۔",
+    "footer.freeWorkspace": "مالکان کے لیے بنیادی ورک اسپیس مفت ہے۔",
+    "footer.designedBy": "تیار کردہ",
   },
 } as const;
 
