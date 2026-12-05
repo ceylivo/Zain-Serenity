@@ -217,7 +217,7 @@ export async function PATCH(request: Request, context: Context) {
   if (!userId || !mongoose.isValidObjectId(userId)) return fail("Sign in to manage conversations.", 401);
   const resolved = await resolveContext(context, userId);
   if (!resolved.ok) return resolved.response;
-  if (!resolved.staff || !resolved.canReply) return fail("Staff reply permission is required to manage conversation status.", 403);
+  if (!resolved.staff) return fail("Staff message access is required.", 403);
   let input: unknown;
   try { input = await request.json(); } catch { return fail("Conversation details must be valid JSON.", 400); }
   if (!input || typeof input !== "object" || Array.isArray(input)) return fail("A conversation status is required.", 422);
@@ -236,6 +236,7 @@ export async function PATCH(request: Request, context: Context) {
     );
     return NextResponse.json({ data: { conversationId: conversation._id.toString(), markedRead: result.modifiedCount } }, { headers: { "Cache-Control": "no-store" } });
   }
+  if (!resolved.canReply) return fail("Staff reply permission is required to manage conversation status.", 403);
   if (body.status !== "open" && body.status !== "closed") return fail("Provide a valid conversation status.", 422);
   const updated = await MessageConversation.findOneAndUpdate(
     scope,
