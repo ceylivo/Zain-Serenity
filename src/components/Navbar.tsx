@@ -11,17 +11,18 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLocale } from "@/components/LocaleProvider";
 
 const links = [
-  { href: "/properties", label: "Explore stays" },
-  { href: "/my-bookings", label: "My bookings", icon: CalendarCheck2 },
-  { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/my-wishlist", label: "Saved stays", icon: Bookmark },
-  { href: "/help", label: "Help", icon: CircleHelp },
+  { href: "/properties", labelKey: "nav.explore" as const },
+  { href: "/my-bookings", labelKey: "nav.bookings" as const, icon: CalendarCheck2 },
+  { href: "/notifications", labelKey: "nav.notifications" as const, icon: Bell },
+  { href: "/my-wishlist", labelKey: "nav.saved" as const, icon: Bookmark },
+  { href: "/help", labelKey: "nav.help" as const, icon: CircleHelp },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const { data: session, status } = useSession();
-  const [open, setOpen] = useState(false);\n  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  const { t } = useLocale();
   const isActive = (href: string) => pathname === href || (href === "/properties" && pathname.startsWith("/properties/"));
   return <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)]/85 shadow-[0_8px_30px_rgba(20,24,60,.04)] backdrop-blur-2xl">
     <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-7">
