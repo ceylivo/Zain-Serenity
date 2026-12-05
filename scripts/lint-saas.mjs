@@ -81,6 +81,7 @@ const files = [
   "src/app/workspace/refunds/page.tsx",
   "src/app/book/[tenantSlug]/[propertySlug]/page.tsx",
   "src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx",
+  "src/app/my-bookings/page.tsx",
   "src/app/api/my-bookings/route.ts",
   "src/app/my-bookings/page.tsx",
   "src/app/workspace/payment-settings/page.tsx",
