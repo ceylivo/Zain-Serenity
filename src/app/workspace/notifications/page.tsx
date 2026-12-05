@@ -51,7 +51,7 @@ export default function NotificationsPage() {
   const markRead = async (id: string) => {
     const response = await fetch(`/api/notifications/${encodeURIComponent(id)}`, { method: "PATCH" });
     if (!response.ok) throw new Error("Unable to update notification.");
-    setItems((current) => current.map((item) => item.id === id ? { ...item, readAt: new Date().toISOString() } : item));
+    setItems((current) => filter === "unread" ? current.filter((item) => item.id !== id) : current.map((item) => item.id === id ? { ...item, readAt: new Date().toISOString() } : item));
     setUnreadCount((current) => Math.max(0, current - 1));
   };
 
@@ -62,7 +62,7 @@ export default function NotificationsPage() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Unable to mark notifications as read.");
       const readAt = new Date().toISOString();
-      setItems((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
+      setItems((current) => filter === "unread" ? [] : current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
       setUnreadCount(0);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update notifications.");
