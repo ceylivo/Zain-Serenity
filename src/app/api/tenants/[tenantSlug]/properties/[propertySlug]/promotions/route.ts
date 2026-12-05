@@ -92,7 +92,7 @@ export async function POST(request: Request, context: Context) {
       tenantId: scope.tenantId, propertyId: scope.propertyId,
       code, name, description: description ?? "", status: "active",
       discountType, value, maxDiscount, minimumSubtotal, currency,
-      startsAt, endsAt, usageLimit, redemptionCount: 0,
+      startsAt, endsAt, usageLimit: usageLimit ?? undefined, redemptionCount: 0,
       roomTypeIds: roomTypeIds.map((id: string) => new mongoose.Types.ObjectId(id)),
       ratePlanIds: ratePlanIds.map((id: string) => new mongoose.Types.ObjectId(id)),
       createdByUserId: new mongoose.Types.ObjectId(session.user.id),
