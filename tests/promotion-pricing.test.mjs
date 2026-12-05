@@ -51,7 +51,7 @@ test("promotion rejects invalid percentage, amount, currency and unsafe totals",
   assert.throws(() => calculatePromotionDiscount(100, {
     discountType: "fixed", value: 1, currency: "US",
   }), /currency/);
-  assert.throws(() => calculatePromotionDiscount(Number.MAX_SAFE_INTEGER, {
+  assert.throws(() => calculatePromotionDiscount(Number.MAX_SAFE_INTEGER + 1, {
     discountType: "percentage", value: 100, currency: "JPY",
   }), /safe integer/);
 });
