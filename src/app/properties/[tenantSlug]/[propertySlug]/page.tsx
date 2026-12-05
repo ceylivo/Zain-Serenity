@@ -85,7 +85,7 @@ export default async function PublicPropertyPage({ params }: Props) {
           {rooms.map((room) => {
             const plans = rateByRoom.get(room._id.toString()) ?? [];
             return <article key={room._id.toString()} className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-              <RoomImageGallery images={room.images ?? []} name={room.name}/>
+              <RoomImageGallery images={room.images ?? []} name={room.name} locale={locale}/>
               <div className="space-y-4 p-5"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-xl font-bold text-[var(--foreground)]">{room.name}</h3><span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-3 py-1 text-xs font-medium text-[var(--muted)]"><Users size={14}/>{isUrdu ? `زیادہ سے زیادہ ${room.maxAdults} بالغ` : `Up to ${room.maxAdults} adults`}</span></div>
                 {room.description && <p className="text-sm leading-6 text-slate-600">{room.description}</p>}
                 {!!room.amenities?.length && <div className="flex flex-wrap gap-2">{room.amenities.slice(0,10).map((amenity) => <span key={amenity} className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-xs text-[var(--foreground)]">{amenity}</span>)}</div>}
@@ -96,10 +96,10 @@ export default async function PublicPropertyPage({ params }: Props) {
           })}
         </div> : <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center text-sm text-[var(--muted)]">{isUrdu ? "اس پراپرٹی نے ابھی آن لائن بکنگ کے لیے کمرے شائع نہیں کیے۔" : "This property has not published any rooms for online booking yet."}</div>}
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[var(--muted)]">{isUrdu ? "اس پراپرٹی کو اپنی محفوظ سفری فہرست میں شامل کریں۔" : "Keep this property in your travel shortlist."}</p><div className="flex items-center gap-2"><SaveStayButton tenantSlug={tenantSlug} propertySlug={propertySlug}/><Link href="/my-wishlist" className="text-xs font-semibold text-[var(--accent-strong)] hover:underline">{isUrdu ? "میری محفوظ رہائش" : "My saved stays"}</Link></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[var(--muted)]">{isUrdu ? "اس پراپرٹی کو اپنی محفوظ سفری فہرست میں شامل کریں۔" : "Keep this property in your travel shortlist."}</p><div className="flex items-center gap-2"><SaveStayButton tenantSlug={tenantSlug} propertySlug={propertySlug} locale={locale}/><Link href="/my-wishlist" className="text-xs font-semibold text-[var(--accent-strong)] hover:underline">{isUrdu ? "میری محفوظ رہائش" : "My saved stays"}</Link></div></div>
       <PropertyLocationMap name={property.name} address={locationLabel} locale={locale}/>
       <GuestPropertyMessaging tenantSlug={tenantSlug} propertySlug={propertySlug} locale={locale}/>
-      <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug}/>
+      <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug} locale={locale}/>
       <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]"><ShieldCheck className="text-[var(--accent-strong)]" size={20}/><span>{isUrdu ? "براہ راست بکنگ · حتمی دستیابی اور قیمت کی محفوظ تصدیق بکنگ کے وقت ہوتی ہے۔" : "Direct reservation · {isUrdu ? "براہ راست ریزرویشن · بکنگ کے وقت دستیابی اور قیمت کی محفوظ تصدیق کی جاتی ہے۔" : "Direct reservation · Final inventory and pricing are verified securely when you book."}"}</span></footer>
     </div>
   </main>;
