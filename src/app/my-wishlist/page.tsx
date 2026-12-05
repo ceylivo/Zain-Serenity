@@ -17,22 +17,24 @@ export default function MyWishlistPage() {
   const [stays, setStays] = useState<Stay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch("/api/wishlist", { cache: "no-store" });
-      const body = await response.json() as Api;
-      if (!response.ok) throw new Error(body.error?.message || t("wishlist.error"));
-      setStays(Array.isArray(body.data) ? body.data : []);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("wishlist.error"));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
   useEffect(() => {
-    if (status === "unauthenticated") router.replace("/login?callbackUrl=/my-wishlist");
-    else if (status === "authenticated") void load();
-  }, [status, router, load]);
+    if (status === "unauthenticated") { router.replace("/login?callbackUrl=/my-wishlist"); return; }
+    if (status !== "authenticated") return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/wishlist", { cache: "no-store" });
+        const body = await response.json() as Api;
+        if (!response.ok) throw new Error(body.error?.message || t("wishlist.error"));
+        if (active) { setStays(Array.isArray(body.data) ? body.data : []); setError(""); }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : t("wishlist.error"));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [status, router, t]);
   async function remove(stay: Stay) {
     const response = await fetch("/api/wishlist", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenantSlug: stay.tenantSlug, propertySlug: stay.slug }) });
     if (response.ok) setStays(current => current.filter(item => item.id !== stay.id));
