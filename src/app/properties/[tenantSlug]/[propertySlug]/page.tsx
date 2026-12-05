@@ -98,7 +98,7 @@ export default async function PublicPropertyPage({ params }: Props) {
       </section>
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-[var(--muted)]">{isUrdu ? "اس پراپرٹی کو اپنی محفوظ سفری فہرست میں شامل کریں۔" : "Keep this property in your travel shortlist."}</p><div className="flex items-center gap-2"><SaveStayButton tenantSlug={tenantSlug} propertySlug={propertySlug}/><Link href="/my-wishlist" className="text-xs font-semibold text-[var(--accent-strong)] hover:underline">{isUrdu ? "میری محفوظ رہائش" : "My saved stays"}</Link></div></div>
       <PropertyLocationMap name={property.name} address={locationLabel} locale={locale}/>
-      <GuestPropertyMessaging tenantSlug={tenantSlug} propertySlug={propertySlug} locale={property.locale}/>
+      <GuestPropertyMessaging tenantSlug={tenantSlug} propertySlug={propertySlug} locale={locale}/>
       <PropertyReviews tenantSlug={tenantSlug} propertySlug={propertySlug}/>
       <footer className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]"><ShieldCheck className="text-[var(--accent-strong)]" size={20}/><span>{isUrdu ? "براہ راست بکنگ · حتمی دستیابی اور قیمت کی محفوظ تصدیق بکنگ کے وقت ہوتی ہے۔" : "Direct reservation · {isUrdu ? "براہ راست ریزرویشن · بکنگ کے وقت دستیابی اور قیمت کی محفوظ تصدیق کی جاتی ہے۔" : "Direct reservation · Final inventory and pricing are verified securely when you book."}"}</span></footer>
     </div>
