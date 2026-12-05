@@ -36,9 +36,11 @@ test("inventory is claimed conditionally for every night in one MongoDB transact
 
 test("booking prices use currency-aware minor-unit and percentage calculations", () => {
   assert.match(inventory, /toMinorUnits\(rate\.nightlyRate, rate\.currency\)/);
-  assert.match(inventory, /percentageOfMinorUnits\(subtotalMinor, rate\.taxRatePercent\)/);
+  assert.match(inventory, /percentageOfMinorUnits\(promotionPrice\.taxableSubtotalMinor, rate\.taxRatePercent\)/);
   assert.match(inventory, /Number\.isSafeInteger\(subtotalMinor\)/);
-  assert.match(inventory, /fromMinorUnits\(subtotalMinor \+ taxMinor, rate\.currency\)/);
+  assert.match(inventory, /calculatePromotionDiscount\(subtotalMinor/);
+  assert.match(inventory, /pricing: \{ nights: nights\.length, subtotal, taxes, discount, total \}/);
+  assert.match(inventory, /fromMinorUnits\(promotionPrice\.taxableSubtotalMinor \+ taxMinor, rate\.currency\)/);
 });
 
 test("room assignment is tenant/property scoped and rejects overlapping stays", () => {
