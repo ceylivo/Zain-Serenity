@@ -96,6 +96,7 @@ const files = [
   "src/components/WorkspaceShell.tsx",
   "src/components/PublicLayoutWrapper.tsx",
   "src/app/layout.tsx",
+  "src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx",
   "src/app/page.tsx",
   "src/components/Navbar.tsx",
   "src/components/Footer.tsx",
