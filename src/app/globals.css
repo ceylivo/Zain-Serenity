@@ -220,18 +220,6 @@ h1, h2, h3, h4, button, input, select, textarea { font-family: inherit; }
   .max-w-7xl, .max-w-6xl, .max-w-5xl { max-width: 100%; }
   .workspace-shell main > * { max-width: 100%; }
 }
-:root[data-theme="dark"] .bg-green-50, :root[data-theme="dark"] .bg-green-100,
-:root[data-theme="dark"] .bg-emerald-50, :root[data-theme="dark"] .bg-emerald-100 {
-  background-color: color-mix(in srgb, var(--accent) 14%, var(--surface)) !important;
-  color: var(--foreground) !important;
-}
-.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100,
-[class*="bg-green-50"], [class*="bg-green-100"], [class*="bg-emerald-50"], [class*="bg-emerald-100"] {
-  background-color: color-mix(in srgb, var(--accent) 9%, var(--surface)) !important;
-}
-.border-green-100, .border-green-200, .border-emerald-100, .border-emerald-200 {
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border)) !important;
-}
 .zs-button {
   display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .55rem;
   border-radius: 999px; padding: .7rem 1.15rem; font-size: .875rem; font-weight: 650;
