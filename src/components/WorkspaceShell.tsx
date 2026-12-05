@@ -68,7 +68,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
       <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/90 px-4 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-3">
           <button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)} className="rounded-xl border border-[var(--border)] p-2 text-[var(--muted)] lg:hidden">{mobileOpen ? <X size={19} /> : <Menu size={19} />}</button>
-          <div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[var(--muted)]">Zain Serenity</p><p className="text-sm font-semibold">{active?.label ?? "Workspace"}</p></div>
+          <div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[var(--muted)]">Zain Serenity</p><p className="text-sm font-semibold">{active ? t(active.labelKey) : t("nav.workspace")}</p></div>
         </div>
         <div className="flex items-center gap-2"><ThemeToggle compact /><LanguageSwitcher compact /><Link href="/" className="hidden items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold sm:inline-flex">{t("workspace.publicSite")} <ArrowUpRight size={14} /></Link></div>
       </header>
