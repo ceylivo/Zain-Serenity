@@ -9,6 +9,8 @@ import { submitPaymentProof, PaymentLifecycleError } from "@/lib/paymentLifecycl
 import Payment from "@/models/Payment";
 import PaymentReceipt from "@/models/PaymentReceipt";
 import dbConnect from "@/lib/dbConnect";
+import Membership from "@/models/Membership";
+import Notification from "@/models/Notification";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -96,6 +98,47 @@ export async function POST(request: Request, context: Context) {
       paymentId, userId: session.user.id,
       reference: typeof form.get("reference") === "string" ? String(form.get("reference")).trim().slice(0, 120) : undefined,
     });
+    try {
+      const staffRecipients = await Membership.find({
+        tenantId: property.tenantId,
+        status: "active",
+        $or: [
+          { role: "tenant_owner" },
+          {
+            role: { $in: ["property_manager", "payment_verifier", "booking_manager", "receptionist"] },
+            propertyIds: property.propertyId,
+          },
+        ],
+      }).select("userId").lean();
+      const uniqueRecipients = [...new Map(staffRecipients.map((member) => [member.userId.toString(), member.userId])).values()]
+        .filter((recipientUserId) => recipientUserId.toString() !== session.user.id);
+      const dedupeKey = `payment.proof.submitted:${paymentId}`;
+      if (uniqueRecipients.length) {
+        await Notification.bulkWrite(uniqueRecipients.map((recipientUserId) => ({
+          updateOne: {
+            filter: {
+              recipientUserId,
+              tenantId: property.tenantId,
+              propertyId: property.propertyId,
+              dedupeKey,
+            },
+            update: { $setOnInsert: {
+              recipientUserId,
+              tenantId: property.tenantId,
+              propertyId: property.propertyId,
+              type: "payment_proof_submitted",
+              title: "Payment proof submitted",
+              body: "A guest submitted payment proof. Review the payment in your workspace.",
+              href: "/workspace/payments",
+              dedupeKey,
+            } },
+            upsert: true,
+          },
+        })));
+      }
+    } catch (notificationError) {
+      console.error("Payment proof notification could not be saved", notificationError);
+    }
     return NextResponse.json({ data: { payment: updated, receiptSubmitted: true } }, { status: 201 });
   } catch (error) {
     await cloudinary.uploader.destroy(uploaded.public_id, { resource_type: "image", type: "authenticated" }).catch(() => undefined);

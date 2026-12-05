@@ -10,6 +10,8 @@ import Booking from "@/models/Booking";
 import MessageConversation from "@/models/MessageConversation";
 import ConversationMessage from "@/models/ConversationMessage";
 import User from "@/models/User";
+import Membership from "@/models/Membership";
+import Notification from "@/models/Notification";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -81,40 +83,121 @@ export async function POST(request: Request, context: Context) {
 
   if (resolved.staff && !resolved.canReply) return fail("Your role can view messages but cannot reply.", 403);
   const isStaff = resolved.staff && resolved.canReply;
-  let conversation = conversationId
-    ? await MessageConversation.findOne({ _id: conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId })
-    : null;
+  const dbSession = await mongoose.startSession();
+  const responseHolder: { data?: {
+    conversationId: string;
+    message: { id: string; senderRole: "guest" | "staff"; body: string; createdAt: Date };
+  } } = {};
+  try {
+    await dbSession.withTransaction(async () => {
+      let conversation = conversationId
+        ? await MessageConversation.findOne({
+            _id: conversationId,
+            tenantId: resolved.property.tenantId,
+            propertyId: resolved.property.propertyId,
+          }).session(dbSession)
+        : null;
 
-  if (conversationId && !conversation) return fail("This conversation could not be found.", 404);
-  if (conversation && !isStaff && conversation.guestUserId.toString() !== userId) return fail("You do not have access to this conversation.", 403);
-  if (conversation && !isStaff && conversation.status !== "open") return fail("This conversation is closed.", 409);
-  if (conversation && isStaff && conversation.status !== "open") return fail("This conversation is closed. Reopen it before replying.", 409);
+      if (conversationId && !conversation) throw new Error("MESSAGE_CONVERSATION_NOT_FOUND");
+      if (conversation && !isStaff && conversation.guestUserId.toString() !== userId) {
+        throw new Error("MESSAGE_CONVERSATION_FORBIDDEN");
+      }
+      if (conversation && conversation.status !== "open") {
+        throw new Error("MESSAGE_CONVERSATION_CLOSED");
+      }
 
-  if (!conversation) {
-    if (isStaff) return fail("Select an existing guest conversation before replying.", 422);
-    if (bookingId) {
-      const booking = await Booking.findOne({ _id: bookingId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, userId }).select("_id").lean();
-      if (!booking) return fail("The booking reference does not belong to your account and this property.", 403);
-    }
-    conversation = await MessageConversation.create({
-      tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId,
-      guestUserId: new mongoose.Types.ObjectId(userId),
-      ...(bookingId ? { bookingId: new mongoose.Types.ObjectId(bookingId) } : {}),
-      subject: typeof body.subject === "string" ? body.subject.trim().slice(0, 120) || "Stay enquiry" : "Stay enquiry",
-      status: "open", lastMessageAt: new Date(), lastMessagePreview: text.slice(0, 180),
+      if (!conversation) {
+        if (isStaff) throw new Error("MESSAGE_CONVERSATION_REQUIRED");
+        if (bookingId) {
+          const booking = await Booking.findOne({
+            _id: bookingId,
+            tenantId: resolved.property.tenantId,
+            propertyId: resolved.property.propertyId,
+            userId,
+          }).select("_id").session(dbSession).lean();
+          if (!booking) throw new Error("MESSAGE_BOOKING_FORBIDDEN");
+        }
+        const [created] = await MessageConversation.create([{
+          tenantId: resolved.property.tenantId,
+          propertyId: resolved.property.propertyId,
+          guestUserId: new mongoose.Types.ObjectId(userId),
+          ...(bookingId ? { bookingId: new mongoose.Types.ObjectId(bookingId) } : {}),
+          subject: typeof body.subject === "string" ? body.subject.trim().slice(0, 120) || "Stay enquiry" : "Stay enquiry",
+          status: "open",
+          lastMessageAt: new Date(),
+          lastMessagePreview: text.slice(0, 180),
+        }], { session: dbSession });
+        conversation = created;
+      } else {
+        conversation.lastMessageAt = new Date();
+        conversation.lastMessagePreview = text.slice(0, 180);
+        await conversation.save({ session: dbSession });
+      }
+
+      const [message] = await ConversationMessage.create([{
+        tenantId: resolved.property.tenantId,
+        propertyId: resolved.property.propertyId,
+        conversationId: conversation._id,
+        senderUserId: new mongoose.Types.ObjectId(userId),
+        senderRole: isStaff ? "staff" : "guest",
+        body: text,
+      }], { session: dbSession });
+
+      const recipients = isStaff
+        ? [conversation.guestUserId]
+        : (await Membership.find({
+            tenantId: resolved.property.tenantId,
+            status: "active",
+            $or: [
+              { role: "tenant_owner" },
+              {
+                role: { $in: ["property_manager", "booking_manager", "receptionist"] },
+                propertyIds: resolved.property.propertyId,
+              },
+            ],
+          }).select("userId").session(dbSession).lean()).map((member) => member.userId);
+
+      const uniqueRecipients = [...new Map(recipients.map((recipient) => [recipient.toString(), recipient])).values()]
+        .filter((recipient) => recipient.toString() !== userId);
+      if (uniqueRecipients.length) {
+        const href = isStaff
+          ? `/properties/${encodeURIComponent(resolved.tenantSlug)}/${encodeURIComponent(resolved.propertySlug)}${conversation.bookingId ? `?bookingId=${conversation.bookingId.toString()}` : ""}`
+          : `/workspace/messages?tenantSlug=${encodeURIComponent(resolved.tenantSlug)}&propertySlug=${encodeURIComponent(resolved.propertySlug)}&conversationId=${conversation._id.toString()}`;
+        await Notification.create(uniqueRecipients.map((recipientUserId) => ({
+          recipientUserId,
+          tenantId: resolved.property.tenantId,
+          propertyId: resolved.property.propertyId,
+          type: "message_received" as const,
+          title: "New message",
+          body: "A new message is waiting in your property conversation.",
+          href,
+          dedupeKey: `message.received:${message._id.toString()}`,
+        })), { session: dbSession });
+      }
+
+      responseHolder.data = {
+        conversationId: conversation._id.toString(),
+        message: {
+          id: message._id.toString(),
+          senderRole: message.senderRole,
+          body: message.body,
+          createdAt: message.createdAt,
+        },
+      };
     });
-  } else {
-    conversation.lastMessageAt = new Date();
-    conversation.lastMessagePreview = text.slice(0, 180);
-    await conversation.save();
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "MESSAGE_CONVERSATION_NOT_FOUND") return fail("This conversation could not be found.", 404);
+    if (code === "MESSAGE_CONVERSATION_FORBIDDEN" || code === "MESSAGE_BOOKING_FORBIDDEN") return fail("You do not have access to this conversation.", 403);
+    if (code === "MESSAGE_CONVERSATION_CLOSED") return fail("This conversation is closed. Reopen it before replying.", 409);
+    if (code === "MESSAGE_CONVERSATION_REQUIRED") return fail("Select an existing guest conversation before replying.", 422);
+    console.error("Message and notification transaction failed", error);
+    return fail("MESSAGE_SEND_FAILED", 500);
+  } finally {
+    await dbSession.endSession();
   }
-
-  const message = await ConversationMessage.create({
-    tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId,
-    conversationId: conversation._id, senderUserId: new mongoose.Types.ObjectId(userId),
-    senderRole: isStaff ? "staff" : "guest", body: text,
-  });
-  return NextResponse.json({ data: { conversationId: conversation._id.toString(), message: { id: message._id.toString(), senderRole: message.senderRole, body: message.body, createdAt: message.createdAt } } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  if (!responseHolder.data) return fail("MESSAGE_SEND_FAILED", 500);
+  return NextResponse.json({ data: responseHolder.data }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
 

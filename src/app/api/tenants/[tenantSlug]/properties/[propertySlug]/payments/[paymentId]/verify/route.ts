@@ -5,6 +5,9 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import { PaymentLifecycleError, verifyManualPayment } from "@/lib/paymentLifecycle";
+import dbConnect from "@/lib/dbConnect";
+import Payment from "@/models/Payment";
+import Notification from "@/models/Notification";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string; paymentId: string }> };
@@ -30,6 +33,33 @@ export async function POST(request: Request, context: Context) {
       tenantId: access.tenantId, propertyId: access.propertyId,
       paymentId, actorUserId: session.user.id, outcome,
     });
+    try {
+      await dbConnect();
+      const updatedPayment = await Payment.findOne({
+        _id: paymentId,
+        tenantId: access.tenantId,
+        propertyId: access.propertyId,
+      }).select("userId status").lean();
+      if (updatedPayment) {
+        const dedupeKey = `payment.updated:${paymentId}:${updatedPayment.status}`;
+        await Notification.updateOne(
+          { recipientUserId: updatedPayment.userId, tenantId: access.tenantId, propertyId: access.propertyId, dedupeKey },
+          { $setOnInsert: {
+            recipientUserId: updatedPayment.userId,
+            tenantId: access.tenantId,
+            propertyId: access.propertyId,
+            type: "payment_updated",
+            title: "Payment update",
+            body: "Your payment status has changed. Open your booking to review the latest details.",
+            href: "/my-bookings",
+            dedupeKey,
+          } },
+          { upsert: true },
+        );
+      }
+    } catch (notificationError) {
+      console.error("Payment status notification could not be saved", notificationError);
+    }
     return NextResponse.json({ data: payment });
   } catch (error) {
     if (error instanceof PaymentLifecycleError) {
