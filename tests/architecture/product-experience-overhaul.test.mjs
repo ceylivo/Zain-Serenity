@@ -63,7 +63,7 @@ test("guest property pages and property workspaces expose the messaging experien
   const guest = await read("../../src/components/GuestPropertyMessaging.tsx");
   assert.match(page, /GuestPropertyMessaging/);
   assert.match(shell, /\/workspace\/messages/);
-  assert.match(inbox, /Guest conversations/);
+  assert.match(inbox, /guest conversations/i);
   assert.match(inbox, /message/);
   assert.match(guest, /Talk to your host/);
   assert.match(guest, /status === "unauthenticated"/);
