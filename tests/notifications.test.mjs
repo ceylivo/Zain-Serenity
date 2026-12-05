@@ -14,6 +14,7 @@ test("notification records are private to one recipient and indexed for inbox re
 test("notification inbox and mark-read APIs always scope by the authenticated recipient", async () => {
   const list = await read("../src/app/api/notifications/route.ts");
   const single = await read("../src/app/api/notifications/[notificationId]/route.ts");
+  const robots = await read("../src/app/robots.ts");
   assert.match(list, /recipientUserId: new mongoose\.Types\.ObjectId\(userId\)/);
   assert.match(list, /Notification\.updateMany\([\s\S]*?recipientUserId: new mongoose\.Types\.ObjectId\(userId\)/);
   assert.match(single, /_id: new mongoose\.Types\.ObjectId\(notificationId\), recipientUserId: new mongoose\.Types\.ObjectId\(userId\)/);
