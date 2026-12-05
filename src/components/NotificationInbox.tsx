@@ -45,7 +45,7 @@ export default function NotificationInbox() {
     fetch("/api/notifications?limit=100", { cache: "no-store" })
       .then(async (response) => {
         const body = await response.json() as ApiBody;
-        if (!response.ok) throw new Error(body.error?.message || "Unable to load notifications.");
+        if (!response.ok) throw new Error(t("notifications.loadError"));
         if (active) {
           setItems(Array.isArray(body.data) ? body.data : []);
           setUnreadCount(body.unreadCount ?? 0);
@@ -54,7 +54,7 @@ export default function NotificationInbox() {
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : t("notifications.loadError")); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [authStatus, router]);
+  }, [authStatus, router, t]);
 
   const markRead = async (id: string) => {
     const response = await fetch(`/api/notifications/${encodeURIComponent(id)}`, { method: "PATCH" });
@@ -67,7 +67,6 @@ export default function NotificationInbox() {
     setSaving(true); setError("");
     try {
       const response = await fetch("/api/notifications", { method: "PATCH" });
-      const body = await response.json();
       if (!response.ok) throw new Error(t("notifications.updateError"));
       const readAt = new Date().toISOString();
       setItems((current) => filter === "unread" ? [] : current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
@@ -86,8 +85,8 @@ export default function NotificationInbox() {
         </header>
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
         <div className="flex items-center justify-between">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => { setFilter("all"); void load("all").catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load notifications.")); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${filter === "all" ? "bg-indigo-700 text-white" : "text-slate-600"}`}>{t("notifications.all")}</button><button type="button" onClick={() => { setFilter("unread"); void load("unread").catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load notifications.")); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${filter === "unread" ? "bg-indigo-700 text-white" : "text-slate-600"}`}>{t("notifications.unreadFilter")}</button></div>
-          <button type="button" onClick={() => void load().catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to refresh."))} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600"><RefreshCw size={15}/>{t("notifications.refresh")}</button>
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => { setFilter("all"); void load("all").catch((cause) => setError(cause instanceof Error ? cause.message : t("notifications.loadError"))); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${filter === "all" ? "bg-indigo-700 text-white" : "text-slate-600"}`}>{t("notifications.all")}</button><button type="button" onClick={() => { setFilter("unread"); void load("unread").catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to load notifications.")); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${filter === "unread" ? "bg-indigo-700 text-white" : "text-slate-600"}`}>{t("notifications.unreadFilter")}</button></div>
+          <button type="button" onClick={() => void load().catch((cause) => setError(cause instanceof Error ? cause.message : t("notifications.loadError")))} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600"><RefreshCw size={15}/>{t("notifications.refresh")}</button>
         </div>
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin"/>{t("notifications.loading")}</div> : items.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"><Bell className="mx-auto mb-3 text-slate-400" size={30}/><h2 className="font-semibold text-slate-900">{t("notifications.emptyTitle")}</h2><p className="mt-1 text-sm text-slate-500">{t("notifications.emptyBody")}</p></div> : <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {items.map((item) => <article key={item.id} className={`flex gap-3 p-4 sm:p-5 ${item.readAt ? "" : "bg-indigo-50/50"}`}>
