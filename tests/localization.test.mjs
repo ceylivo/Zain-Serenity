@@ -43,6 +43,7 @@ test("traveller navigation, discovery, booking, saved stays, help and inbox use 
   const directory = await read("../src/components/PropertyDirectory.tsx");
   const wishlist = await read("../src/app/my-wishlist/page.tsx");
   const footer = await read("../src/components/Footer.tsx");
+  const offline = await read("../src/components/OfflineStatus.tsx");
   assert.match(navbar, /useLocale\(\)/);
   assert.match(navbar, /t\(link\.labelKey\)/);
   assert.match(workspace, /t\(item\.labelKey\)/);
@@ -57,6 +58,8 @@ test("traveller navigation, discovery, booking, saved stays, help and inbox use 
   assert.match(directory, /t\("directory\.ownerCta"\)/);
   assert.match(wishlist, /t\("wishlist\.emptyTitle"\)/);
   assert.match(footer, /t\("footer\.tagline"\)/);
+  assert.match(offline, /t\("offline\.body"\)/);
+  assert.match(offline, /useSyncExternalStore/);
 });
 
 test("property details respect the traveller cookie and pass locale to guest widgets", async () => {
