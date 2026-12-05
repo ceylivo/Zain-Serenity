@@ -35,6 +35,7 @@ function WorkspaceMessagesContent() {
   const [notice, setNotice] = useState("");
   const membership = useMemo(() => memberships.find(item => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const selected = conversations.find(item => item.id === selectedId) ?? conversations[0];
+  const selectedUnreadCount = selected?.unreadCount ?? 0;
   const visible = conversations.filter(item => !query || item.guestName.toLowerCase().includes(query.toLowerCase()) || item.subject.toLowerCase().includes(query.toLowerCase()));
 
   const endpoint = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/messages` : "";
@@ -106,7 +107,7 @@ function WorkspaceMessagesContent() {
     return () => { active = false; };
   }, [endpoint, requestedConversationId]);
   useEffect(() => {
-    if (!endpoint || !selectedId) return;
+    if (!endpoint || !selectedId || selectedUnreadCount === 0) return;
     let active = true;
     void (async () => {
       try {
@@ -123,7 +124,7 @@ function WorkspaceMessagesContent() {
       } catch { /* Read receipts are non-blocking; the next inbox refresh retries. */ }
     })();
     return () => { active = false; };
-  }, [endpoint, selectedId]);
+  }, [endpoint, selectedId, selectedUnreadCount]);
   useEffect(() => { if (!endpoint) return; const timer = window.setInterval(() => void load(), 20000); return () => window.clearInterval(timer); }, [endpoint, load]);
 
   async function send() {
