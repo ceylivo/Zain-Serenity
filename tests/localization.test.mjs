@@ -9,7 +9,7 @@ test("English and Urdu dictionaries provide the same typed traveller message key
   assert.match(messages, /export const localeMessages = \{/);
   assert.match(messages, /en: \{/);
   assert.match(messages, /ur: \{/);
-  for (const key of ["nav.explore", "nav.bookings", "nav.notifications", "help.step1.title", "help.step4.body", "notifications.emptyTitle", "booking.roomType", "booking.promo", "myBookings.title", "myBookings.paymentAttempts"]) {
+  for (const key of ["nav.explore", "nav.bookings", "nav.notifications", "help.step1.title", "help.step4.body", "notifications.emptyTitle", "booking.roomType", "booking.promo", "myBookings.title", "myBookings.paymentAttempts", "workspace.overview", "workspace.paymentSettingsDesc"]) {
     assert.ok(messages.includes(`"${key}"`), `Missing locale key: ${key}`);
     assert.equal((messages.match(new RegExp(`"${key}"\\s*:`, "g")) ?? []).length, 2, `Locale key must exist in English and Urdu: ${key}`);
   }
@@ -29,6 +29,7 @@ test("locale selection persists as a cookie and updates document language and di
 
 test("traveller navigation, help and notification inbox consume the locale provider", async () => {
   const navbar = await read("../src/components/Navbar.tsx");
+  const workspace = await read("../src/components/WorkspaceShell.tsx");
   const help = await read("../src/components/HelpContent.tsx");
   const notifications = await read("../src/components/NotificationInbox.tsx");
   const switcher = await read("../src/components/LanguageSwitcher.tsx");
@@ -36,6 +37,8 @@ test("traveller navigation, help and notification inbox consume the locale provi
   const history = await read("../src/app/my-bookings/page.tsx");
   assert.match(navbar, /useLocale\(\)/);
   assert.match(navbar, /t\(link\.labelKey\)/);
+  assert.match(workspace, /t\(item\.labelKey\)/);
+  assert.match(workspace, /t\(item\.descriptionKey\)/);
   assert.match(help, /t\("help\.step1\.title"\)/);
   assert.match(notifications, /t\("notifications\.emptyTitle"\)/);
   assert.match(switcher, /setLocale\(event\.target\.value as "en" \| "ur"\)/);
