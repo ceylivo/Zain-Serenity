@@ -18,6 +18,8 @@ test("guest and staff message notifications commit atomically with the conversat
 test("staff message links open the correct property and conversation from the inbox", async () => {
   const page = await read("../src/app/workspace/messages/page.tsx");
   assert.match(page, /useSearchParams/);
+  assert.match(page, /<Suspense fallback=/);
+  assert.match(page, /<WorkspaceMessagesContent \/>/);
   assert.match(page, /requestedTenantSlug/);
   assert.match(page, /requestedPropertySlug/);
   assert.match(page, /requestedConversationId/);
