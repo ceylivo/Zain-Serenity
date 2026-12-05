@@ -112,3 +112,30 @@ export async function POST(request: Request, context: Context) {
     return error("PROMOTION_CREATE_FAILED", "Unable to create promotion.", 500);
   }
 }
+
+export async function PATCH(request: Request, context: Context) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return error("UNAUTHENTICATED", "Authentication required", 401);
+  const scope = await access(context, session.user.id);
+  if (!scope) return error("FORBIDDEN", "Promotion management permission is required.", 403);
+  let body: unknown;
+  try { body = await request.json(); } catch { return error("INVALID_JSON", "Request body must be valid JSON.", 400); }
+  if (!isRecord(body) || typeof body.id !== "string" || !mongoose.isValidObjectId(body.id) ||
+      !["active", "paused", "archived"].includes(String(body.status))) {
+    return error("VALIDATION_ERROR", "Provide a valid promotion ID and status (active, paused or archived).", 422);
+  }
+  await dbConnect();
+  const promotion = await Promotion.findOneAndUpdate(
+    { _id: new mongoose.Types.ObjectId(body.id), tenantId: scope.tenantId, propertyId: scope.propertyId },
+    { $set: { status: body.status } },
+    { new: true, runValidators: true },
+  );
+  if (!promotion) return error("PROMOTION_NOT_FOUND", "Promotion was not found for this property.", 404);
+  await AuditLog.create({
+    tenantId: scope.tenantId, propertyId: scope.propertyId,
+    actorUserId: new mongoose.Types.ObjectId(session.user.id),
+    action: `promotion.${body.status}`, resourceType: "promotion",
+    resourceId: promotion._id.toString(), outcome: "success",
+  });
+  return NextResponse.json({ data: promotion });
+}
