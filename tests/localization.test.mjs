@@ -19,9 +19,11 @@ test("locale selection persists as a cookie and updates document language and di
   const provider = await read("../src/components/LocaleProvider.tsx");
   const layout = await read("../src/app/layout.tsx");
   assert.match(provider, /zs-locale=\$\{next\}/);
+  assert.match(provider, /useSyncExternalStore\(subscribe, getSnapshot, getServerSnapshot\)/);
   assert.match(provider, /document\.documentElement\.lang = next/);
   assert.match(provider, /document\.documentElement\.dir = next === "ur" \? "rtl" : "ltr"/);
-  assert.match(layout, /cookies\(\)/);
+  assert.match(layout, /id="locale-preload"/);
+  assert.match(layout, /document\.documentElement\.dir = isUrdu \? "rtl" : "ltr"/);
   assert.match(layout, /LocaleProvider initialLocale=\{locale\}/);
 });
 
