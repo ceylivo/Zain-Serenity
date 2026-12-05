@@ -7,6 +7,8 @@ export interface IConversationMessage {
   senderUserId: mongoose.Types.ObjectId;
   senderRole: "guest" | "staff";
   body: string;
+  readAtGuest?: Date;
+  readAtStaff?: Date;
   createdAt: Date;
 }
 
@@ -17,8 +19,12 @@ const ConversationMessageSchema = new Schema<IConversationMessage>({
   senderUserId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   senderRole: { type: String, enum: ["guest", "staff"], required: true },
   body: { type: String, required: true, trim: true, minlength: 1, maxlength: 2000 },
+  readAtGuest: { type: Date },
+  readAtStaff: { type: Date },
 }, { timestamps: { createdAt: true, updatedAt: false }, versionKey: false });
 
 ConversationMessageSchema.index({ tenantId: 1, propertyId: 1, conversationId: 1, createdAt: 1 });
+ConversationMessageSchema.index({ tenantId: 1, propertyId: 1, conversationId: 1, senderRole: 1, readAtStaff: 1 });
+ConversationMessageSchema.index({ tenantId: 1, propertyId: 1, conversationId: 1, senderRole: 1, readAtGuest: 1 });
 const ConversationMessage: Model<IConversationMessage> = mongoose.models.ConversationMessage || mongoose.model<IConversationMessage>("ConversationMessage", ConversationMessageSchema);
 export default ConversationMessage;
