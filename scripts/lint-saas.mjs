@@ -39,6 +39,7 @@ const files = [
   "src/app/api/tenants/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/route.ts",
+  "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/promotions/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/[bookingId]/cancel/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/[bookingId]/assign-room/route.ts",
   "src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/[bookingId]/stay/route.ts",
