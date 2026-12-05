@@ -2,7 +2,7 @@
 
 > Development workspace: `ceylivo/Zain-Serenity`  
 > Final destination: `zainshah3464/Zain-Serenity`  
-> Status: Phase 3 foundation implemented; customer and operations UI integration in progress
+> Status: Core multi-tenant, booking, payment, finance, guest messaging, notification and property-operations foundations are implemented in the development workspace. Final production release remains gated by owner-controlled local/staging verification, provider credentials, backup/restore evidence, complete Urdu workspace localization/RTL QA, and explicit deployment approval.
 
 ## 1. Product direction
 
