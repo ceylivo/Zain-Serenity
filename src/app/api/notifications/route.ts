@@ -17,8 +17,10 @@ export async function GET(request: Request) {
   const limit = Math.max(1, Math.min(100, Number.parseInt(url.searchParams.get("limit") ?? "50", 10) || 50));
   const unreadOnly = url.searchParams.get("unread") === "true";
   await dbConnect();
-  const filter: Record<string, unknown> = { recipientUserId: new mongoose.Types.ObjectId(userId) };
-  if (unreadOnly) filter.readAt = { $exists: false };
+  const filter = {
+    recipientUserId: new mongoose.Types.ObjectId(userId),
+    ...(unreadOnly ? { readAt: { $exists: false } } : {}),
+  };
   const [items, unreadCount] = await Promise.all([
     Notification.find(filter).select("type title body href readAt createdAt tenantId propertyId")
       .sort({ createdAt: -1 }).limit(limit).lean(),
