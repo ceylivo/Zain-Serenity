@@ -80,7 +80,6 @@ const files = [
   "src/app/workspace/inventory/page.tsx",
   "src/app/workspace/promotions/page.tsx",
   "src/app/workspace/notifications/page.tsx",
-  "src/app/workspace/notifications/page.tsx",
   "src/app/workspace/inventory-reconciliation/page.tsx",
   "src/app/workspace/bookings/page.tsx",
   "src/app/workspace/housekeeping/page.tsx",
