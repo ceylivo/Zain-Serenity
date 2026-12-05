@@ -4,6 +4,8 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Clock3, CreditCard, MapPin, RefreshCw, XCircle } from "lucide-react";
+import { useLocale } from "@/components/LocaleProvider";
+import type { LocaleMessageKey } from "@/lib/localeMessages";
 
 type Payment = {
   _id: string;
@@ -43,16 +45,32 @@ const statusTone: Record<string, string> = {
   pending_verification: "bg-amber-100 text-amber-800",
 };
 
-function money(amount: number, currency: string) {
-  try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount); }
+function money(amount: number, currency: string, locale: "en" | "ur") {
+  try { return new Intl.NumberFormat(locale === "ur" ? "ur-PK" : "en-US", { style: "currency", currency }).format(amount); }
   catch { return `${currency} ${amount.toFixed(2)}`; }
 }
 function pretty(value: string) { return value.replaceAll("_", " "); }
+function statusLabel(value: string, t: (key: LocaleMessageKey) => string) {
+  const keys: Record<string, LocaleMessageKey> = {
+    pending: "myBookings.pending", confirmed: "myBookings.confirmed", cancelled: "myBookings.cancelled",
+    paid: "myBookings.paid", unpaid: "myBookings.unpaid", failed: "myBookings.failed",
+    pending_verification: "myBookings.pendingVerification",
+  };
+  return keys[value] ? t(keys[value]) : pretty(value);
+}
+function paymentMethodLabel(value: string, t: (key: LocaleMessageKey) => string) {
+  const keys: Record<string, LocaleMessageKey> = {
+    bank_transfer: "payment.bank", easypaisa: "payment.easypaisa", jazzcash: "payment.jazzcash",
+    cash_on_arrival: "payment.cash", stripe: "payment.stripe",
+  };
+  return keys[value] ? t(keys[value]) : pretty(value);
+}
 
 function MyBookingsContent() {
   const { status: authStatus } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t, locale } = useLocale();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -109,7 +127,7 @@ function MyBookingsContent() {
 
   const cancelBooking = async (booking: Booking) => {
     if (!booking.tenant || !booking.property) return;
-    if (!window.confirm("Cancel this booking? Any submitted or settled payment may require property staff review.")) return;
+    if (!window.confirm(t("myBookings.confirmCancel"))) return;
     setBusyId(booking._id);
     setError("");
     setNotice("");
@@ -120,7 +138,7 @@ function MyBookingsContent() {
       );
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "This booking cannot be cancelled online.");
-      setNotice("Booking cancellation recorded.");
+      setNotice(t("myBookings.cancelledNotice"));
       await loadBookings(page);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to cancel booking.");
@@ -135,7 +153,7 @@ function MyBookingsContent() {
   const visible = bookings.filter((booking) => filter === "all" || (filter === "payment" ? ["unpaid", "pending", "partially_paid", "failed", "partially_refunded"].includes(booking.paymentStatus) : booking.status === filter));
 
   if (authStatus === "loading" || loading) {
-    return <main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">Loading your bookings…</main>;
+    return <main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">{t("myBookings.loading")}</main>;
   }
 
   return (
@@ -143,12 +161,12 @@ function MyBookingsContent() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-teal-700">Your account</p>
-            <h1 className="mt-1 text-3xl font-bold text-slate-950 sm:text-4xl">My bookings</h1>
-            <p className="mt-2 text-sm text-slate-600">Reservations across your properties, with separate booking and payment status.</p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-teal-700">{t("myBookings.eyebrow")}</p>
+            <h1 className="mt-1 text-3xl font-bold text-slate-950 sm:text-4xl">{t("myBookings.title")}</h1>
+            <p className="mt-2 text-sm text-slate-600">{t("myBookings.description")}</p>
           </div>
           <button onClick={() => { setRefreshing(true); void loadBookings(page).finally(() => setRefreshing(false)); }} disabled={refreshing} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} /> Refresh
+            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} /> {t("myBookings.refresh")}
           </button>
         </header>
 
@@ -156,7 +174,7 @@ function MyBookingsContent() {
         {(notice || stripeReturnNotice) && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice || stripeReturnNotice}</div>}
 
         <div className="flex flex-wrap items-center gap-2">
-          {[["all", "All bookings"], ["pending", "Pending"], ["confirmed", "Confirmed"], ["cancelled", "Cancelled"], ["payment", "Payment attention"]].map(([value, label]) => (
+          {[["all", t("myBookings.all")], ["pending", t("myBookings.pending")], ["confirmed", t("myBookings.confirmed")], ["cancelled", t("myBookings.cancelled")], ["payment", t("myBookings.paymentAttention")]].map(([value, label]) => (
             <button key={value} onClick={() => setFilter(value)} className={`rounded-full px-4 py-2 text-sm font-medium capitalize ${filter === value ? "bg-teal-700 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>{label}</button>
           ))}
         </div>
@@ -164,8 +182,8 @@ function MyBookingsContent() {
         {visible.length === 0 ? (
           <section className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
             <CalendarDays className="mx-auto mb-3 text-teal-600" size={36} />
-            <h2 className="text-lg font-semibold text-slate-900">{bookings.length ? "No bookings match this filter" : "No bookings yet"}</h2>
-            <p className="mt-2 text-sm text-slate-600">{bookings.length ? "Try another status filter." : "Your reservations will appear here after you book a stay."}</p>
+            <h2 className="text-lg font-semibold text-slate-900">{bookings.length ? t("myBookings.noMatch") : t("myBookings.emptyTitle")}</h2>
+            <p className="mt-2 text-sm text-slate-600">{bookings.length ? t("myBookings.tryFilter") : t("myBookings.emptyBody")}</p>
           </section>
         ) : (
           <div className="space-y-4">
@@ -176,42 +194,43 @@ function MyBookingsContent() {
                   <div className="flex flex-col justify-between gap-4 sm:flex-row">
                     <div className="min-w-0">
                       <h2 className="text-xl font-bold text-slate-950">{booking.roomName}</h2>
-                      <p className="mt-1 flex items-center gap-2 text-sm text-slate-600"><MapPin size={15} />{booking.property?.name ?? "Legacy property"} · {booking.tenant?.name ?? "Legacy account"}</p>
-                      <p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} />{new Date(booking.checkIn).toLocaleDateString()} – {new Date(booking.checkOut).toLocaleDateString()}</p>
-                      <p className="mt-1 text-sm text-slate-600">{booking.guests} adult guest{booking.guests === 1 ? "" : "s"}{booking.children ? ` · ${booking.children} children` : ""}</p>
+                      <p className="mt-1 flex items-center gap-2 text-sm text-slate-600"><MapPin size={15} />{booking.property?.name ?? t("myBookings.legacyProperty")} · {booking.tenant?.name ?? t("myBookings.legacyAccount")}</p>
+                      <p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} />{new Date(booking.checkIn).toLocaleDateString(locale === "ur" ? "ur-PK" : "en-US")} – {new Date(booking.checkOut).toLocaleDateString(locale === "ur" ? "ur-PK" : "en-US")}</p>
+                      <p className="mt-1 text-sm text-slate-600">{booking.guests} {booking.guests === 1 ? t("myBookings.adult") : t("myBookings.adults")}{booking.children ? ` · ${booking.children} ${t("myBookings.children")}` : ""}</p>
                     </div>
                     <div className="sm:text-right">
-                      <p className="text-2xl font-bold text-teal-800">{money(booking.totalPrice, booking.currency)}</p>
-                      <p className="mt-1 text-xs text-slate-500">Booking total · {booking.currency}</p>
+                      <p className="text-2xl font-bold text-teal-800">{money(booking.totalPrice, booking.currency, locale)}</p>
+                      <p className="mt-1 text-xs text-slate-500">{t("myBookings.total")} · {booking.currency}</p>
                     </div>
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2">
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.status] ?? "bg-slate-100 text-slate-700"}`}>Booking: {pretty(booking.status)}</span>
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.paymentStatus] ?? "bg-slate-100 text-slate-700"}`}>Payment: {pretty(booking.paymentStatus)}</span>
+                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.status] ?? "bg-slate-100 text-slate-700"}`}>{t("myBookings.bookingStatus")}: {statusLabel(booking.status, t)}</span>
+                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.paymentStatus] ?? "bg-slate-100 text-slate-700"}`}>{t("myBookings.paymentStatus")}: {statusLabel(booking.paymentStatus, t)}</span>
                   </div>
                   {booking.payments.length > 0 && <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
-                    <p className="text-sm font-semibold text-slate-800">Payment attempts</p>
-                    {booking.payments.map((payment) => <div key={payment._id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600"><span className="inline-flex items-center gap-2"><CreditCard size={15} />{pretty(payment.method)} · {money(payment.amount, payment.currency)}</span><span className="capitalize">{pretty(payment.status)}</span></div>)}
+                    <p className="text-sm font-semibold text-slate-800">{t("myBookings.paymentAttempts")}</p>
+                    {booking.payments.map((payment) => <div key={payment._id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600"><span className="inline-flex items-center gap-2"><CreditCard size={15} />{paymentMethodLabel(payment.method, t)} · {money(payment.amount, payment.currency, locale)}</span><span className="capitalize">{statusLabel(payment.status, t)}</span></div>)}
                   </div>}
-                  {booking.specialRequests && <p className="mt-3 text-sm text-slate-600">Special requests: {booking.specialRequests}</p>}
+                  {booking.specialRequests && <p className="mt-3 text-sm text-slate-600">{t("myBookings.specialRequests")}: {booking.specialRequests}</p>}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-500"><Clock3 size={14} />Booked {new Date(booking.createdAt).toLocaleDateString()}</span>
-                    {canCancel && <button onClick={() => void cancelBooking(booking)} disabled={busyId === booking._id} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50"><XCircle size={15} />{busyId === booking._id ? "Cancelling…" : "Request cancellation"}</button>}
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500"><Clock3 size={14} />{t("myBookings.booked")} {new Date(booking.createdAt).toLocaleDateString(locale === "ur" ? "ur-PK" : "en-US")}</span>
+                    {canCancel && <button onClick={() => void cancelBooking(booking)} disabled={busyId === booking._id} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50"><XCircle size={15} />{busyId === booking._id ? t("myBookings.cancelling") : t("myBookings.cancel")}</button>}
                   </div>
                 </article>
               );
             })}
           </div>
         )}
-        {pages > 1 && <nav aria-label="Booking pages" className="flex items-center justify-center gap-3 pt-2"><button disabled={page <= 1 || refreshing} onClick={() => { setRefreshing(true); void loadBookings(page - 1).finally(() => setRefreshing(false)); }} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-40">Previous</button><span className="text-sm text-slate-600">Page {page} of {pages}</span><button disabled={page >= pages || refreshing} onClick={() => { setRefreshing(true); void loadBookings(page + 1).finally(() => setRefreshing(false)); }} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-40">Next</button></nav>}
+        {pages > 1 && <nav aria-label="Booking pages" className="flex items-center justify-center gap-3 pt-2"><button disabled={page <= 1 || refreshing} onClick={() => { setRefreshing(true); void loadBookings(page - 1).finally(() => setRefreshing(false)); }} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-40">{t("myBookings.previous")}</button><span className="text-sm text-slate-600">{t("myBookings.page")} {page} / {pages}</span><button disabled={page >= pages || refreshing} onClick={() => { setRefreshing(true); void loadBookings(page + 1).finally(() => setRefreshing(false)); }} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-40">{t("myBookings.next")}</button></nav>}
       </div>
     </main>
   );
 }
 
 export default function MyBookingsPage() {
+  const { t } = useLocale();
   return (
-    <Suspense fallback={<main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">Loading your bookings…</main>}>
+    <Suspense fallback={<main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">{t("myBookings.loading")}</main>}>
       <MyBookingsContent />
     </Suspense>
   );

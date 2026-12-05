@@ -19,14 +19,17 @@ test("public availability endpoint is scoped to a published property and validat
   assert.doesNotMatch(availabilityApi, /getServerSession/);
 });
 
-test("customer booking page checks live availability and cancels stale requests", () => {
+test("customer booking page checks live availability and cancels stale requests", async () => {
   assert.match(bookingFlow, /\/api\/public\/tenants/);
   assert.match(bookingFlow, /AbortController/);
   assert.match(bookingFlow, /availabilityLoading/);
   assert.match(bookingFlow, /selectedAvailability\.available/);
-  assert.match(bookingFlow, /sold out for one or more selected nights/);
+  assert.match(bookingFlow, /t\("booking\.soldOut"\)/);
   assert.match(bookingFlow, /aria-live="polite"/);
-  assert.match(bookingFlow, /Make room for a better stay/);
+  assert.match(bookingFlow, /t\("booking\.heading"\)/);
+  const messages = await readFile(new URL("../../src/lib/localeMessages.ts", import.meta.url), "utf8");
+  assert.match(messages, /"booking\.soldOut": "This room type is sold out/);
+  assert.match(messages, /"booking\.heading": "Make room for a better stay/);
 });
 
 test("booking creation still delegates final inventory reservation to the transactional service", () => {

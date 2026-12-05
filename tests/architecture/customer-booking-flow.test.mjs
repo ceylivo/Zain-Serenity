@@ -31,7 +31,10 @@ test("receipt is submitted as multipart to the protected receipt endpoint", asyn
   assert.ok(page.includes('form.set("file", receipt)'));
   assert.ok(page.includes("${base}/payments/${payment._id}/receipt"));
   assert.ok(page.includes("image/jpeg,image/png,image/webp"));
-  assert.ok(page.includes("5 MB"));
+  const messages = await read("../../src/lib/localeMessages.ts");
+  assert.ok(page.includes('t("booking.receiptImage")'));
+  assert.ok(messages.includes('"booking.receiptImage": "Receipt image (JPEG, PNG or WebP · max 5 MB)"'));
+  assert.ok(messages.includes("زیادہ سے زیادہ 5 MB"));
 });
 
 test("cash-on-arrival remains pending until staff collection", async () => {

@@ -6,33 +6,36 @@ import { usePathname } from "next/navigation";
 import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent, Bell } from "lucide-react";
 import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLocale } from "@/components/LocaleProvider";
 
 const navigation = [
-  { href: "/workspace", label: "Overview", description: "Property performance", icon: LayoutDashboard },
-  { href: "/workspace/guide", label: "Getting started", description: "Learn the workspace step by step", icon: BookOpen },
-  { href: "/workspace/insights", label: "Performance & insights", description: "Guest demand and booking activity", icon: ChartNoAxesCombined },
-  { href: "/workspace/reviews", label: "Reviews & reputation", description: "Moderate verified guest feedback", icon: Star },
-  { href: "/workspace/messages", label: "Guest messages", description: "Talk with travellers and guests", icon: MessageSquare },
-  { href: "/workspace/setup", label: "Workspace setup", description: "Organization and property", icon: Settings2 },
-  { href: "/workspace/staff", label: "Team & access", description: "Roles and permissions", icon: Users },
-  { href: "/workspace/bookings", label: "Bookings", description: "Reservations and guest stays", icon: BedDouble },
-  { href: "/workspace/rooms", label: "Rooms", description: "Room types and physical rooms", icon: DoorOpen },
-  { href: "/workspace/room-timeline", label: "Room timeline", description: "Daily property operations", icon: CalendarClock },
-  { href: "/workspace/inventory", label: "Inventory & rates", description: "Availability and pricing", icon: Boxes },
-  { href: "/workspace/promotions", label: "Promotions", description: "Campaigns and coupon codes", icon: BadgePercent },
-  { href: "/workspace/notifications", label: "Notifications", description: "Booking and account activity", icon: Bell },
-  { href: "/workspace/inventory-reconciliation", label: "Inventory audit", description: "Tracked block history", icon: ClipboardList },
-  { href: "/workspace/housekeeping", label: "Housekeeping", description: "Cleaning and room readiness", icon: SprayCan },
-  { href: "/workspace/maintenance", label: "Maintenance", description: "Repairs and work orders", icon: Wrench },
-  { href: "/workspace/payments", label: "Payments", description: "Verification and collections", icon: CreditCard },
-  { href: "/workspace/reconciliation", label: "Reconciliation", description: "Funds and balances", icon: ChartNoAxesCombined },
-  { href: "/workspace/refunds", label: "Refunds", description: "Requests and settlement", icon: CreditCard },
-  { href: "/workspace/payment-settings", label: "Payment settings", description: "Property payment methods", icon: Settings2 },
-];
+  { href: "/workspace", labelKey: "workspace.overview", descriptionKey: "workspace.overviewDesc", icon: LayoutDashboard },
+  { href: "/workspace/guide", labelKey: "workspace.guide", descriptionKey: "workspace.guideDesc", icon: BookOpen },
+  { href: "/workspace/insights", labelKey: "workspace.insights", descriptionKey: "workspace.insightsDesc", icon: ChartNoAxesCombined },
+  { href: "/workspace/reviews", labelKey: "workspace.reviews", descriptionKey: "workspace.reviewsDesc", icon: Star },
+  { href: "/workspace/messages", labelKey: "workspace.messages", descriptionKey: "workspace.messagesDesc", icon: MessageSquare },
+  { href: "/workspace/setup", labelKey: "workspace.setup", descriptionKey: "workspace.setupDesc", icon: Settings2 },
+  { href: "/workspace/staff", labelKey: "workspace.staff", descriptionKey: "workspace.staffDesc", icon: Users },
+  { href: "/workspace/bookings", labelKey: "workspace.bookings", descriptionKey: "workspace.bookingsDesc", icon: BedDouble },
+  { href: "/workspace/rooms", labelKey: "workspace.rooms", descriptionKey: "workspace.roomsDesc", icon: DoorOpen },
+  { href: "/workspace/room-timeline", labelKey: "workspace.timeline", descriptionKey: "workspace.timelineDesc", icon: CalendarClock },
+  { href: "/workspace/inventory", labelKey: "workspace.inventory", descriptionKey: "workspace.inventoryDesc", icon: Boxes },
+  { href: "/workspace/promotions", labelKey: "workspace.promotions", descriptionKey: "workspace.promotionsDesc", icon: BadgePercent },
+  { href: "/workspace/notifications", labelKey: "workspace.notifications", descriptionKey: "workspace.notificationsDesc", icon: Bell },
+  { href: "/workspace/inventory-reconciliation", labelKey: "workspace.inventoryAudit", descriptionKey: "workspace.inventoryAuditDesc", icon: ClipboardList },
+  { href: "/workspace/housekeeping", labelKey: "workspace.housekeeping", descriptionKey: "workspace.housekeepingDesc", icon: SprayCan },
+  { href: "/workspace/maintenance", labelKey: "workspace.maintenance", descriptionKey: "workspace.maintenanceDesc", icon: Wrench },
+  { href: "/workspace/payments", labelKey: "workspace.payments", descriptionKey: "workspace.paymentsDesc", icon: CreditCard },
+  { href: "/workspace/reconciliation", labelKey: "workspace.reconciliation", descriptionKey: "workspace.reconciliationDesc", icon: ChartNoAxesCombined },
+  { href: "/workspace/refunds", labelKey: "workspace.refunds", descriptionKey: "workspace.refundsDesc", icon: CreditCard },
+  { href: "/workspace/payment-settings", labelKey: "workspace.paymentSettings", descriptionKey: "workspace.paymentSettingsDesc", icon: Settings2 },
+] as const;
 
 export default function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useLocale();
   const active = navigation.find(item => item.href === "/workspace" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/"));
 
   const links = (mobile = false) => navigation.map(item => {
@@ -41,7 +44,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
     return <Link key={item.href} href={item.href} onClick={() => mobile && setMobileOpen(false)} aria-current={selected ? "page" : undefined}
       className={`group flex items-start gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200 ${selected ? "bg-[var(--surface-muted)] text-[var(--foreground)] ring-1 ring-[var(--accent)]/30" : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"}`}>
       <Icon size={18} className={selected ? "mt-0.5 shrink-0 text-[var(--accent-strong)]" : "mt-0.5 shrink-0 opacity-65"} />
-      <span className="min-w-0"><span className="block font-semibold">{item.label}</span><span className="mt-0.5 block text-xs font-normal opacity-70">{item.description}</span></span>
+      <span className="min-w-0"><span className="block font-semibold">{t(item.labelKey)}</span><span className="mt-0.5 block text-xs font-normal opacity-70">{t(item.descriptionKey)}</span></span>
     </Link>;
   });
 
@@ -57,7 +60,7 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
       </div>
       <div className="shrink-0 border-t border-[var(--border)] p-4">
         <Link href="/properties" className="flex items-center justify-between rounded-xl bg-[var(--surface-muted)] px-3 py-3 text-xs font-semibold">
-          <span className="inline-flex items-center gap-2"><Globe2 size={15} /> Public property directory</span><ArrowUpRight size={14} />
+          <span className="inline-flex items-center gap-2"><Globe2 size={15} /> {t("workspace.publicDirectory")}</span><ArrowUpRight size={14} />
         </Link>
       </div>
     </aside>
@@ -65,9 +68,9 @@ export default function WorkspaceShell({ children }: { children: React.ReactNode
       <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/90 px-4 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-3">
           <button type="button" aria-label="Toggle workspace navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)} className="rounded-xl border border-[var(--border)] p-2 text-[var(--muted)] lg:hidden">{mobileOpen ? <X size={19} /> : <Menu size={19} />}</button>
-          <div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[var(--muted)]">Zain Serenity</p><p className="text-sm font-semibold">{active?.label ?? "Workspace"}</p></div>
+          <div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[var(--muted)]">Zain Serenity</p><p className="text-sm font-semibold">{active ? t(active.labelKey) : t("nav.workspace")}</p></div>
         </div>
-        <div className="flex items-center gap-2"><ThemeToggle compact /><Link href="/" className="hidden items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold sm:inline-flex">Public site <ArrowUpRight size={14} /></Link></div>
+        <div className="flex items-center gap-2"><ThemeToggle compact /><LanguageSwitcher compact /><Link href="/" className="hidden items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold sm:inline-flex">{t("workspace.publicSite")} <ArrowUpRight size={14} /></Link></div>
       </header>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMobileOpen(false)}>
         <aside className="flex h-full w-[min(20rem,88vw)] flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl" onClick={event => event.stopPropagation()}>

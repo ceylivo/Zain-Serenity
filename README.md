@@ -10,6 +10,7 @@ Zain Serenity is a multi-property hospitality management platform evolving from 
 
 - Public property directory with bounded search and pagination.
 - Public property details, active room types, images, published rates and a traveller-first search for destination, stay dates and guest count.
+- English/Urdu guest experience across discovery, property details, booking, payment guidance, booking history, saved stays, help, messaging, reviews and in-app notifications, with cookie-persisted RTL support.
 - Date-specific availability backed by tenant/property-scoped inventory and booking data.
 - Authenticated customer booking and personal booking history. Search dates and guest counts are carried into the property booking flow, where live inventory is checked.
 - Server-side pricing; the browser does not submit the booking total as authoritative.
@@ -31,7 +32,7 @@ Zain Serenity is a multi-property hospitality management platform evolving from 
 - Core owner workspace currently has no subscription fee; external providers may still charge their own fees.
 - Footer credits the product creator and Ceylivo Studio.
 
-See [Promotions and coupon codes](docs/PROMOTIONS.md) for campaign rules, API permissions and redemption semantics. See [In-app notifications](docs/NOTIFICATIONS.md) for inbox behavior and event-delivery boundaries.
+See [Promotions and coupon codes](docs/PROMOTIONS.md) for campaign rules, API permissions and redemption semantics. See [In-app notifications](docs/NOTIFICATIONS.md) for inbox behavior and event-delivery boundaries. See [Localization](docs/LOCALIZATION.md) for the current English/Urdu scope and remaining translation work.
 
 ## Platform foundation
 

@@ -32,7 +32,8 @@ test("workspace overview loads property dashboard and exposes navigation to oper
   const page = await read("../../src/app/workspace/page.tsx");
   for (const token of ["/operations/dashboard", "Arrivals today", "Departures today", "Guests in-house", "Room readiness", "Needs attention", "Upcoming arrivals & departures", "/workspace/housekeeping", "/workspace/maintenance", "/workspace/payments"]) assert.ok(page.includes(token));
   const shell = await read("../../src/components/WorkspaceShell.tsx");
-  assert.ok(shell.includes('href: "/workspace", label: "Overview"'));
+  assert.ok(shell.includes('href: "/workspace", labelKey: "workspace.overview"'));
+  assert.ok(shell.includes('t(item.labelKey)'));
 });
 
 test("overdue workload calculations use a clock captured outside render", async () => {
