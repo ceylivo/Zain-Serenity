@@ -126,7 +126,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
     ? Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000)
     : 0;
   const availabilityRangeError = validDateRange && (requestedNights < 1 || requestedNights > 31)
-    ? "Choose a stay between 1 and 31 nights to check live availability."
+    ? t("booking.rangeError")
     : "";
   const hasCurrentAvailability = availabilityState.key === availabilityKey;
   const availabilityLoading = validDateRange && !availabilityRangeError && !hasCurrentAvailability;
@@ -183,20 +183,20 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
       return;
     }
     if (!roomTypeId || !ratePlanId || !selectedRate || !checkIn || !checkOut || checkOut <= checkIn) {
-      setError("Select an available room, rate plan and valid check-in/check-out dates.");
+      setError(t("booking.selectStayError"));
       return;
     }
     if (availabilityLoading || availabilityError || !selectedAvailability) {
-      setError("Live availability must be confirmed before you can reserve. Please wait or retry the availability check.");
+      setError(t("booking.availabilityRequired"));
       return;
     }
     if (!selectedAvailability.available) {
-      setError("This room type is sold out for one or more selected nights. Choose another room type or dates.");
+      setError(t("booking.soldOut"));
       return;
     }
     if (!selectedRoom || !Number.isInteger(guests) || guests < 1 || guests > selectedRoom.maxAdults ||
         !Number.isInteger(children) || children < 0 || children > selectedRoom.maxChildren) {
-      setError("Guest counts exceed this room type's occupancy limits.");
+      setError(t("booking.occupancyError"));
       return;
     }
     if (selectedRate) {
@@ -216,7 +216,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || body.error || "Booking could not be created.");
       setBooking(body.data as CreatedBooking);
-      setNotice("Your booking has been reserved. Choose a payment method to continue.");
+      setNotice(t("booking.reservedNotice"));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Booking could not be created.");
     } finally { setSubmitting(false); }
@@ -278,7 +278,7 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-6 text-white shadow-xl sm:p-9">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[.22em] text-teal-300">Zain Serenity · Direct booking</p>
+            <p className="text-xs font-bold uppercase tracking-[.22em] text-teal-300">{t("booking.brandLine")}</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{t("booking.heading")}</h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">{t("booking.subtitle")}</p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium text-slate-200">
@@ -301,13 +301,13 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
             </div>
           </div>}
           <label className="block text-sm font-semibold text-slate-700">{t("booking.ratePlan")}<select value={ratePlanId} onChange={(event) => setRatePlanId(event.target.value)} required className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3">{availableRates.map((rate) => <option key={rate._id} value={rate._id}>{rate.name} · {money(rate.nightlyRate, rate.currency, locale)} / night · tax {rate.taxRatePercent}%</option>)}</select></label>
-          {selectedRate && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Rate: {money(selectedRate.nightlyRate, selectedRate.currency, locale)} per night. Final total and taxes are calculated by the server when you reserve.</p>}
+          {selectedRate && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{money(selectedRate.nightlyRate, selectedRate.currency, locale)} / night. {t("booking.rateNote")}</p>}
           <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold text-slate-700">{t("booking.checkIn")}<input type="date" min={new Date().toISOString().slice(0,10)} value={checkIn} onChange={(event) => setCheckIn(event.target.value)} required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label><label className="text-sm font-semibold text-slate-700">{t("booking.checkOut")}<input type="date" min={checkIn || new Date().toISOString().slice(0,10)} value={checkOut} onChange={(event) => setCheckOut(event.target.value)} required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label></div>
           {checkIn && checkOut && <div role="status" aria-live="polite" className={`rounded-2xl border p-4 text-sm ${availabilityError ? "border-amber-200 bg-amber-50 text-amber-900" : selectedAvailability?.available ? "border-emerald-200 bg-emerald-50 text-emerald-900" : selectedAvailability && !selectedAvailability.available ? "border-rose-200 bg-rose-50 text-rose-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
-            {availabilityLoading ? "Checking live room availability…" : availabilityError || (selectedAvailability ? selectedAvailability.available ? `Available for all selected nights · ${selectedAvailability.minimumAvailable} room(s) remaining on the tightest night.` : "This room type is unavailable for one or more selected nights." : "Availability information is not available yet. The booking service will recheck before confirming.")}
+            {availabilityLoading ? t("booking.checkingAvailability") : availabilityError || (selectedAvailability ? selectedAvailability.available ? `${t("booking.available")} · ${selectedAvailability.minimumAvailable} room(s) remaining on the tightest night.` : t("booking.unavailable") : t("booking.availabilityRequired"))}
           </div>}
           <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold text-slate-700">{t("booking.adults")}<input type="number" min={1} max={selectedRoom?.maxAdults ?? 30} value={guests} onChange={(event) => setGuests(Number(event.target.value))} required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label><label className="text-sm font-semibold text-slate-700">{t("booking.children")}<input type="number" min={0} max={selectedRoom?.maxChildren ?? 30} value={children} onChange={(event) => setChildren(Number(event.target.value))} className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label></div>
-          <label className="block text-sm font-semibold text-slate-700">{t("booking.promo")}<input value={promotionCode} onChange={(event) => setPromotionCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 32))} maxLength={32} autoCapitalize="characters" autoComplete="off" placeholder="Enter a promo code" className="mt-2 block w-full rounded-xl border border-slate-300 p-3 uppercase" /><span className="mt-1 block text-xs font-normal text-slate-500">{t("booking.promoHint")}</span></label>
+          <label className="block text-sm font-semibold text-slate-700">{t("booking.promo")}<input value={promotionCode} onChange={(event) => setPromotionCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 32))} maxLength={32} autoCapitalize="characters" autoComplete="off" placeholder={t("booking.promoPlaceholder")} className="mt-2 block w-full rounded-xl border border-slate-300 p-3 uppercase" /><span className="mt-1 block text-xs font-normal text-slate-500">{t("booking.promoHint")}</span></label>
           <label className="block text-sm font-semibold text-slate-700">{t("booking.specialRequests")}<textarea value={specialRequests} onChange={(event) => setSpecialRequests(event.target.value)} maxLength={2000} rows={3} className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label>
           <button disabled={submitting || !selectedRate || authStatus === "loading" || !checkIn || !checkOut || availabilityLoading || Boolean(availabilityError) || !selectedAvailability?.available || !Number.isInteger(guests) || guests < 1 || guests > (selectedRoom?.maxAdults ?? 0) || !Number.isInteger(children) || children < 0 || children > (selectedRoom?.maxChildren ?? 0)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50">{submitting ? <Loader2 className="animate-spin" size={18} /> : null}Reserve room</button>
         </form>}
