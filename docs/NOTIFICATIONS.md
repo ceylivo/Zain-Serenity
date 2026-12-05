@@ -2,13 +2,13 @@
 
 ## Scope
 
-The authenticated notification inbox is available to travellers at **Notifications** in the public navigation and to property teams from **Workspace → Notifications**. It currently records booking-created events for:
+The authenticated notification inbox is available to travellers at **Notifications** in the public navigation and to property teams from **Workspace → Notifications**. It currently records these events:
 
 - The guest who made the booking, with a link to their bookings.
 - Active tenant owners.
 - Active property managers, booking managers and receptionists assigned to the property.
 
-Notifications are created in the same MongoDB transaction as the inventory reservation and booking. A failed booking therefore cannot leave behind a false notification. A unique recipient-scoped event key prevents duplicate booking notifications when transaction callbacks are retried.
+Booking and message notifications are created in the same MongoDB transaction as their source operation. A failed booking or message therefore cannot leave behind a false alert. A unique recipient-scoped event key prevents duplicate notifications when transaction callbacks are retried. Payment status and receipt notifications are best-effort after the payment lifecycle operation has committed; failures are logged and do not roll back a verified payment or uploaded receipt.
 
 ## API
 
@@ -20,4 +20,4 @@ The API never accepts a recipient ID from the browser. Every query derives the r
 
 ## Current boundary
 
-This is an in-app inbox, not a push or email delivery service. Booking-created is the first event wired end-to-end. Payment updates, message notifications, browser push, mobile push, SMS and email delivery require their own event integrations and, for external delivery, provider credentials and consent controls.
+This is an in-app inbox, not a push or email delivery service. Browser push, mobile push, SMS and external email delivery require separate provider integrations, delivery retries, monitoring and consent controls.
