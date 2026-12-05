@@ -240,6 +240,7 @@ export const localeMessages = {
     "footer.terms": "Terms of service",
     "footer.tagline": "Discover independent places to stay, book directly and give hospitality teams a better way to run their properties.",
     "footer.cta": "Explore stays",
+    "offline.body": "You’re offline. Previously cached public pages may still work; live availability, booking, payment and workspace actions need a connection.",
     "directory.noDescription": "Explore room options, amenities and published rates.",
     "footer.emailUs": "Email us",
     "footer.rights": "All rights reserved.",
@@ -492,6 +493,7 @@ export const localeMessages = {
     "footer.terms": "سروس کی شرائط",
     "footer.tagline": "آزادانہ رہائش دریافت کریں، براہِ راست بکنگ کریں اور مہمان نوازی کی ٹیموں کو اپنی پراپرٹیز بہتر انداز میں چلانے کے لیے سہولت دیں۔",
     "footer.cta": "رہائش تلاش کریں",
+    "offline.body": "آپ آف لائن ہیں۔ پہلے سے محفوظ عوامی صفحات کھل سکتے ہیں، لیکن تازہ دستیابی، بکنگ، ادائیگی اور ورک اسپیس کے لیے انٹرنیٹ ضروری ہے۔",
   },
 } as const;
 
