@@ -83,7 +83,26 @@ export default function WorkspaceMessagesPage() {
     return () => { active = false; };
   }, [tenantSlug, requestedPropertySlug]);
 
-  useEffect(() => { if (endpoint) void load(); }, [endpoint, load]);
+  useEffect(() => {
+    if (!endpoint) return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const body = await response.json() as Api<Conversation[]>;
+        if (!response.ok) throw new Error(body.error?.message || "Unable to load guest messages.");
+        if (active) {
+          const rows = Array.isArray(body.data) ? body.data : [];
+          setConversations(rows);
+          setSelectedId(current => rows.some(item => item.id === current) ? current : rows.some(item => item.id === requestedConversationId) ? requestedConversationId : rows[0]?.id ?? "");
+          setError("");
+        }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Unable to load guest messages.");
+      }
+    })();
+    return () => { active = false; };
+  }, [endpoint, requestedConversationId]);
   useEffect(() => { if (!endpoint) return; const timer = window.setInterval(() => void load(), 20000); return () => window.clearInterval(timer); }, [endpoint, load]);
 
   async function send() {
