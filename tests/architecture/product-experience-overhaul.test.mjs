@@ -68,3 +68,20 @@ test("guest property pages and property workspaces expose the messaging experien
   assert.match(guest, /Talk to your host/);
   assert.match(guest, /status === "unauthenticated"/);
 });
+
+test("saved stays remain private to the signed-in guest and discovery ranking penalizes no-shows", async () => {
+  const wishlist = await read("../../src/app/api/wishlist/route.ts");
+  const model = await read("../../src/models/GuestWishlistEntry.ts");
+  const saveButton = await read("../../src/components/SaveStayButton.tsx");
+  const ranking = await read("../../src/lib/propertyRanking.ts");
+  const discovery = await read("../../src/app/api/public/properties/route.ts");
+  assert.match(wishlist, /getServerSession/);
+  assert.match(wishlist, /userId: new mongoose.Types.ObjectId\(id\)/);
+  assert.match(wishlist, /resolvePublicProperty/);
+  assert.match(model, /unique: true/);
+  assert.match(saveButton, /aria-pressed/);
+  assert.match(ranking, /noShowBookings/);
+  assert.match(ranking, /noShows \* 1\.5/);
+  assert.match(discovery, /reliabilityRows/);
+  assert.match(discovery, /noShowBookings/);
+});
