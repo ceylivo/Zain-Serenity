@@ -17,7 +17,7 @@ test("property directory carries guest dates and guest count into direct booking
   assert.ok(directory.includes('stayQuery.set("checkOut", checkOut)'));
   assert.ok(directory.includes('stayQuery.set("guests", guests)'));
   assert.ok(directory.includes("/book/"));
-  assert.ok(directory.includes("Check rooms"));
+  assert.ok(directory.includes('t("directory.checkRooms")'));
 });
 
 test("property owners are told about the free core workspace and external-channel operations", async () => {
