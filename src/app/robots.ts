@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/properties"],
+      allow: ["/", "/properties", "/help"],
       disallow: [
         "/api/",
         "/admin",
@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         "/reset-password",
         "/verify",
         "/my-bookings",
+        "/my-wishlist",
       ],
     },
     sitemap: new URL("/sitemap.xml", baseUrl).toString(),
