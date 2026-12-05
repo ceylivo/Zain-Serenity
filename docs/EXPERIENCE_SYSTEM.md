@@ -4,32 +4,35 @@
 
 Zain Serenity is a hospitality marketplace and operating system. The public experience should feel like discovering a considered place to stay; the workspace should feel like a calm, capable front desk; the platform console should feel like a trustworthy network operator's control room.
 
-The visual language is not copied from VESTIOR. It borrows the reference's editorial confidence, strong photography, intentional whitespace, clear product hierarchy and polished interaction details, then translates those qualities into hospitality.
+The visual language is hospitality-first: editorial photography, clear task hierarchy, deliberate whitespace, calm glass surfaces and a purple-indigo identity. It should not feel like a generic admin template or stretch its content across an ultrawide display.
 
 ## Design tokens
 
 | Role | Light | Dark |
 |---|---|---|
-| Canvas | `#F4F7F5` | `#0C1718` |
-| Surface | `#FFFFFF` | `#132324` |
-| Secondary surface | `#E9F0ED` | `#1A3030` |
-| Main text | `#142B2A` | `#ECF3EF` |
-| Supporting text | `#657773` | `#A5B8B0` |
-| Brand / action | `#245A56` | `#A7D8C9` |
-| Accent | `#B58A54` | `#D8B77C` |
-| Border | `#DCE6E1` | `#2A4441` |
+| Canvas | `#F6F7FB` | `#0B1020` |
+| Surface | `#FFFFFF` | `#121A2D` |
+| Secondary surface | `#EEF0F8` | `#1A2540` |
+| Main text | `#171A2B` | `#F2F4FF` |
+| Supporting text | `#697087` | `#A2ACC6` |
+| Brand / action | `#5B5CE2` | `#9293FF` |
+| Strong brand | `#171A35` | `#E9EAFF` |
+| Border | `#E2E5EF` | `#293653` |
+
+Success, warning and danger colours remain semantic status signals. They must not be repurposed as brand banners.
 
 ## Typography
 
-- UI, navigation, tables and forms: Manrope, variable `--font-ui`.
-- Editorial headlines and selected guest-facing emphasis: Playfair Display, variable `--font-editorial`.
+- UI, navigation, tables and forms: Outfit, variable `--font-ui`.
+- Editorial headlines and selected guest-facing emphasis: DM Serif Display, variable `--font-editorial`.
 - Use sentence case, readable line lengths and tabular numerals for financial and operational data.
 - Do not use the editorial face for dense tables, controls or navigation.
 
 ## Layout
 
-- Public pages: full-width canvas with content rails that expand fluidly on large displays; photography and search are allowed to break out of the content rail.
-- Workspace: fixed navigation on wide screens, full-bleed content canvas, collapsible mobile navigation and a consistent page header.
+- Public pages: centered content rails with a maximum readable measure; photography and hero backgrounds may span the canvas, but body content must not become edge-to-edge.
+- Workspace: fixed navigation on wide screens, a centered content measure inside the available canvas, collapsible mobile navigation and a consistent page header.
+- At 2K, 4K and 8K widths, increase the content measure gradually and cap it rather than scaling it to the full viewport.
 - Platform control: same canvas and typography, with higher information density and clear separation between aggregate platform data and tenant-private records.
 - Use cards only when grouping related tasks or data. Avoid turning every paragraph into a card.
 
@@ -38,6 +41,7 @@ The visual language is not copied from VESTIOR. It borrows the reference's edito
 - Motion communicates hierarchy, navigation, image changes, progress or confirmation.
 - Prefer one orchestrated entrance per page over repeated generic scroll animations.
 - Keep transitions short and purposeful; respect `prefers-reduced-motion`.
+- Ambient motion must be subtle and decorative, never block reading or controls.
 - Every mutation needs a clear pending state, success confirmation and actionable error.
 - Empty states explain the next useful action.
 
@@ -48,10 +52,7 @@ The visual language is not copied from VESTIOR. It borrows the reference's edito
 - Keyboard focus is visible; controls have labels; images have meaningful alt text.
 - Dark mode must use semantic tokens rather than hard-coded light backgrounds and text.
 - Public property pages and room galleries must remain legible in both themes.
-
-## Reference translation
-
-VESTIOR's editorial storefront is a quality reference for photography, typography hierarchy, product storytelling and interaction finish. Its fashion-specific visual motifs are not reused. Anthropic's Frontend Design skill is used as a process reference: brief-led design, deliberate type and palette choices, plan-before-code, and a final critique against generic template patterns.
+- Respect reduced-motion preferences and do not use animation as the only way to communicate status.
 
 ## Quality gate
 
