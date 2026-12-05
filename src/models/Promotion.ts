@@ -19,7 +19,6 @@ export interface IPromotion {
   endsAt: Date;
   usageLimit?: number;
   redemptionCount: number;
-  firstBookingOnly: boolean;
   roomTypeIds: mongoose.Types.ObjectId[];
   ratePlanIds: mongoose.Types.ObjectId[];
   createdByUserId: mongoose.Types.ObjectId;
@@ -43,7 +42,6 @@ const PromotionSchema = new Schema<IPromotion>({
   endsAt: { type: Date, required: true },
   usageLimit: { type: Number, min: 1 },
   redemptionCount: { type: Number, required: true, default: 0, min: 0 },
-  firstBookingOnly: { type: Boolean, default: false },
   roomTypeIds: [{ type: Schema.Types.ObjectId, ref: "RoomType" }],
   ratePlanIds: [{ type: Schema.Types.ObjectId, ref: "RatePlan" }],
   createdByUserId: { type: Schema.Types.ObjectId, ref: "User", required: true },
