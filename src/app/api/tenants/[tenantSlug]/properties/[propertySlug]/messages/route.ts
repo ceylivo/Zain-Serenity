@@ -116,3 +116,28 @@ export async function POST(request: Request, context: Context) {
   });
   return NextResponse.json({ data: { conversationId: conversation._id.toString(), message: { id: message._id.toString(), senderRole: message.senderRole, body: message.body, createdAt: message.createdAt } } }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
+
+
+export async function PATCH(request: Request, context: Context) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId || !mongoose.isValidObjectId(userId)) return fail("Sign in to manage conversations.", 401);
+  const resolved = await resolveContext(context, userId);
+  if (!resolved.ok) return resolved.response;
+  if (!resolved.staff || !resolved.canReply) return fail("Staff reply permission is required to manage conversation status.", 403);
+  let input: unknown;
+  try { input = await request.json(); } catch { return fail("Conversation details must be valid JSON.", 400); }
+  if (!input || typeof input !== "object" || Array.isArray(input)) return fail("A conversation status is required.", 422);
+  const body = input as Record<string, unknown>;
+  if (typeof body.conversationId !== "string" || !mongoose.isValidObjectId(body.conversationId) || (body.status !== "open" && body.status !== "closed")) {
+    return fail("Provide a valid conversation and status.", 422);
+  }
+  await dbConnect();
+  const updated = await MessageConversation.findOneAndUpdate(
+    { _id: body.conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId },
+    { $set: { status: body.status } },
+    { new: true }
+  ).select("_id status").lean();
+  if (!updated) return fail("This conversation could not be found.", 404);
+  return NextResponse.json({ data: { conversationId: updated._id.toString(), status: updated.status } }, { headers: { "Cache-Control": "no-store" } });
+}
