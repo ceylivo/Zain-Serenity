@@ -3,16 +3,18 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useLocale } from "@/components/LocaleProvider";
 import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loader2 } from "lucide-react";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string };
-type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string; body: string; createdAt: string };
-type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; messages: Message[] };
+type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string; body: string; createdAt: string; readAtGuest?: string | null; readAtStaff?: string | null };
+type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[] };
 type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: boolean; canReply: boolean } };
 
 function WorkspaceMessagesContent() {
   const { status } = useSession();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedTenantSlug = searchParams.get("tenantSlug") ?? "";
@@ -33,6 +35,7 @@ function WorkspaceMessagesContent() {
   const [notice, setNotice] = useState("");
   const membership = useMemo(() => memberships.find(item => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const selected = conversations.find(item => item.id === selectedId) ?? conversations[0];
+  const selectedUnreadCount = selected?.unreadCount ?? 0;
   const visible = conversations.filter(item => !query || item.guestName.toLowerCase().includes(query.toLowerCase()) || item.subject.toLowerCase().includes(query.toLowerCase()));
 
   const endpoint = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/messages` : "";
@@ -103,6 +106,25 @@ function WorkspaceMessagesContent() {
     })();
     return () => { active = false; };
   }, [endpoint, requestedConversationId]);
+  useEffect(() => {
+    if (!endpoint || !selectedId || selectedUnreadCount === 0) return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(endpoint, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversationId: selectedId, action: "mark_read" }),
+        });
+        if (!response.ok || !active) return;
+        const readAt = new Date().toISOString();
+        setConversations(current => current.map(conversation => conversation.id === selectedId
+          ? { ...conversation, unreadCount: 0, messages: conversation.messages.map(message => message.senderRole === "guest" ? { ...message, readAtStaff: readAt } : message) }
+          : conversation));
+      } catch { /* Read receipts are non-blocking; the next inbox refresh retries. */ }
+    })();
+    return () => { active = false; };
+  }, [endpoint, selectedId, selectedUnreadCount]);
   useEffect(() => { if (!endpoint) return; const timer = window.setInterval(() => void load(), 20000); return () => window.clearInterval(timer); }, [endpoint, load]);
 
   async function send() {
@@ -149,7 +171,7 @@ function WorkspaceMessagesContent() {
         <div className="border-b border-[var(--border)] p-4"><div className="flex items-center justify-between"><h2 className="font-semibold">Inbox</h2><span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold">{conversations.length}</span></div><label className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3"><Search size={15} className="text-[var(--muted)]"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search guests…" className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm outline-none"/></label></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {visible.length ? visible.map(item => <button type="button" key={item.id} onClick={() => setSelectedId(item.id)} className={`mb-1 w-full rounded-2xl p-3 text-left transition ${selected?.id === item.id ? "bg-[var(--surface-muted)] ring-1 ring-[var(--accent)]/40" : "hover:bg-[var(--surface-muted)]"}`}>
-            <div className="flex items-start gap-3"><span className="rounded-xl bg-[var(--surface)] p-2 text-[var(--accent-strong)]"><UserRound size={17}/></span><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{item.guestName}</span><span className="shrink-0 text-[10px] text-[var(--muted)]">{new Date(item.lastMessageAt).toLocaleDateString()}</span></span><span className="mt-1 block truncate text-xs text-[var(--muted)]">{item.messages[item.messages.length - 1]?.body ?? item.subject}</span><span className="mt-2 inline-flex items-center gap-1 text-[10px] text-[var(--muted)]"><Clock3 size={11}/>{item.bookingId ? "Booking linked" : "Pre-booking enquiry"}</span></span></div>
+            <div className="flex items-start gap-3"><span className="rounded-xl bg-[var(--surface)] p-2 text-[var(--accent-strong)]"><UserRound size={17}/></span><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{item.guestName}</span><span className="flex shrink-0 items-center gap-2"><span className="text-[10px] text-[var(--muted)]">{new Date(item.lastMessageAt).toLocaleDateString(locale === "ur" ? "ur-PK" : "en-US")}</span>{item.unreadCount > 0 ? <span className="rounded-full bg-[var(--accent-strong)] px-2 py-0.5 text-[10px] font-bold text-white">{item.unreadCount}</span> : null}</span></span><span className="mt-1 block truncate text-xs text-[var(--muted)]">{item.messages[item.messages.length - 1]?.body ?? item.subject}</span><span className="mt-2 inline-flex items-center gap-1 text-[10px] text-[var(--muted)]"><Clock3 size={11}/>{item.bookingId ? "Booking linked" : "Pre-booking enquiry"}</span></span></div>
           </button>) : <div className="px-4 py-12 text-center text-sm text-[var(--muted)]"><MessageCircle className="mx-auto mb-3 opacity-50" size={25}/>No conversations yet</div>}
         </div>
       </aside>
@@ -157,7 +179,7 @@ function WorkspaceMessagesContent() {
         {selected ? <>
           <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-[var(--surface-muted)] p-2.5 text-[var(--accent-strong)]"><UserRound size={18}/></span><div className="min-w-0"><h2 className="truncate font-semibold">{selected.guestName}</h2><p className="text-xs text-[var(--muted)]">{selected.subject} · {selected.bookingId ? "Booking linked" : "Pre-booking"}</p></div></div><div className="flex items-center gap-2"><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide">{selected.status}</span><button type="button" onClick={() => void changeConversationStatus()} disabled={statusBusy} className="rounded-xl border border-[var(--border)] px-3 py-2 text-[10px] font-semibold text-[var(--accent-strong)] disabled:opacity-50">{statusBusy ? "Saving…" : selected.status === "open" ? "Close thread" : "Reopen thread"}</button></div></div>
           <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-            {selected.messages.map(message => <div key={message.id} className={`flex ${message.senderRole === "staff" ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${message.senderRole === "staff" ? "bg-[var(--accent-strong)] text-white" : "bg-[var(--surface-muted)] text-[var(--foreground)]"}`}><p className="whitespace-pre-wrap text-sm leading-6">{message.body}</p><p className={`mt-2 text-[10px] ${message.senderRole === "staff" ? "text-white/70" : "text-[var(--muted)]"}`}>{message.senderRole === "staff" ? "Your team" : selected.guestName} · {new Date(message.createdAt).toLocaleString()}</p></div></div>)}
+            {selected.messages.map(message => <div key={message.id} className={`flex ${message.senderRole === "staff" ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${message.senderRole === "staff" ? "bg-[var(--accent-strong)] text-white" : "bg-[var(--surface-muted)] text-[var(--foreground)]"}`}><p className="whitespace-pre-wrap text-sm leading-6">{message.body}</p><p className={`mt-2 text-[10px] ${message.senderRole === "staff" ? "text-white/70" : "text-[var(--muted)]"}`}>{message.senderRole === "staff" ? "Your team" : selected.guestName} · {new Date(message.createdAt).toLocaleString(locale === "ur" ? "ur-PK" : "en-US")} {message.senderRole === "staff" && message.readAtGuest ? `· ${t("messages.seenByGuest")}` : ""}</p></div></div>)}
           </div>
           <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-[var(--border)] p-4 sm:p-5"><div className="flex items-end gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2"><textarea value={draft} onChange={event => setDraft(event.target.value)} rows={2} maxLength={2000} placeholder={selected.status === "closed" ? "Reopen this conversation to reply…" : "Write a helpful reply…"} className="max-h-36 min-h-12 flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm outline-none"/><button type="submit" disabled={!draft.trim() || sending || selected.status === "closed"} className="zs-interactive mb-1 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent-strong)] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">{sending ? <Loader2 className="animate-spin" size={15}/> : <Send size={15}/>}Send</button></div><p className="mt-2 text-[10px] text-[var(--muted)]">Keep guest communication on-platform. Never request card details or passwords in messages.</p></form>
         </> : <div className="flex flex-1 flex-col items-center justify-center p-8 text-center"><MessageCircle size={34} className="text-[var(--accent-strong)]"/><h2 className="mt-4 text-lg font-semibold">Your guest conversations</h2><p className="mt-2 max-w-sm text-sm text-[var(--muted)]">New enquiries and guest replies for this property will appear here.</p></div>}

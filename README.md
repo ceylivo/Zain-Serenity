@@ -32,7 +32,7 @@ Zain Serenity is a multi-property hospitality management platform evolving from 
 - Core owner workspace currently has no subscription fee; external providers may still charge their own fees.
 - Footer credits the product creator and Ceylivo Studio.
 
-See [Promotions and coupon codes](docs/PROMOTIONS.md) for campaign rules, API permissions and redemption semantics. See [In-app notifications](docs/NOTIFICATIONS.md) for inbox behavior and event-delivery boundaries. See [Message and payment notifications](docs/MESSAGE_PAYMENT_NOTIFICATIONS.md) for message/payment alert behavior and delivery boundaries. See [Localization](docs/LOCALIZATION.md) for the current English/Urdu scope and remaining translation work.
+See [Promotions and coupon codes](docs/PROMOTIONS.md) for campaign rules, API permissions and redemption semantics. See [In-app notifications](docs/NOTIFICATIONS.md) for inbox behavior and event-delivery boundaries. See [Message and payment notifications](docs/MESSAGE_PAYMENT_NOTIFICATIONS.md) for message/payment alert behavior and delivery boundaries. See [Message read receipts](docs/MESSAGE_READ_RECEIPTS.md) for per-side read markers and unread inbox behavior. See [Localization](docs/LOCALIZATION.md) for the current English/Urdu scope and remaining translation work.
 
 ## Platform foundation
 

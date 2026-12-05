@@ -19,3 +19,6 @@ Payment notifications are best-effort after the underlying payment lifecycle ser
 ## External delivery
 
 These are in-app alerts only. Browser/mobile push, SMS and external email delivery remain separate integrations and require provider setup, consent, delivery retry policy and operational monitoring. OTA/channel-manager integrations remain excluded as requested because they require partner access and budget.
+
+
+Per-message read receipts and per-conversation unread counts are documented in [Message read receipts](MESSAGE_READ_RECEIPTS.md).
