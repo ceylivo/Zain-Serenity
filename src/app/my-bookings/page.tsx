@@ -137,7 +137,7 @@ function MyBookingsContent() {
   const visible = bookings.filter((booking) => filter === "all" || (filter === "payment" ? ["unpaid", "pending", "partially_paid", "failed", "partially_refunded"].includes(booking.paymentStatus) : booking.status === filter));
 
   if (authStatus === "loading" || loading) {
-    return <main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">{/* Loading copy is localized by the shared page provider. */}Loading your bookings…</main>;
+    return <main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">{t("myBookings.loading")}</main>;
   }
 
   return (
@@ -212,6 +212,7 @@ function MyBookingsContent() {
 }
 
 export default function MyBookingsPage() {
+  const { t } = useLocale();
   return (
     <Suspense fallback={<main className="min-h-screen bg-slate-50 px-4 py-20 text-center text-slate-600">Loading your bookings…</main>}>
       <MyBookingsContent />
