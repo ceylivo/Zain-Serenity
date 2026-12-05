@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -17,13 +17,22 @@ export default function MyWishlistPage() {
   const [stays, setStays] = useState<Stay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  async function load() {
-    setLoading(true); setError("");
-    try { const response = await fetch("/api/wishlist", { cache: "no-store" }); const body = await response.json() as Api; if (!response.ok) throw new Error(body.error?.message || t("wishlist.error")); setStays(Array.isArray(body.data) ? body.data : []); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : t("wishlist.error")); }
-    finally { setLoading(false); }
-  }
-  useEffect(() => { if (status === "unauthenticated") router.replace("/login?callbackUrl=/my-wishlist"); else if (status === "authenticated") void load(); }, [status, router]);
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch("/api/wishlist", { cache: "no-store" });
+      const body = await response.json() as Api;
+      if (!response.ok) throw new Error(body.error?.message || t("wishlist.error"));
+      setStays(Array.isArray(body.data) ? body.data : []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("wishlist.error"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login?callbackUrl=/my-wishlist");
+    else if (status === "authenticated") void load();
+  }, [status, router, load]);
   async function remove(stay: Stay) {
     const response = await fetch("/api/wishlist", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenantSlug: stay.tenantSlug, propertySlug: stay.slug }) });
     if (response.ok) setStays(current => current.filter(item => item.id !== stay.id));
