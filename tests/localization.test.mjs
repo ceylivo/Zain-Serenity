@@ -36,5 +36,6 @@ test("traveller navigation, help and notification inbox consume the locale provi
   assert.match(help, /t\("help\.step1\.title"\)/);
   assert.match(notifications, /t\("notifications\.emptyTitle"\)/);
   assert.match(switcher, /setLocale\(event\.target\.value as "en" \| "ur"\)/);
-  assert.match(booking, /t\("booking\.roomType"\)/);\n  assert.match(booking, /t\(methodLabelKeys\[item\]\)/);
+  assert.match(booking, /t\("booking\.roomType"\)/);
+  assert.match(booking, /t\(methodLabelKeys\[item\]\)/);
 });
