@@ -44,13 +44,14 @@ export default function PromotionsWorkspacePage() {
     ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/promotions`
     : "";
 
-  const loadPromotions = useCallback(async () => {
-    if (!base) return;
-    const response = await fetch(base, { cache: "no-store" });
+  const loadPromotions = useCallback(async (tenant = tenantSlug, propertyName = propertySlug) => {
+    if (!tenant || !propertyName) return;
+    const endpoint = `/api/tenants/${encodeURIComponent(tenant)}/properties/${encodeURIComponent(propertyName)}/promotions`;
+    const response = await fetch(endpoint, { cache: "no-store" });
     const body = await response.json() as ApiBody<Promotion[]>;
     if (!response.ok) throw new Error(body.error?.message || "Unable to load promotions.");
     setPromotions(Array.isArray(body.data) ? body.data : []);
-  }, [base]);
+  }, [tenantSlug, propertySlug]);
 
   useEffect(() => {
     if (authStatus === "unauthenticated") router.replace("/login?callbackUrl=/workspace/promotions");
@@ -84,15 +85,6 @@ export default function PromotionsWorkspacePage() {
     })();
     return () => { active = false; };
   }, [tenantSlug]);
-
-  useEffect(() => {
-    if (!base) return;
-    let active = true;
-    void loadPromotions().catch((cause) => {
-      if (active) setError(cause instanceof Error ? cause.message : "Unable to load promotions.");
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [base, loadPromotions]);
 
   const createPromotion = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
