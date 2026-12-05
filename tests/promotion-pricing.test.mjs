@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculatePromotionDiscount } from "../src/lib/promotionPricing.ts";
+import { readFile } from "node:fs/promises";
+import ts from "typescript";
+
+const moneySource = await readFile(new URL("../src/lib/money.ts", import.meta.url), "utf8");
+const moneyCompiled = ts.transpileModule(moneySource, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+}).outputText;
+const moneyUrl = `data:text/javascript;base64,${Buffer.from(moneyCompiled).toString("base64")}`;
+const pricingSource = (await readFile(new URL("../src/lib/promotionPricing.ts", import.meta.url), "utf8"))
+  .replace('from "@/lib/money"', `from "${moneyUrl}"`);
+const pricingCompiled = ts.transpileModule(pricingSource, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+}).outputText;
+const pricing = await import(`data:text/javascript;base64,${Buffer.from(pricingCompiled).toString("base64")}`);
+const { calculatePromotionDiscount } = pricing;
 
 test("percentage promotion discounts are rounded in currency minor units", () => {
   const result = calculatePromotionDiscount(10_001, {
