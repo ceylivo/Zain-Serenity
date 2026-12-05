@@ -79,6 +79,7 @@ export async function POST(request: Request, context: Context) {
   if (!limit.ok) return fail("You have reached the messaging limit. Try again later.", 429);
   await dbConnect();
 
+  if (resolved.staff && !resolved.canReply) return fail("Your role can view messages but cannot reply.", 403);
   const isStaff = resolved.staff && resolved.canReply;
   let conversation = conversationId
     ? await MessageConversation.findOne({ _id: conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId })
