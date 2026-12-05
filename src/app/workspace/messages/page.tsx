@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loader2 } from "lucide-react";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
@@ -14,6 +14,10 @@ type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: 
 export default function WorkspaceMessagesPage() {
   const { status } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedTenantSlug = searchParams.get("tenantSlug") ?? "";
+  const requestedPropertySlug = searchParams.get("propertySlug") ?? "";
+  const requestedConversationId = searchParams.get("conversationId") ?? "";
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [tenantSlug, setTenantSlug] = useState("");
@@ -40,9 +44,9 @@ export default function WorkspaceMessagesPage() {
       const body = await response.json() as Api<Conversation[]>;
       if (!response.ok) throw new Error(body.error?.message || "Unable to load guest messages.");
       setConversations(Array.isArray(body.data) ? body.data : []);
-      setSelectedId(current => body.data?.some(item => item.id === current) ? current : body.data?.[0]?.id ?? "");
+      setSelectedId(current => body.data?.some(item => item.id === current) ? current : body.data?.some(item => item.id === requestedConversationId) ? requestedConversationId : body.data?.[0]?.id ?? "");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load guest messages."); }
-  }, [endpoint]);
+  }, [endpoint, requestedConversationId]);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login?callbackUrl=/workspace/messages");
@@ -56,13 +60,14 @@ export default function WorkspaceMessagesPage() {
         if (active) {
           const allowed = (Array.isArray(body.data) ? body.data : []).filter(item => ["tenant_owner", "property_manager", "booking_manager", "receptionist"].includes(item.role));
           setMemberships(allowed);
-          if (allowed[0]) setTenantSlug(allowed[0].tenant.slug);
+          const preferred = allowed.find(item => item.tenant.slug === requestedTenantSlug) ?? allowed[0];
+          if (preferred) setTenantSlug(preferred.tenant.slug);
         }
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load workspaces."); }
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [status, router]);
+  }, [status, router, requestedTenantSlug]);
 
   useEffect(() => {
     if (!tenantSlug) return;
@@ -72,11 +77,11 @@ export default function WorkspaceMessagesPage() {
         const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/properties`, { cache: "no-store" });
         const body = await response.json() as Api<Property[]>;
         if (!response.ok) throw new Error(body.error?.message || "Unable to load properties.");
-        if (active) { const rows = Array.isArray(body.data) ? body.data : []; setProperties(rows); setPropertySlug(rows[0]?.slug ?? ""); }
+        if (active) { const rows = Array.isArray(body.data) ? body.data : []; setProperties(rows); setPropertySlug(rows.find(item => item.slug === requestedPropertySlug)?.slug ?? rows[0]?.slug ?? ""); }
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load properties."); }
     })();
     return () => { active = false; };
-  }, [tenantSlug]);
+  }, [tenantSlug, requestedPropertySlug]);
 
   useEffect(() => { if (endpoint) void load(); }, [endpoint, load]);
   useEffect(() => { if (!endpoint) return; const timer = window.setInterval(() => void load(), 20000); return () => window.clearInterval(timer); }, [endpoint, load]);
