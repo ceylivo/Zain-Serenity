@@ -30,9 +30,10 @@ test("traveller navigation, help and notification inbox consume the locale provi
   const help = await read("../src/components/HelpContent.tsx");
   const notifications = await read("../src/components/NotificationInbox.tsx");
   const switcher = await read("../src/components/LanguageSwitcher.tsx");
+  const booking = await read("../src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx");
   assert.match(navbar, /useLocale\(\)/);
   assert.match(navbar, /t\(link\.labelKey\)/);
   assert.match(help, /t\("help\.step1\.title"\)/);
   assert.match(notifications, /t\("notifications\.emptyTitle"\)/);
-  assert.match(switcher, /setLocale\(event\.target\.value as "en" \| "ur"\)/);
+  assert.match(switcher, /setLocale\(event\.target\.value as "en" \| "ur"\)/);\n  assert.match(booking, /t\("booking\.roomType"\)/);\n  assert.match(booking, /t\(methodLabelKeys\[item\]\)/);
 });
