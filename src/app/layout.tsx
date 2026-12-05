@@ -31,7 +31,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, maxi
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = "en";
   return <html lang={locale} dir="ltr" suppressHydrationWarning><body className={`${uiFont.variable} ${editorialFont.variable} min-h-screen antialiased`}>
-    <Script id="locale-preload" strategy="beforeInteractive">{`try { const isUrdu = document.cookie.split("; ").some((entry) => entry === "zs-locale=ur"); document.documentElement.lang = isUrdu ? "ur" : "en"; document.documentElement.dir = isUrdu ? "rtl" : "ltr"; } catch {}`}</Script>
+    <Script id="locale-preload" strategy="beforeInteractive">{`try { const isUrdu = document.cookie.split(";").some((entry) => entry.trim() === "zs-locale=ur"); document.documentElement.lang = isUrdu ? "ur" : "en"; document.documentElement.dir = isUrdu ? "rtl" : "ltr"; } catch {}`}</Script>
     <Script id="theme-preload" strategy="beforeInteractive">{`try { const saved = localStorage.getItem("zain-serenity-theme"); const dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark ? "dark" : "light"; document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch {}`}</Script>
     {process.env.NEXT_PUBLIC_GA_ID ? <>
       <Script src={"https://www.googletagmanager.com/gtag/js?id=" + process.env.NEXT_PUBLIC_GA_ID} strategy="afterInteractive" />
