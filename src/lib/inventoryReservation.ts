@@ -5,11 +5,14 @@ import InventoryDay from "@/models/InventoryDay";
 import RoomType from "@/models/RoomType";
 import Booking from "@/models/Booking";
 import RatePlan from "@/models/RatePlan";
+import Promotion from "@/models/Promotion";
+import PromotionRedemption from "@/models/PromotionRedemption";
+import { calculatePromotionDiscount } from "@/lib/promotionPricing";
 import { fromMinorUnits, normalizeMoney, percentageOfMinorUnits, toMinorUnits } from "@/lib/money";
 import { getDateKeyInTimeZone } from "@/lib/propertyTime";
 
 export class InventoryReservationError extends Error {
-  constructor(message: string, public readonly code: "INVALID_STAY" | "ROOM_TYPE_UNAVAILABLE" | "RATE_PLAN_UNAVAILABLE" | "INSUFFICIENT_INVENTORY" | "INVENTORY_INCONSISTENT" | "TRANSACTION_UNAVAILABLE" | "RESERVATION_FAILED") {
+  constructor(message: string, public readonly code: "INVALID_STAY" | "ROOM_TYPE_UNAVAILABLE" | "RATE_PLAN_UNAVAILABLE" | "INSUFFICIENT_INVENTORY" | "INVENTORY_INCONSISTENT" | "TRANSACTION_UNAVAILABLE" | "RESERVATION_FAILED" | "PROMOTION_INVALID" | "PROMOTION_LIMIT_REACHED") {
     super(message);
     this.name = "InventoryReservationError";
   }
@@ -26,6 +29,7 @@ export interface CreateInventoryBookingInput {
   guests: number;
   children: number;
   specialRequests?: string;
+  promotionCode?: string;
   bookingSource?: "online" | "walk_in" | "phone" | "whatsapp" | "other_channel";
   guestContact?: { name: string; email?: string; phone?: string };
   createdByUserId?: string;
@@ -70,22 +74,54 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
   if (!rate || nights.length < rate.minimumNights || (rate.maximumNights && nights.length > rate.maximumNights)) {
     throw new InventoryReservationError("Rate plan is unavailable for these dates.", "RATE_PLAN_UNAVAILABLE");
   }
+  const normalizedPromotionCode = input.promotionCode?.trim().toUpperCase() ?? "";
+  if (normalizedPromotionCode && !/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(normalizedPromotionCode)) {
+    throw new InventoryReservationError("Promotion code is invalid.", "PROMOTION_INVALID");
+  }
+  const promotion = normalizedPromotionCode
+    ? await Promotion.findOne({
+        tenantId: input.tenantId, propertyId: input.propertyId, code: normalizedPromotionCode,
+        status: "active", startsAt: { $lte: new Date() }, endsAt: { $gt: new Date() },
+      }).lean()
+    : null;
+  if (normalizedPromotionCode && !promotion) {
+    throw new InventoryReservationError("This promotion code is invalid or no longer active.", "PROMOTION_INVALID");
+  }
+  if (promotion && (
+    promotion.currency !== rate.currency ||
+    (promotion.roomTypeIds.length > 0 && !promotion.roomTypeIds.some((id) => id.equals(roomTypeId))) ||
+    (promotion.ratePlanIds.length > 0 && !promotion.ratePlanIds.some((id) => id.equals(ratePlanId))) ||
+    (promotion.usageLimit !== undefined && promotion.redemptionCount >= promotion.usageLimit)
+  )) {
+    throw new InventoryReservationError("This promotion is not available for the selected stay.", promotion.usageLimit !== undefined && promotion.redemptionCount >= promotion.usageLimit ? "PROMOTION_LIMIT_REACHED" : "PROMOTION_INVALID");
+  }
+
   let subtotal: number;
   let taxes: number;
+  let discount: number;
   let total: number;
   try {
     const nightlyMinor = toMinorUnits(rate.nightlyRate, rate.currency);
     if (nightlyMinor < 0) throw new RangeError("Nightly rate cannot be negative.");
     const subtotalMinor = nightlyMinor * nights.length;
     if (!Number.isSafeInteger(subtotalMinor)) throw new RangeError("Stay amount exceeds the safe calculation range.");
-    const taxMinor = percentageOfMinorUnits(subtotalMinor, rate.taxRatePercent);
+    const promotionPrice = promotion
+      ? calculatePromotionDiscount(subtotalMinor, {
+          discountType: promotion.discountType, value: promotion.value,
+          maxDiscount: promotion.maxDiscount, minimumSubtotal: promotion.minimumSubtotal,
+          currency: rate.currency,
+        })
+      : { discountMinor: 0, taxableSubtotalMinor: subtotalMinor, discount: 0 };
+    const taxMinor = percentageOfMinorUnits(promotionPrice.taxableSubtotalMinor, rate.taxRatePercent);
     if (!Number.isSafeInteger(taxMinor)) throw new RangeError("Tax amount exceeds the safe calculation range.");
-    subtotal = fromMinorUnits(subtotalMinor, rate.currency);
+    subtotal = normalizeMoney(fromMinorUnits(subtotalMinor, rate.currency), rate.currency);
+    discount = fromMinorUnits(promotionPrice.discountMinor, rate.currency);
     taxes = fromMinorUnits(taxMinor, rate.currency);
-    total = fromMinorUnits(subtotalMinor + taxMinor, rate.currency);
-    // Keep a single canonical decimal representation in persisted legacy fields.
-    subtotal = normalizeMoney(subtotal, rate.currency);
-  } catch {
+    total = fromMinorUnits(promotionPrice.taxableSubtotalMinor + taxMinor, rate.currency);
+  } catch (error) {
+    if (promotion && error instanceof RangeError) {
+      throw new InventoryReservationError("Promotion does not apply to this booking amount.", "PROMOTION_INVALID");
+    }
     throw new InventoryReservationError("Rate plan amount or currency precision is invalid.", "RATE_PLAN_UNAVAILABLE");
   }
 
@@ -114,6 +150,20 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
 
   try {
     await session.withTransaction(async () => {
+      if (promotion) {
+        const now = new Date();
+        const claimedPromotion = await Promotion.findOneAndUpdate({
+          _id: promotion._id, tenantId: input.tenantId, propertyId: input.propertyId,
+          status: "active", startsAt: { $lte: now }, endsAt: { $gt: now },
+          $or: [
+            { usageLimit: { $exists: false } },
+            { $expr: { $lt: ["$redemptionCount", "$usageLimit"] } },
+          ],
+        }, { $inc: { redemptionCount: 1 } }, { new: true, session });
+        if (!claimedPromotion) {
+          throw new InventoryReservationError("This promotion has reached its redemption limit or expired.", "PROMOTION_LIMIT_REACHED");
+        }
+      }
       for (const date of nights) {
         const claimed = await InventoryDay.findOneAndUpdate(
           {
@@ -150,9 +200,18 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
         roomId: roomTypeId.toString(), roomTypeId, ratePlanId,
         checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, children: input.children,
         specialRequests: input.specialRequests ?? "", bookingSource: input.bookingSource ?? "online", guestContact: input.guestContact, createdByUserId: input.createdByUserId ? new mongoose.Types.ObjectId(input.createdByUserId) : undefined, totalPrice: total, currency: rate.currency,
-        pricing: { nights: nights.length, subtotal, taxes, discount: 0, total },
+        pricing: { nights: nights.length, subtotal, taxes, discount, total },
+        promotionId: promotion?._id,
+        promotionCode: promotion?.code,
         paymentStatus: "unpaid", status: "pending",
       }], { session });
+      if (promotion) {
+        await PromotionRedemption.create([{
+          tenantId: input.tenantId, propertyId: input.propertyId, promotionId: promotion._id,
+          bookingId: booking._id, userId: new mongoose.Types.ObjectId(input.userId),
+          code: promotion.code, currency: rate.currency, discountAmount: discount,
+        }], { session });
+      }
       bookingId = booking._id;
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
 
