@@ -9,6 +9,7 @@ The first translated traveller surfaces are:
 - Traveller help centre.
 - Guest/property notification inbox, including booking-created event copy.
 - Guest booking and payment flow, including room selection, stay dates, occupancy, promotion codes, payment methods and receipt submission.
+- Guest booking history, status filters, payment summaries, cancellation actions and localized date/currency formatting.
 - Shared date formatting in the notification inbox.
 
 Urdu typography uses a system-font fallback stack and RTL direction rules. No paid translation provider or external localization service is required.
