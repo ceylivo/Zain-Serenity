@@ -27,7 +27,8 @@ test("booking, payment and refund calculations share currency-aware minor-unit h
   const reconciliation = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/reconciliation/route.ts");
   const ratePlans = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/rate-plans/route.ts");
   assert.match(booking, /toMinorUnits\(rate\.nightlyRate, rate\.currency\)/);
-  assert.match(booking, /fromMinorUnits\(subtotalMinor \+ taxMinor, rate\.currency\)/);
+  assert.match(booking, /calculatePromotionDiscount\(subtotalMinor/);
+  assert.match(booking, /fromMinorUnits\(promotionPrice\.taxableSubtotalMinor \+ taxMinor, rate\.currency\)/);
   assert.match(payment, /normalizeMoney\(booking\.totalPrice, currency\)/);
   assert.match(payment, /netMinor >= toMinorUnits\(booking\.totalPrice, currency\)/);
   assert.match(refund, /minor\(input\.amount, currency\)/);
