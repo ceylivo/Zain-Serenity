@@ -6,6 +6,7 @@ The platform now has a cookie-persisted English/Urdu locale provider. The public
 
 The first translated traveller surfaces are:
 - Public navigation and account actions.
+- Property workspace navigation labels and descriptions.
 - Traveller help centre.
 - Guest/property notification inbox, including booking-created event copy.
 - Guest booking and payment flow, including room selection, stay dates, occupancy, promotion codes, payment methods and receipt submission.
