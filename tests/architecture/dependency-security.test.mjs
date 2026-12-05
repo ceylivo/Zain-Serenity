@@ -7,4 +7,6 @@ test("cross-spawn lockfile resolves to the patched release", async () => {
   assert.equal(lock.packages["node_modules/cross-spawn"]?.version, "7.1.2");
   const pkg = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.overrides?.["cross-spawn"], "7.1.2");
+  assert.equal(lock.packages["node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"]?.version, "11.0.10");
+  assert.equal(pkg.overrides?.["@typescript-eslint/typescript-estree"]?.minimatch, "11.0.10");
 });
