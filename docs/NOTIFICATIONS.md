@@ -2,7 +2,7 @@
 
 ## Scope
 
-The authenticated notification inbox is available from **Workspace → Notifications**. It currently records booking-created events for:
+The authenticated notification inbox is available to travellers at **Notifications** in the public navigation and to property teams from **Workspace → Notifications**. It currently records booking-created events for:
 
 - The guest who made the booking, with a link to their bookings.
 - Active tenant owners.
