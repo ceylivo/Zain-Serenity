@@ -5,12 +5,12 @@ import PublicLayoutWrapper from "@/components/PublicLayoutWrapper";
 import { HeroLoadingProvider } from "@/components/HeroLoadingContext";
 import ThemeProvider from "@/components/ThemeProvider";
 import Script from "next/script";
-import { Manrope, Playfair_Display } from "next/font/google";
+import { Outfit, DM_Serif_Display } from "next/font/google";
 import PlatformAnalytics from "@/components/PlatformAnalytics";
 import OfflineStatus from "@/components/OfflineStatus";
 
-const uiFont = Manrope({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
-const editorialFont = Playfair_Display({ subsets: ["latin"], variable: "--font-editorial", display: "swap" });
+const uiFont = Outfit({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
+const editorialFont = DM_Serif_Display({ subsets: ["latin"], weight: "400", variable: "--font-editorial", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app"),
