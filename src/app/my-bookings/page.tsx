@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Clock3, CreditCard, MapPin, RefreshCw, XCircle } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
+import type { LocaleMessageKey } from "@/lib/localeMessages";
 
 type Payment = {
   _id: string;
@@ -49,6 +50,21 @@ function money(amount: number, currency: string, locale: "en" | "ur") {
   catch { return `${currency} ${amount.toFixed(2)}`; }
 }
 function pretty(value: string) { return value.replaceAll("_", " "); }
+function statusLabel(value: string, t: (key: LocaleMessageKey) => string) {
+  const keys: Record<string, LocaleMessageKey> = {
+    pending: "myBookings.pending", confirmed: "myBookings.confirmed", cancelled: "myBookings.cancelled",
+    paid: "myBookings.paid", unpaid: "myBookings.unpaid", failed: "myBookings.failed",
+    pending_verification: "myBookings.pendingVerification",
+  };
+  return keys[value] ? t(keys[value]) : pretty(value);
+}
+function paymentMethodLabel(value: string, t: (key: LocaleMessageKey) => string) {
+  const keys: Record<string, LocaleMessageKey> = {
+    bank_transfer: "payment.bank", easypaisa: "payment.easypaisa", jazzcash: "payment.jazzcash",
+    cash_on_arrival: "payment.cash", stripe: "payment.stripe",
+  };
+  return keys[value] ? t(keys[value]) : pretty(value);
+}
 
 function MyBookingsContent() {
   const { status: authStatus } = useSession();
@@ -111,7 +127,7 @@ function MyBookingsContent() {
 
   const cancelBooking = async (booking: Booking) => {
     if (!booking.tenant || !booking.property) return;
-    if (!window.confirm("Cancel this booking? Any submitted or settled payment may require property staff review.")) return;
+    if (!window.confirm(t("myBookings.confirmCancel"))) return;
     setBusyId(booking._id);
     setError("");
     setNotice("");
@@ -122,7 +138,7 @@ function MyBookingsContent() {
       );
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "This booking cannot be cancelled online.");
-      setNotice("Booking cancellation recorded.");
+      setNotice(t("myBookings.cancelledNotice"));
       await loadBookings(page);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to cancel booking.");
@@ -188,12 +204,12 @@ function MyBookingsContent() {
                     </div>
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2">
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.status] ?? "bg-slate-100 text-slate-700"}`}>{t("myBookings.bookingStatus")}: {pretty(booking.status)}</span>
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.paymentStatus] ?? "bg-slate-100 text-slate-700"}`}>{t("myBookings.paymentStatus")}: {pretty(booking.paymentStatus)}</span>
+                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.status] ?? "bg-slate-100 text-slate-700"}`}>{t("myBookings.bookingStatus")}: {statusLabel(booking.status, t)}</span>
+                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${statusTone[booking.paymentStatus] ?? "bg-slate-100 text-slate-700"}`}>{t("myBookings.paymentStatus")}: {statusLabel(booking.paymentStatus, t)}</span>
                   </div>
                   {booking.payments.length > 0 && <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
                     <p className="text-sm font-semibold text-slate-800">{t("myBookings.paymentAttempts")}</p>
-                    {booking.payments.map((payment) => <div key={payment._id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600"><span className="inline-flex items-center gap-2"><CreditCard size={15} />{pretty(payment.method)} · {money(payment.amount, payment.currency, locale)}</span><span className="capitalize">{pretty(payment.status)}</span></div>)}
+                    {booking.payments.map((payment) => <div key={payment._id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600"><span className="inline-flex items-center gap-2"><CreditCard size={15} />{paymentMethodLabel(payment.method, t)} · {money(payment.amount, payment.currency, locale)}</span><span className="capitalize">{statusLabel(payment.status, t)}</span></div>)}
                   </div>}
                   {booking.specialRequests && <p className="mt-3 text-sm text-slate-600">{t("myBookings.specialRequests")}: {booking.specialRequests}</p>}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
