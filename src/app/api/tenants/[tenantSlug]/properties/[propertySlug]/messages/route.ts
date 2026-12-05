@@ -84,10 +84,10 @@ export async function POST(request: Request, context: Context) {
   if (resolved.staff && !resolved.canReply) return fail("Your role can view messages but cannot reply.", 403);
   const isStaff = resolved.staff && resolved.canReply;
   const dbSession = await mongoose.startSession();
-  let responseData: {
+  const responseHolder: { data?: {
     conversationId: string;
     message: { id: string; senderRole: "guest" | "staff"; body: string; createdAt: Date };
-  } | null = null;
+  } } = {};
   try {
     await dbSession.withTransaction(async () => {
       let conversation = conversationId
@@ -175,7 +175,7 @@ export async function POST(request: Request, context: Context) {
         })), { session: dbSession });
       }
 
-      responseData = {
+      responseHolder.data = {
         conversationId: conversation._id.toString(),
         message: {
           id: message._id.toString(),
@@ -196,8 +196,8 @@ export async function POST(request: Request, context: Context) {
   } finally {
     await dbSession.endSession();
   }
-  if (!responseData) return fail("MESSAGE_SEND_FAILED", 500);
-  return NextResponse.json({ data: responseData }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  if (!responseHolder.data) return fail("MESSAGE_SEND_FAILED", 500);
+  return NextResponse.json({ data: responseHolder.data }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
 
