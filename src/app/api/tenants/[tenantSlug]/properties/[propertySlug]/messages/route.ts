@@ -40,6 +40,12 @@ export async function GET(_request: Request, context: Context) {
     : { tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, guestUserId: new mongoose.Types.ObjectId(userId) };
   const conversations = await MessageConversation.find(filter).sort({ lastMessageAt: -1 }).limit(50).lean();
   const ids = conversations.map((conversation) => conversation._id);
+  if (!resolved.staff && ids.length) {
+    await ConversationMessage.updateMany(
+      { conversationId: { $in: ids }, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, senderRole: "staff", readAtGuest: { $exists: false } },
+      { $set: { readAtGuest: new Date() } },
+    );
+  }
   const [messages, guests] = await Promise.all([
     ConversationMessage.find({ conversationId: { $in: ids }, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId }).sort({ createdAt: 1 }).limit(1500).lean(),
     User.find({ _id: { $in: [...new Set(conversations.map((conversation) => conversation.guestUserId.toString()))] } }).select("name").lean(),
@@ -56,7 +62,11 @@ export async function GET(_request: Request, context: Context) {
     messages: messages.filter((message) => message.conversationId.equals(conversation._id)).slice(-30).map((message) => ({
       id: message._id.toString(), senderRole: message.senderRole, senderUserId: message.senderUserId.toString(),
       body: message.body, createdAt: message.createdAt,
+      readAtGuest: message.readAtGuest ?? null, readAtStaff: message.readAtStaff ?? null,
     })),
+    unreadCount: messages.filter((message) => message.conversationId.equals(conversation._id) && (resolved.staff
+      ? message.senderRole === "guest" && !message.readAtStaff
+      : message.senderRole === "staff" && !message.readAtGuest)).length,
   }));
   return NextResponse.json({ data, capabilities: { staff: resolved.staff, canReply: resolved.canReply } }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -212,12 +222,23 @@ export async function PATCH(request: Request, context: Context) {
   try { input = await request.json(); } catch { return fail("Conversation details must be valid JSON.", 400); }
   if (!input || typeof input !== "object" || Array.isArray(input)) return fail("A conversation status is required.", 422);
   const body = input as Record<string, unknown>;
-  if (typeof body.conversationId !== "string" || !mongoose.isValidObjectId(body.conversationId) || (body.status !== "open" && body.status !== "closed")) {
-    return fail("Provide a valid conversation and status.", 422);
+  if (typeof body.conversationId !== "string" || !mongoose.isValidObjectId(body.conversationId)) {
+    return fail("Provide a valid conversation reference.", 422);
   }
   await dbConnect();
+  const scope = { _id: body.conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId };
+  if (body.action === "mark_read") {
+    const conversation = await MessageConversation.findOne(scope).select("_id").lean();
+    if (!conversation) return fail("This conversation could not be found.", 404);
+    const result = await ConversationMessage.updateMany(
+      { conversationId: conversation._id, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, senderRole: "guest", readAtStaff: { $exists: false } },
+      { $set: { readAtStaff: new Date() } },
+    );
+    return NextResponse.json({ data: { conversationId: conversation._id.toString(), markedRead: result.modifiedCount } }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (body.status !== "open" && body.status !== "closed") return fail("Provide a valid conversation status.", 422);
   const updated = await MessageConversation.findOneAndUpdate(
-    { _id: body.conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId },
+    scope,
     { $set: { status: body.status } },
     { new: true }
   ).select("_id status").lean();
