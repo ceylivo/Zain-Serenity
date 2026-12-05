@@ -19,9 +19,9 @@ test("restores the original purple-indigo palette and premium typography", async
 test("wide display canvas scales through 2K, 4K and 8K while mobile and tablet retain dedicated rules", async () => {
   const css = await read("../../src/app/globals.css");
   assert.match(css, /min-width: 1920px/);
-  assert.match(css, /max-width: min\\(88vw, 1600px\\)/);
-  assert.match(css, /max-width: min\\(82vw, 1760px\\)/);
-  assert.match(css, /max-width: min\\(78vw, 1920px\\)/);
+  assert.match(css, /max-width: min\(88vw, 1600px\)/);
+  assert.match(css, /max-width: min\(82vw, 1760px\)/);
+  assert.match(css, /max-width: min\(78vw, 1920px\)/);
   assert.match(css, /max-width: 639px/);
   assert.match(css, /max-width: 1023px/);
   assert.match(css, /\.zs-glass/);
