@@ -19,7 +19,7 @@ test("public availability endpoint is scoped to a published property and validat
   assert.doesNotMatch(availabilityApi, /getServerSession/);
 });
 
-test("customer booking page checks live availability and cancels stale requests", () => {
+test("customer booking page checks live availability and cancels stale requests", async () => {
   assert.match(bookingFlow, /\/api\/public\/tenants/);
   assert.match(bookingFlow, /AbortController/);
   assert.match(bookingFlow, /availabilityLoading/);
