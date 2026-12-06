@@ -23,6 +23,18 @@ export default function ResetPasswordContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 12) {
+      setError("Password must be at least 12 characters.");
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Password must not exceed 72 UTF-8 bytes.");
+      return;
+    }
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError("Use uppercase, lowercase, and at least one number.");
+      return;
+    }
     setLoading(true);
     const res = await fetch("/api/auth/reset-password", {
       method: "POST",
@@ -84,6 +96,9 @@ export default function ResetPasswordContent() {
               <input
                 type="password"
                 required
+                minLength={12}
+                autoComplete="new-password"
+                aria-describedby="reset-password-help"
                 value={password}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
@@ -92,7 +107,7 @@ export default function ResetPasswordContent() {
               />
             </div>
             <p className="text-xs text-gray-500">
-              Min 6 chars, include uppercase, lowercase, number
+              <span id="reset-password-help">At least 12 characters, with uppercase, lowercase and a number. Maximum 72 UTF-8 bytes.</span>
             </p>
 
             <AnimatePresence>
