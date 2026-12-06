@@ -92,6 +92,12 @@ export async function PATCH(request: Request, context: Context) {
       actorUserId: session.user.id, action: action as "approve" | "reject" | "processing" | "complete" | "fail",
       note: note ?? undefined, externalReference: externalReference ?? undefined,
     });
+    await writeAuditLog({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "payment.refund." + action, resourceType: "refund", resourceId: refundId,
+      outcome: "success", metadata: { operation: action },
+    });
     return NextResponse.json({ data: result });
   } catch (error) { return errorResponse(error); }
 }
