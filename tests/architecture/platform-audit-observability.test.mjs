@@ -60,3 +60,35 @@ test("audit queries are rate-limited and pagination remains bounded", async () =
   assert.match(route, /rateLimit\("platform-audit:/);
   assert.match(route, /Math\.min\(10000/);
 });
+
+test("guest journey analytics records useful conversion milestones without guest payloads", async () => {
+  const [collector, tracker, bookingFlow, wishlist, reviews, platformPage] = await Promise.all([
+    read("../../src/app/api/platform/events/route.ts"),
+    read("../../src/components/PlatformAnalytics.tsx"),
+    read("../../src/app/book/[tenantSlug]/[propertySlug]/BookingFlow.tsx"),
+    read("../../src/components/SaveStayButton.tsx"),
+    read("../../src/components/PropertyReviews.tsx"),
+    read("../../src/app/platform/page.tsx"),
+  ]);
+  for (const event of ["booking_created", "payment_method_selected", "payment_attempt_created", "payment_proof_submitted", "wishlist_saved", "wishlist_removed", "review_submitted"]) {
+    assert.ok(collector.includes(event), "collector must allow " + event);
+    assert.ok(tracker.includes(event), "tracker must forward " + event);
+  }
+  assert.match(collector, /propertyScopedEvents\.has\(eventName\)/);
+  assert.match(bookingFlow, /eventName: "booking_created"/);
+  assert.match(bookingFlow, /eventName: "payment_attempt_created"/);
+  assert.match(wishlist, /eventName: saved \? "wishlist_removed" : "wishlist_saved"/);
+  assert.match(reviews, /eventName: "review_submitted"/);
+  assert.match(platformPage, /Payment proofs submitted/);
+});
+
+test("MongoDB find-and-update paths avoid deprecated new return option", async () => {
+  const [limiter, paymentSettings] = await Promise.all([
+    read("../../src/lib/rateLimiter.ts"),
+    read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payment-settings/route.ts"),
+  ]);
+  assert.doesNotMatch(limiter, /new:\\s*true/);
+  assert.doesNotMatch(paymentSettings, /new:\\s*true/);
+  assert.match(limiter, /returnDocument: "after"/);
+  assert.match(paymentSettings, /returnDocument: "after"/);
+});
