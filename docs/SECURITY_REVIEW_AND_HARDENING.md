@@ -79,6 +79,20 @@ These controls do **not** establish production security by themselves. The revie
 
 **Release gate:** Pool settings must be capacity-planned for the real hosting topology.
 
+### SEC-06 — Sensitive action audit coverage is not uniform across inspected routes
+
+**Severity:** Medium; exact impact depends on the event coverage requirements and any separate analytics instrumentation.  
+**Evidence:** The inspected booking and payment receipt/verification/refund/cash-collection routes call the audit persistence helper. The inspected property messaging API route does not call that helper or directly write an audit record. Staff invitation handlers use direct `AuditLog` model access rather than the shared helper, so behavior and failure handling can diverge between routes.
+
+**Required remediation:**
+1. Define a canonical event catalogue for authentication, membership/invitation lifecycle, permission denials, booking lifecycle, inventory corrections, payment/refund operations, staff actions, guest messaging, notification delivery and platform administration.
+2. Map every event to its route/service and classify it as mandatory, security telemetry or product analytics.
+3. Route event writes through one typed audit service; remove ad-hoc direct model writes after parity is proven.
+4. Add contract tests that fail when a mandatory route mutation lacks an audit event.
+5. Keep guest message content and private payment evidence out of event metadata.
+
+**Release gate:** Publish a route-to-event coverage report and test denied as well as successful actions.
+
 ## Verified positive controls in the inspected source
 
 - Tenant access resolution checks active tenant, active membership, runtime role validity, property ownership and property assignment before returning access.
