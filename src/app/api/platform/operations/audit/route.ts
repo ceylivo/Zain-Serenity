@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getPlatformRole } from "@/lib/platformAccess";
 import dbConnect from "@/lib/dbConnect";
 import AuditLog from "@/models/AuditLog";
+import { rateLimit } from "@/lib/rateLimiter";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,8 +22,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Platform access required." }, { status: 403 });
   }
 
+  const limited = await rateLimit("platform-audit:" + session.user.id, 60, 60_000);
+  if (!limited.ok) return NextResponse.json({ error: "Audit search rate limit reached. Please retry shortly." }, { status: 429 });
+
   const params = new URL(request.url).searchParams;
-  const page = Math.max(1, Math.min(100000, Number.parseInt(params.get("page") || "1", 10) || 1));
+  const page = Math.max(1, Math.min(10000, Number.parseInt(params.get("page") || "1", 10) || 1));
   const exporting = params.get("format") === "csv";
   const limit = exporting ? 5000 : Math.max(10, Math.min(100, Number.parseInt(params.get("limit") || "50", 10) || 50));
   const outcome = params.get("outcome") || "";
@@ -85,6 +89,7 @@ export async function GET(request: Request) {
         "Cache-Control": "private, no-store",
         "X-Exported-Rows": String(rows.length),
         "X-Total-Matching-Rows": String(total),
+        "X-Content-Type-Options": "nosniff",
       },
     });
   }
