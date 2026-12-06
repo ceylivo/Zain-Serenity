@@ -7,6 +7,7 @@ import { isRecord, readString } from "@/lib/inputValidation";
 import { requestPaymentRefund, transitionPaymentRefund, RefundLifecycleError } from "@/lib/refundLifecycle";
 import Refund from "@/models/Refund";
 import dbConnect from "@/lib/dbConnect";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string; paymentId: string }> };
@@ -54,6 +55,12 @@ export async function POST(request: Request, context: Context) {
     const refund = await requestPaymentRefund({
       tenantId: access.tenantId, propertyId: access.propertyId, paymentId,
       actorUserId: session.user.id, amount, reason, idempotencyKey,
+    });
+    await writeAuditLog({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "payment.refund.requested", resourceType: "refund", resourceId: paymentId,
+      outcome: "success", metadata: { operation: "requested" },
     });
     return NextResponse.json({ data: refund }, { status: 201 });
   } catch (error) { return errorResponse(error); }
