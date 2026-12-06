@@ -42,3 +42,21 @@ test("booking and payment lifecycle mutations emit audit events", async () => {
     assert.match(content, /outcome: "success"/);
   }
 });
+
+test("sensitive booking and payment authorization failures are recorded", async () => {
+  const routes = [
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/verify/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/collect-cash/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/[bookingId]/cancel/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/[bookingId]/assign-room/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/[bookingId]/stay/route.ts",
+  ];
+  const contents = await Promise.all(routes.map(read));
+  for (const content of contents) assert.match(content, /outcome: "denied"/);
+});
+
+test("audit queries are rate-limited and pagination remains bounded", async () => {
+  const route = await read("../../src/app/api/platform/operations/audit/route.ts");
+  assert.match(route, /rateLimit\("platform-audit:/);
+  assert.match(route, /Math\.min\(10000/);
+});
