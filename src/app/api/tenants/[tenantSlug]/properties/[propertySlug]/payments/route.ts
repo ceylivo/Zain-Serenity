@@ -10,6 +10,7 @@ import { PAYMENT_METHODS, type PaymentMethod } from "@/models/Payment";
 import Payment from "@/models/Payment";
 import PaymentSettings from "@/models/PaymentSettings";
 import dbConnect from "@/lib/dbConnect";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -44,6 +45,12 @@ export async function POST(request: Request, context: Context) {
     const payment = await createPaymentAttempt({
       tenantId: property.tenantId, propertyId: property.propertyId,
       bookingId, userId: session.user.id, method, idempotencyKey,
+    });
+    await writeAuditLog({
+      tenantId: property.tenantId, propertyId: property.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "payment.attempt.created", resourceType: "booking_payment_attempt", resourceId: bookingId,
+      outcome: "success", metadata: { method },
     });
     return NextResponse.json({ data: payment }, { status: 201 });
   } catch (error) {

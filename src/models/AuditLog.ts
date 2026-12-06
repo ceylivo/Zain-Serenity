@@ -42,6 +42,8 @@ const AuditLogSchema = new Schema<IAuditLog>(
 );
 
 AuditLogSchema.index({ tenantId: 1, createdAt: -1 });
+AuditLogSchema.index({ outcome: 1, createdAt: -1 });
+AuditLogSchema.index({ action: 1, createdAt: -1 });
 AuditLogSchema.index({ actorUserId: 1, createdAt: -1 });
 AuditLogSchema.index({ resourceType: 1, resourceId: 1, createdAt: -1 });
 
