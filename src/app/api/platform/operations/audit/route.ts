@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const csvCell = (value: unknown) => {
   const raw = value == null ? "" : value instanceof Date ? value.toISOString() : String(value);
-  const safe = ["=", "+", "-", "@", "\\t", "\\r"].some((prefix) => raw.startsWith(prefix)) ? "'" + raw : raw;
+  const safe = ["=", "+", "-", "@", "\t", "\r"].some((prefix) => raw.startsWith(prefix)) ? "'" + raw : raw;
   return '"' + safe.replace(/"/g, '""') + '"';
 };
 
