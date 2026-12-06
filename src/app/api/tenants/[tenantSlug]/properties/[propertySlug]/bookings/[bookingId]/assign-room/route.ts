@@ -5,6 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import { assignPhysicalRoom, unassignPhysicalRoom, BookingLifecycleError } from "@/lib/bookingLifecycle";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string; bookingId: string }> };
@@ -53,6 +54,13 @@ export async function POST(request: Request, context: Context) {
     const booking = action === "unassign"
       ? await unassignPhysicalRoom(input)
       : await assignPhysicalRoom({ ...input, physicalRoomId: physicalRoomId! });
+    await writeAuditLog({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: action === "unassign" ? "booking.room_unassigned" : "booking.room_assigned",
+      resourceType: "booking", resourceId: bookingId,
+      outcome: "success", metadata: { operation: action },
+    });
     return NextResponse.json({ data: booking });
   } catch (error) {
     if (error instanceof BookingLifecycleError) {
