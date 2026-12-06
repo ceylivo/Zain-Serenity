@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { collectCashPayment, PaymentLifecycleError } from "@/lib/paymentLifecycle";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string; paymentId: string }> };
@@ -23,6 +24,12 @@ export async function POST(_request: Request, context: Context) {
     const payment = await collectCashPayment({
       tenantId: access.tenantId, propertyId: access.propertyId,
       paymentId, actorUserId: session.user.id,
+    });
+    await writeAuditLog({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "payment.cash_collected", resourceType: "payment", resourceId: paymentId,
+      outcome: "success", metadata: { collectionMethod: "cash_on_arrival" },
     });
     return NextResponse.json({ data: payment });
   } catch (error) {
