@@ -11,6 +11,7 @@ test("platform audit API is access controlled, bounded and excludes network fing
   assert.match(route, /90 \* 86400000/);
   assert.match(route, /limit = exporting \? 5000/);
   assert.match(route, /Content-Disposition/);
+  assert.match(route, /platform\.audit\.exported/);
   assert.match(route, /Cache-Control.*private, no-store/);
   assert.doesNotMatch(route, /select\([^\n]*(ipAddress|userAgent|metadata)/);
 });
