@@ -12,7 +12,7 @@ import Membership, { TENANT_ROLES } from "@/models/Membership";
 import MembershipInvitation from "@/models/MembershipInvitation";
 import Property from "@/models/Property";
 import User from "@/models/User";
-import AuditLog from "@/models/AuditLog";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 import { getEmailWrapper, styledButton } from "@/lib/emailTemplates";
 
 export const runtime = "nodejs";
@@ -102,7 +102,7 @@ export async function POST(request: Request, context: Context) {
     { $set: { status: "revoked" } },
   );
 
-  await AuditLog.create({
+  await writeAuditLog({
     tenantId: access.tenantId,
     actorUserId: new mongoose.Types.ObjectId(session.user.id),
     action: "membership.invitation.sent",

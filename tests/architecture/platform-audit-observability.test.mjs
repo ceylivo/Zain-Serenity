@@ -96,3 +96,18 @@ test("MongoDB find-and-update paths avoid deprecated new return option", async (
   assert.match(limiter, /returnDocument: "after"/);
   assert.match(paymentSettings, /returnDocument: "after"/);
 });
+
+test("guest messaging and staff conversation status changes emit audit events", async () => {
+  const route = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/messages/route.ts");
+  assert.match(route, /action: "message\.sent"/);
+  assert.match(route, /action: "message\.conversation_status_changed"/);
+  assert.match(route, /writeAuditLog\(/);
+  assert.doesNotMatch(route, /metadata: \{[^}]*body:/);
+});
+
+test("membership invitation audit writes use the shared audit service", async () => {
+  const route = await read("../../src/app/api/tenants/[tenantSlug]/members/invitations/route.ts");
+  assert.match(route, /writeAuditLog\(/);
+  assert.match(route, /action: "membership\.invitation\.sent"/);
+  assert.doesNotMatch(route, /AuditLog\.create\(/);
+});

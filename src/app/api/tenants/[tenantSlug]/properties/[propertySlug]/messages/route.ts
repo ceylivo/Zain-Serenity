@@ -12,6 +12,7 @@ import ConversationMessage from "@/models/ConversationMessage";
 import User from "@/models/User";
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -207,6 +208,16 @@ export async function POST(request: Request, context: Context) {
     await dbSession.endSession();
   }
   if (!responseHolder.data) return fail("MESSAGE_SEND_FAILED", 500);
+  await writeAuditLog({
+    tenantId: resolved.property.tenantId,
+    propertyId: resolved.property.propertyId,
+    actorUserId: new mongoose.Types.ObjectId(userId),
+    action: "message.sent",
+    resourceType: "message_conversation",
+    resourceId: responseHolder.data.conversationId,
+    outcome: "success",
+    metadata: { messageId: responseHolder.data.message.id, senderRole: responseHolder.data.message.senderRole },
+  });
   return NextResponse.json({ data: responseHolder.data }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -244,5 +255,15 @@ export async function PATCH(request: Request, context: Context) {
     { new: true }
   ).select("_id status").lean();
   if (!updated) return fail("This conversation could not be found.", 404);
+  await writeAuditLog({
+    tenantId: resolved.property.tenantId,
+    propertyId: resolved.property.propertyId,
+    actorUserId: new mongoose.Types.ObjectId(userId),
+    action: "message.conversation_status_changed",
+    resourceType: "message_conversation",
+    resourceId: updated._id.toString(),
+    outcome: "success",
+    metadata: { status: updated.status },
+  });
   return NextResponse.json({ data: { conversationId: updated._id.toString(), status: updated.status } }, { headers: { "Cache-Control": "no-store" } });
 }
