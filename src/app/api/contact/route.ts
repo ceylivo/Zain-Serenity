@@ -42,6 +42,10 @@ export async function POST(request: Request) {
       cleanEmail.length > 254 || !cleanMessage || cleanMessage.length > 5000) {
     return NextResponse.json({ error: "Please provide a valid name, email and message (maximum 5,000 characters)." }, { status: 400 });
   }
+  const senderLimit = await rateLimit(`contact-sender:${cleanEmail}`, 3, 60 * 60_000);
+  if (!senderLimit.ok) {
+    return NextResponse.json({ error: "Too many enquiries from this email. Please try again later." }, { status: 429 });
+  }
 
   const safeName = escapeHtml(cleanName);
   const safeEmail = escapeHtml(cleanEmail);
