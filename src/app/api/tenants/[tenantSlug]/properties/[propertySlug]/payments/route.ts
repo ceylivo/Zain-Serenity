@@ -49,7 +49,7 @@ export async function POST(request: Request, context: Context) {
     await writeAuditLog({
       tenantId: property.tenantId, propertyId: property.propertyId,
       actorUserId: new mongoose.Types.ObjectId(session.user.id),
-      action: "payment.attempt.created", resourceType: "payment", resourceId: payment?._id?.toString() ?? bookingId,
+      action: "payment.attempt.created", resourceType: "booking_payment_attempt", resourceId: bookingId,
       outcome: "success", metadata: { method },
     });
     return NextResponse.json({ data: payment }, { status: 201 });
