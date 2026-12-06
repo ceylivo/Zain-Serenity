@@ -8,6 +8,7 @@ import { PaymentLifecycleError, verifyManualPayment } from "@/lib/paymentLifecyc
 import dbConnect from "@/lib/dbConnect";
 import Payment from "@/models/Payment";
 import Notification from "@/models/Notification";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string; paymentId: string }> };
@@ -32,6 +33,12 @@ export async function POST(request: Request, context: Context) {
     const payment = await verifyManualPayment({
       tenantId: access.tenantId, propertyId: access.propertyId,
       paymentId, actorUserId: session.user.id, outcome,
+    });
+    await writeAuditLog({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "payment.manual_verification", resourceType: "payment", resourceId: paymentId,
+      outcome: "success", metadata: { verificationOutcome: outcome },
     });
     try {
       await dbConnect();
