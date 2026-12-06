@@ -35,3 +35,14 @@ test("registration and password reset enforce the same 12-character bcrypt-safe 
   assert.match(passwordPolicy, /Buffer\.byteLength\(password, "utf8"\)/);
   assert.match(passwordPolicy, /uppercase, lowercase, and a number/);
 });
+
+test("registration and reset forms communicate and enforce the server password policy", async () => {
+  const registerPage = await readFile(new URL("../../src/app/register/page.tsx", import.meta.url), "utf8");
+  const resetPage = await readFile(new URL("../../src/app/reset-password/ResetPasswordContent.tsx", import.meta.url), "utf8");
+  for (const page of [registerPage, resetPage]) {
+    assert.match(page, /length < 12/);
+    assert.match(page, /TextEncoder\(\)\.encode\(/);
+    assert.match(page, /72 UTF-8 bytes/);
+    assert.match(page, /uppercase, lowercase/);
+  }
+});
