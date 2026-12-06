@@ -6,12 +6,13 @@ import { HeroLoadingProvider } from "@/components/HeroLoadingContext";
 import ThemeProvider from "@/components/ThemeProvider";
 import Script from "next/script";
 import LocaleProvider from "@/components/LocaleProvider";
-import { Outfit, DM_Serif_Display } from "next/font/google";
+import { Outfit, DM_Serif_Display, Noto_Naskh_Arabic } from "next/font/google";
 import PlatformAnalytics from "@/components/PlatformAnalytics";
 import OfflineStatus from "@/components/OfflineStatus";
 
 const uiFont = Outfit({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
 const editorialFont = DM_Serif_Display({ subsets: ["latin"], weight: "400", variable: "--font-editorial", display: "swap" });
+const urduFont = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: "400", variable: "--font-urdu", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://zainserenity.vercel.app"),
@@ -30,7 +31,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, maxi
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = "en";
-  return <html lang={locale} dir="ltr" suppressHydrationWarning><body className={`${uiFont.variable} ${editorialFont.variable} min-h-screen antialiased`}>
+  return <html lang={locale} dir="ltr" suppressHydrationWarning><body className={`${uiFont.variable} ${editorialFont.variable} ${urduFont.variable} min-h-screen antialiased`}>
     <Script id="locale-preload" strategy="beforeInteractive">{`try { const isUrdu = document.cookie.split(";").some((entry) => entry.trim() === "zs-locale=ur"); document.documentElement.lang = isUrdu ? "ur" : "en"; document.documentElement.dir = isUrdu ? "rtl" : "ltr"; } catch {}`}</Script>
     <Script id="theme-preload" strategy="beforeInteractive">{`try { const saved = localStorage.getItem("zain-serenity-theme"); const dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.theme = dark ? "dark" : "light"; document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch {}`}</Script>
     {process.env.NEXT_PUBLIC_GA_ID ? <>
