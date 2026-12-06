@@ -20,6 +20,7 @@ export async function POST(request: Request, context: Context) {
   const { tenantSlug, propertySlug, paymentId } = await context.params;
   const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "payment:verify" });
   if (!access.ok) {
+    await writeAuditLog({ actorUserId: new mongoose.Types.ObjectId(session.user.id), action: "payment.manual_verification.denied", resourceType: "payment", resourceId: paymentId, outcome: "denied", metadata: { reason: access.reason } });
     const status = access.reason === "tenant_not_found" || access.reason === "property_not_found" ? 404 : 403;
     return fail(access.reason.toUpperCase(), "You cannot verify payments for this property.", status);
   }
