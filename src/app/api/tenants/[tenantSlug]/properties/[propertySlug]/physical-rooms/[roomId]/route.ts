@@ -6,6 +6,7 @@ import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import { HousekeepingError, updateHousekeepingStatus } from "@/lib/housekeepingLifecycle";
 import type { PhysicalRoomStatus } from "@/models/PhysicalRoom";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string; roomId: string }> };
@@ -36,6 +37,12 @@ export async function PATCH(request: Request, context: Context) {
     const room = await updateHousekeepingStatus({
       tenantId: access.tenantId, propertyId: access.propertyId,
       roomId, actorUserId: session.user.id, status: status as PhysicalRoomStatus,
+    });
+    await writeAuditLog({
+      tenantId: access.tenantId, propertyId: access.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "room.housekeeping_status.updated", resourceType: "physical_room", resourceId: roomId,
+      outcome: "success", metadata: { status },
     });
     return NextResponse.json({ data: room });
   } catch (error) {
