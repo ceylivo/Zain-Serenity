@@ -2,6 +2,15 @@ import mongoose from "mongoose";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
+function readPoolSize(value: string | undefined, fallback: number, minimum: number, maximum: number): number {
+  if (value === undefined || value.trim() === "") return fallback;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < minimum || parsed > maximum) {
+    throw new Error(`MongoDB pool size must be an integer between ${minimum} and ${maximum}`);
+  }
+  return parsed;
+}
+
 type MongooseCache = {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
@@ -24,11 +33,13 @@ export async function dbConnect(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
+    const maxPoolSize = readPoolSize(process.env.MONGODB_MAX_POOL_SIZE, 10, 1, 20);
+    const minPoolSize = readPoolSize(process.env.MONGODB_MIN_POOL_SIZE, 0, 0, maxPoolSize);
     cached.promise = mongoose
       .connect(MONGODB_URI, {
         bufferCommands: false,
-        maxPoolSize: Number(process.env.MONGODB_MAX_POOL_SIZE ?? 10),
-        minPoolSize: Number(process.env.MONGODB_MIN_POOL_SIZE ?? 0),
+        maxPoolSize,
+        minPoolSize,
         serverSelectionTimeoutMS: 10_000,
         socketTimeoutMS: 45_000,
       })
