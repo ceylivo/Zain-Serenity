@@ -8,6 +8,7 @@ import { isRecord, isValidDateOnly, readInteger, readString } from "@/lib/inputV
 import { createInventoryBooking, InventoryReservationError } from "@/lib/inventoryReservation";
 import Booking from "@/models/Booking";
 import dbConnect from "@/lib/dbConnect";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -71,6 +72,12 @@ export async function POST(request: Request, context: RouteContext) {
       guests,
       children,
       specialRequests,
+    });
+    await writeAuditLog({
+      tenantId: property.tenantId, propertyId: property.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "booking.created", resourceType: "booking", resourceId: booking?._id?.toString() ?? "",
+      outcome: "success", metadata: { channel: "public_online" },
     });
     return NextResponse.json({ data: booking }, { status: 201 });
   } catch (error) {
