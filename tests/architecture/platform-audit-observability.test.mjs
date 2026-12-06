@@ -111,3 +111,17 @@ test("membership invitation audit writes use the shared audit service", async ()
   assert.match(route, /action: "membership\.invitation\.sent"/);
   assert.doesNotMatch(route, /AuditLog\.create\(/);
 });
+
+test("message writes and audit records commit or roll back together", async () => {
+  const [route, helper] = await Promise.all([
+    read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/messages/route.ts"),
+    read("../../src/lib/writeAuditLog.ts"),
+  ]);
+  assert.match(route, /dbSession\.withTransaction\(/);
+  assert.match(route, /action: "message\.sent"/);
+  assert.match(route, /action: "message\.conversation_read"/);
+  assert.match(route, /action: "message\.conversation_status_changed"/);
+  assert.match(route, /\{ session: dbSession, required: true \}/);
+  assert.match(helper, /AuditLog\.create\(\[entry\], \{ session: options\.session \}\)/);
+  assert.match(helper, /if \(options\.required\) throw error/);
+});
