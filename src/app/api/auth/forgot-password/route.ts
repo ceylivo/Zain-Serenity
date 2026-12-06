@@ -31,6 +31,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A valid email address is required." }, { status: 400 });
   }
 
+  const accountLimit = await rateLimit(`forgot-account:${email}`, 3, 15 * 60_000);
+  if (!accountLimit.ok) return NextResponse.json(GENERIC_RESPONSE);
+
   await dbConnect();
   const user = await User.findOne({ email });
   if (!user || !process.env.EMAIL_USER || !process.env.EMAIL_PASS || !process.env.NEXT_PUBLIC_BASE_URL) {

@@ -4,6 +4,7 @@ import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { rateLimit } from "@/lib/rateLimiter";
+import { validatePassword } from "@/lib/passwordPolicy";
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
@@ -27,10 +28,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Valid email, token and new password are required" }, { status: 400 });
   }
 
-  if (newPassword.length < 6 || Buffer.byteLength(newPassword, "utf8") > 72 ||
-      !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) ||
-      !/[0-9]/.test(newPassword)) {
-    return NextResponse.json({ error: "Password must be 6–128 characters and contain uppercase, lowercase, and a number" }, { status: 400 });
+  const accountLimit = await rateLimit(`reset-account:${email.trim().toLowerCase()}`, 5, 15 * 60_000);
+  if (!accountLimit.ok) {
+    return NextResponse.json({ error: "Too many password reset attempts. Request a new link and try again later." }, { status: 429 });
+  }
+
+  const passwordError = validatePassword(newPassword);
+  if (passwordError) {
+    return NextResponse.json({ error: passwordError }, { status: 400 });
   }
 
   await dbConnect();
