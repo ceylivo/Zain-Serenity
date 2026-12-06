@@ -23,3 +23,12 @@ test("forgot-password escapes the reset URL before HTML interpolation", () => {
   assert.match(route, /styledButton\(safeResetUrl,/);
   assert.match(route, /href=.*safeResetUrl/);
 });
+
+test("password recovery adds account-scoped throttling in addition to IP throttling", async () => {
+  const forgotRoute = await readFile(new URL("../../src/app/api/auth/forgot-password/route.ts", import.meta.url), "utf8");
+  const resetRoute = await readFile(new URL("../../src/app/api/auth/reset-password/route.ts", import.meta.url), "utf8");
+  assert.match(forgotRoute, /forgot-account:\$\{email\}/);
+  assert.match(forgotRoute, /return NextResponse\.json\(GENERIC_RESPONSE\)/);
+  assert.match(resetRoute, /reset-account:\$\{email\.trim\(\)\.toLowerCase\(\)\}/);
+  assert.match(resetRoute, /15 \* 60_000/);
+});
