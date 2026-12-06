@@ -20,7 +20,7 @@ Current inspected emitters include platform email announcements, platform team r
 
 ## Visitor analytics
 
-The public analytics collector stores a restricted event vocabulary, pseudonymous visitor/session identifiers, a sanitized pathname and optional referrer hostname. It does not collect precise geolocation or raw search text. Events expire after 400 days through a MongoDB TTL index. The live pulse is a five-minute view refreshed by the browser every 30 seconds; it is not a guaranteed real-time stream.
+The public analytics collector stores page/property views, search actions, booking-flow opens and privacy-safe milestones for booking creation, payment-method selection, payment-attempt creation, payment-proof submission, saved-stay actions and review submission. Records contain pseudonymous visitor/session identifiers, a sanitized pathname and optional referrer hostname only. Property-scoped milestones are accepted only when the server resolves an active tenant/property from the route. It does not collect precise geolocation, guest identity, payment details, review text, receipt contents or raw search text. Events expire after 400 days through a MongoDB TTL index. The live pulse is a five-minute view refreshed by the browser every 30 seconds; it is not a guaranteed real-time stream.
 
 Analytics counts are directional first-party signals. They can be affected by browser privacy settings, ad blockers, duplicate/automated traffic and client-side event loss. They are not equivalent to verified bookings, unique people or revenue.
 
