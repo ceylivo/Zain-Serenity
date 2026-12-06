@@ -186,6 +186,17 @@ export async function POST(request: Request, context: Context) {
         })), { session: dbSession });
       }
 
+      await writeAuditLog({
+        tenantId: resolved.property.tenantId,
+        propertyId: resolved.property.propertyId,
+        actorUserId: new mongoose.Types.ObjectId(userId),
+        action: "message.sent",
+        resourceType: "message_conversation",
+        resourceId: conversation._id.toString(),
+        outcome: "success",
+        metadata: { messageId: message._id.toString(), senderRole: isStaff ? "staff" : "guest" },
+      }, { session: dbSession, required: true });
+
       responseHolder.data = {
         conversationId: conversation._id.toString(),
         message: {
@@ -208,16 +219,6 @@ export async function POST(request: Request, context: Context) {
     await dbSession.endSession();
   }
   if (!responseHolder.data) return fail("MESSAGE_SEND_FAILED", 500);
-  await writeAuditLog({
-    tenantId: resolved.property.tenantId,
-    propertyId: resolved.property.propertyId,
-    actorUserId: new mongoose.Types.ObjectId(userId),
-    action: "message.sent",
-    resourceType: "message_conversation",
-    resourceId: responseHolder.data.conversationId,
-    outcome: "success",
-    metadata: { messageId: responseHolder.data.message.id, senderRole: responseHolder.data.message.senderRole },
-  });
   return NextResponse.json({ data: responseHolder.data }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -239,31 +240,76 @@ export async function PATCH(request: Request, context: Context) {
   await dbConnect();
   const scope = { _id: body.conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId };
   if (body.action === "mark_read") {
-    const conversation = await MessageConversation.findOne(scope).select("_id").lean();
-    if (!conversation) return fail("This conversation could not be found.", 404);
-    const result = await ConversationMessage.updateMany(
-      { conversationId: conversation._id, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, senderRole: "guest", readAtStaff: { $exists: false } },
-      { $set: { readAtStaff: new Date() } },
-    );
-    return NextResponse.json({ data: { conversationId: conversation._id.toString(), markedRead: result.modifiedCount } }, { headers: { "Cache-Control": "no-store" } });
+    const dbSession = await mongoose.startSession();
+    let conversationId = "";
+    let markedRead = 0;
+    try {
+      await dbSession.withTransaction(async () => {
+        const conversation = await MessageConversation.findOne(scope).select("_id").session(dbSession).lean();
+        if (!conversation) throw new Error("MESSAGE_CONVERSATION_NOT_FOUND");
+        conversationId = conversation._id.toString();
+        const result = await ConversationMessage.updateMany(
+          { conversationId: conversation._id, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, senderRole: "guest", readAtStaff: { $exists: false } },
+          { $set: { readAtStaff: new Date() } },
+          { session: dbSession },
+        );
+        markedRead = result.modifiedCount;
+        await writeAuditLog({
+          tenantId: resolved.property.tenantId,
+          propertyId: resolved.property.propertyId,
+          actorUserId: new mongoose.Types.ObjectId(userId),
+          action: "message.conversation_read",
+          resourceType: "message_conversation",
+          resourceId: conversationId,
+          outcome: "success",
+          metadata: { markedRead },
+        }, { session: dbSession, required: true });
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "MESSAGE_CONVERSATION_NOT_FOUND") {
+        return fail("This conversation could not be found.", 404);
+      }
+      console.error("Conversation read transaction failed", error);
+      return fail("CONVERSATION_READ_FAILED", 500);
+    } finally {
+      await dbSession.endSession();
+    }
+    return NextResponse.json({ data: { conversationId, markedRead } }, { headers: { "Cache-Control": "no-store" } });
   }
   if (!resolved.canReply) return fail("Staff reply permission is required to manage conversation status.", 403);
   if (body.status !== "open" && body.status !== "closed") return fail("Provide a valid conversation status.", 422);
-  const updated = await MessageConversation.findOneAndUpdate(
-    scope,
-    { $set: { status: body.status } },
-    { new: true }
-  ).select("_id status").lean();
-  if (!updated) return fail("This conversation could not be found.", 404);
-  await writeAuditLog({
-    tenantId: resolved.property.tenantId,
-    propertyId: resolved.property.propertyId,
-    actorUserId: new mongoose.Types.ObjectId(userId),
-    action: "message.conversation_status_changed",
-    resourceType: "message_conversation",
-    resourceId: updated._id.toString(),
-    outcome: "success",
-    metadata: { status: updated.status },
-  });
-  return NextResponse.json({ data: { conversationId: updated._id.toString(), status: updated.status } }, { headers: { "Cache-Control": "no-store" } });
+  const dbSession = await mongoose.startSession();
+  let updatedId = "";
+  let updatedStatus = body.status;
+  try {
+    await dbSession.withTransaction(async () => {
+      const updated = await MessageConversation.findOneAndUpdate(
+        scope,
+        { $set: { status: body.status } },
+        { new: true, session: dbSession }
+      ).select("_id status").lean();
+      if (!updated) throw new Error("MESSAGE_CONVERSATION_NOT_FOUND");
+      updatedId = updated._id.toString();
+      updatedStatus = updated.status;
+      await writeAuditLog({
+        tenantId: resolved.property.tenantId,
+        propertyId: resolved.property.propertyId,
+        actorUserId: new mongoose.Types.ObjectId(userId),
+        action: "message.conversation_status_changed",
+        resourceType: "message_conversation",
+        resourceId: updatedId,
+        outcome: "success",
+        metadata: { status: updatedStatus },
+      }, { session: dbSession, required: true });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "MESSAGE_CONVERSATION_NOT_FOUND") {
+      return fail("This conversation could not be found.", 404);
+    }
+    console.error("Conversation status transaction failed", error);
+    return fail("CONVERSATION_STATUS_UPDATE_FAILED", 500);
+  } finally {
+    await dbSession.endSession();
+  }
+  return NextResponse.json({ data: { conversationId: updatedId, status: updatedStatus } }, { headers: { "Cache-Control": "no-store" } });
 }
