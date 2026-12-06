@@ -256,3 +256,46 @@ html[lang="ur"] body {
 }
 html[dir="rtl"] { direction: rtl; }
 html[dir="rtl"] .skip-link { right: 1rem; left: auto; }
+
+
+/* Retire legacy green/emerald utility surfaces in favour of the violet brand. */
+:root [class~="bg-green-50"], :root [class~="bg-green-100"],
+:root [class~="bg-emerald-50"], :root [class~="bg-emerald-100"] {
+  background-color: color-mix(in srgb, var(--accent) 9%, var(--surface)) !important;
+}
+:root [class~="bg-green-200"], :root [class~="bg-emerald-200"] {
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important;
+}
+:root [class~="bg-green-500"], :root [class~="bg-green-600"],
+:root [class~="bg-green-700"], :root [class~="bg-emerald-500"],
+:root [class~="bg-emerald-600"], :root [class~="bg-emerald-700"] {
+  background-color: var(--accent-strong) !important;
+  color: #fff !important;
+}
+:root [class~="text-green-500"], :root [class~="text-green-600"],
+:root [class~="text-green-700"], :root [class~="text-emerald-500"],
+:root [class~="text-emerald-600"], :root [class~="text-emerald-700"] {
+  color: var(--accent-strong) !important;
+}
+:root [class~="border-green-100"], :root [class~="border-green-200"],
+:root [class~="border-green-300"], :root [class~="border-emerald-100"],
+:root [class~="border-emerald-200"], :root [class~="border-emerald-300"] {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border)) !important;
+}
+:root[data-theme="dark"] [class~="bg-green-50"],
+:root[data-theme="dark"] [class~="bg-green-100"],
+:root[data-theme="dark"] [class~="bg-green-200"],
+:root[data-theme="dark"] [class~="bg-emerald-50"],
+:root[data-theme="dark"] [class~="bg-emerald-100"],
+:root[data-theme="dark"] [class~="bg-emerald-200"] {
+  background-color: color-mix(in srgb, var(--accent) 14%, var(--surface)) !important;
+}
+:root[data-theme="dark"] [class~="bg-green-500"],
+:root[data-theme="dark"] [class~="bg-green-600"],
+:root[data-theme="dark"] [class~="bg-green-700"],
+:root[data-theme="dark"] [class~="bg-emerald-500"],
+:root[data-theme="dark"] [class~="bg-emerald-600"],
+:root[data-theme="dark"] [class~="bg-emerald-700"] {
+  background-color: var(--accent) !important;
+  color: #10132a !important;
+}
