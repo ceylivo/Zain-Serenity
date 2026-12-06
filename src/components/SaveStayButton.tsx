@@ -26,6 +26,7 @@ export default function SaveStayButton({ tenantSlug, propertySlug, locale = "en"
     try {
       const response = await fetch("/api/wishlist", { method: saved ? "DELETE" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenantSlug, propertySlug }) });
       if (!response.ok) throw new Error(urdu ? "محفوظ رہائش اپ ڈیٹ نہیں ہو سکی۔" : "Unable to update saved stays.");
+      window.dispatchEvent(new CustomEvent("zs:track", { detail: { eventName: saved ? "wishlist_removed" : "wishlist_saved" } }));
       setSaved(!saved);
     } finally { setBusy(false); }
   }
