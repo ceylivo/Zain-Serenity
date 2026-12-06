@@ -28,6 +28,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Valid email, token and new password are required" }, { status: 400 });
   }
 
+  const accountLimit = await rateLimit(`reset-account:${email.trim().toLowerCase()}`, 5, 15 * 60_000);
+  if (!accountLimit.ok) {
+    return NextResponse.json({ error: "Too many password reset attempts. Request a new link and try again later." }, { status: 429 });
+  }
+
   const passwordError = validatePassword(newPassword);
   if (passwordError) {
     return NextResponse.json({ error: passwordError }, { status: 400 });
