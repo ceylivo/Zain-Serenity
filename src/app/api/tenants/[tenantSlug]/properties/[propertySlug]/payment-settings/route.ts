@@ -104,7 +104,7 @@ export async function PUT(request: Request, context: Context) {
   const settings = await PaymentSettings.findOneAndUpdate(
     { tenantId: access.tenantId, propertyId: access.propertyId },
     { $set: update, $setOnInsert: { tenantId: access.tenantId, propertyId: access.propertyId } },
-    { new: true, upsert: true, runValidators: true }
+    { returnDocument: "after", upsert: true, runValidators: true }
   ).select("enabledMethods bankTransfer easypaisa jazzcash cashInstructions").lean();
 
   await AuditLog.create({
