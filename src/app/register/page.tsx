@@ -8,7 +8,7 @@ import { User, Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 // Password strength checker
 const getStrength = (pwd: string) => {
   let score = 0;
-  if (pwd.length >= 6) score++;
+  if (pwd.length >= 12) score++;
   if (pwd.match(/[a-z]+/)) score++;
   if (pwd.match(/[A-Z]+/)) score++;
   if (pwd.match(/[0-9]+/)) score++;
@@ -33,8 +33,16 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (form.password.length < 12) {
+      setError("Password must be at least 12 characters.");
+      return;
+    }
+    if (new TextEncoder().encode(form.password).length > 72) {
+      setError("Password must not exceed 72 UTF-8 bytes.");
+      return;
+    }
+    if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password) || !/[0-9]/.test(form.password)) {
+      setError("Use uppercase, lowercase, and at least one number.");
       return;
     }
 
@@ -130,10 +138,13 @@ export default function RegisterPage() {
             <input
               type={showPassword ? "text" : "password"}
               required
+              minLength={12}
               value={form.password}
               onFocus={() => setFocusedField("password")}
               onBlur={() => setFocusedField(null)}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
+              autoComplete="new-password"
+              aria-describedby="register-password-help"
               className="w-full pl-10 pr-12 py-3.5 bg-white/80 border border-gray-200 rounded-xl focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-200 text-gray-700"
             />
             <motion.button
@@ -145,6 +156,8 @@ export default function RegisterPage() {
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </motion.button>
           </div>
+
+          <p id="register-password-help" className="text-xs text-gray-500">At least 12 characters, with uppercase, lowercase and a number. Maximum 72 UTF-8 bytes.</p>
 
           {/* Password Strength Meter */}
           {form.password.length > 0 && (
