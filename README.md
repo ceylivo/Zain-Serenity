@@ -188,6 +188,8 @@ Read the [Product guide and route catalogue](docs/PRODUCT_GUIDE.md) for the plat
 - [Owner setup and launch checklist](docs/OWNER_GO_LIVE_CHECKLIST.md)
 - [SaaS domain model](docs/architecture/SAAS_DOMAIN_MODEL.md)
 - [Security boundaries](docs/architecture/SECURITY_BOUNDARIES.md)
+- [Security review and hardening register](docs/SECURITY_REVIEW_AND_HARDENING.md)
+- [Quality assurance and resilience test strategy](docs/QUALITY_ASSURANCE_AND_RESILIENCE_TEST_STRATEGY.md)
 - [Payments architecture](docs/architecture/PAYMENTS.md)
 - [Money and currency handling](docs/architecture/MONEY_AND_CURRENCY.md)
 - [Financial field inventory](docs/finance/FINANCIAL_FIELD_INVENTORY.md)
