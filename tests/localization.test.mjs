@@ -74,3 +74,12 @@ test("property details respect the traveller cookie and pass locale to guest wid
   assert.match(gallery, /Room photos coming soon/);
   assert.match(save, /urdu \? "رہائش محفوظ کریں"/);
 });
+
+test("Urdu pages load and apply a real Arabic-script web font", async () => {
+  const layout = await readFile(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  assert.match(layout, /Noto_Naskh_Arabic/);
+  assert.match(layout, /subsets: \["arabic"\]/);
+  assert.match(layout, /urduFont\.variable/);
+  assert.match(css, /font-family: var\(--font-urdu\)/);
+});
