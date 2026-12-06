@@ -5,7 +5,7 @@ import {rateLimit} from "@/lib/rateLimiter";
 import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
 import PlatformEvent,{type PlatformEventName} from "@/models/PlatformEvent";
-export const runtime="nodejs";const allowed=new Set<PlatformEventName>(["page_view","property_view","search","booking_started"]);const idPattern=/^[a-zA-Z0-9_-]{12,64}$/;
+export const runtime="nodejs";const allowed=new Set<PlatformEventName>(["page_view","property_view","search","booking_started","booking_created","payment_method_selected","payment_attempt_created","payment_proof_submitted","wishlist_saved","wishlist_removed","review_submitted"]);const idPattern=/^[a-zA-Z0-9_-]{12,64}$/;
 export async function POST(request:Request){let input:unknown;try{input=await request.json();}catch{return NextResponse.json({error:"Invalid event payload."},{status:400});}if(!input||typeof input!=="object"||Array.isArray(input))return NextResponse.json({error:"Invalid event payload."},{status:400});const body=input as Record<string,unknown>;
 if(typeof body.eventId!=="string"||!idPattern.test(body.eventId)||typeof body.visitorId!=="string"||!idPattern.test(body.visitorId)||typeof body.sessionId!=="string"||!idPattern.test(body.sessionId)||typeof body.eventName!=="string"||!allowed.has(body.eventName as PlatformEventName)||typeof body.path!=="string"||!body.path.startsWith("/")||body.path.length>240)return NextResponse.json({error:"Invalid analytics event."},{status:400});
 const limited=await rateLimit("platform-event:"+body.visitorId,90,60000);if(!limited.ok)return NextResponse.json({error:"Event rate limit reached."},{status:429});await dbConnect();
