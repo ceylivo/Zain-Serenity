@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("../../scripts/check-deployment-env.mjs", import.meta.url));
@@ -133,4 +134,11 @@ test("Stripe test mode can be enabled only with publishable, secret and webhook 
   });
   assert.equal(configured.status, 0);
   assert.match(configured.stdout, /passed static validation/);
+});
+
+test("production responses enable HSTS without affecting local development", async () => {
+  const config = await readFile(new URL("../../next.config.ts", import.meta.url), "utf8");
+  assert.match(config, /process\.env\.NODE_ENV === "production"/);
+  assert.match(config, /Strict-Transport-Security/);
+  assert.match(config, /max-age=31536000/);
 });
