@@ -18,6 +18,7 @@ export async function POST(request: Request, context: Context) {
   const { tenantSlug, propertySlug, bookingId } = await context.params;
   const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "booking:update" });
   if (!access.ok) {
+    await writeAuditLog({ actorUserId: new mongoose.Types.ObjectId(session.user.id), action: "booking.stay_transition.denied", resourceType: "booking", resourceId: bookingId, outcome: "denied", metadata: { reason: access.reason } });
     const status = access.reason === "tenant_not_found" || access.reason === "property_not_found" ? 404 : 403;
     return NextResponse.json({ error: { code: "FORBIDDEN", message: "You cannot operate bookings for this property." } }, { status });
   }
