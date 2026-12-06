@@ -24,6 +24,7 @@ export async function POST(request: Request, context: Context) {
     permission: "booking:update",
   });
   if (!access.ok) {
+    await writeAuditLog({ actorUserId: new mongoose.Types.ObjectId(session.user.id), action: "booking.room_assignment.denied", resourceType: "booking", resourceId: bookingId, outcome: "denied", metadata: { reason: access.reason } });
     const status = access.reason === "tenant_not_found" || access.reason === "property_not_found" ? 404 : 403;
     return NextResponse.json({ error: { code: access.reason.toUpperCase(), message: "You do not have permission to assign rooms for this property." } }, { status });
   }
