@@ -11,7 +11,8 @@ test("registration validates untrusted JSON, normalizes email and bounds inputs"
   assert.match(route, /typeof body !== "object" \|\| Array\.isArray\(body\)/);
   assert.match(route, /trim\(\)\.toLowerCase\(\)/);
   assert.match(route, /email\.length > 254/);
-  assert.match(route, /Buffer\.byteLength\(password, "utf8"\) > 72/);
+  assert.match(route, /validatePassword\(password\)/);
+  assert.match(passwordPolicy, /Buffer\.byteLength\(password, "utf8"\)/);
 });
 
 test("registration safely handles duplicate races and verification email failures", () => {
