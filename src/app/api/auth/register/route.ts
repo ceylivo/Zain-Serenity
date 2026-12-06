@@ -6,6 +6,7 @@ import crypto from "crypto";
 import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
+import { validatePassword } from "@/lib/passwordPolicy";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -47,14 +48,9 @@ export async function POST(req: Request) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "A valid email address is required." }, { status: 400 });
   }
-  if (password.length < 6 || Buffer.byteLength(password, "utf8") > 72) {
-    return NextResponse.json({ error: "Password must be at least 6 characters and no more than 72 UTF-8 bytes." }, { status: 400 });
-  }
-  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
-    return NextResponse.json(
-      { error: "Password must contain uppercase, lowercase, and a number" },
-      { status: 400 }
-    );
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    return NextResponse.json({ error: passwordError }, { status: 400 });
   }
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !process.env.NEXT_PUBLIC_BASE_URL || !process.env.NEXTAUTH_SECRET) {
     return NextResponse.json({ error: "Registration email service is temporarily unavailable." }, { status: 503 });
