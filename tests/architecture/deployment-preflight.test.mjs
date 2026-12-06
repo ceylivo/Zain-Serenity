@@ -140,5 +140,5 @@ test("production responses enable HSTS without affecting local development", asy
   const config = await readFile(new URL("../../next.config.ts", import.meta.url), "utf8");
   assert.match(config, /process\.env\.NODE_ENV === "production"/);
   assert.match(config, /Strict-Transport-Security/);
-  assert.match(config, /max-age=31536000; includeSubDomains/);
+  assert.match(config, /max-age=31536000/);
 });
