@@ -50,6 +50,7 @@ export default function PropertyReviews({ tenantSlug, propertySlug, locale = "en
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || (urdu ? "جائزہ جمع نہیں ہو سکا۔" : "Review could not be submitted."));
       setNotice(body.message || (urdu ? "جائزہ جانچ کے لیے جمع کر دیا گیا ہے۔" : "Review submitted for moderation."));
+      window.dispatchEvent(new CustomEvent("zs:track", { detail: { eventName: "review_submitted" } }));
       setTitle(""); setComment("");
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : (urdu ? "جائزہ جمع نہیں ہو سکا۔" : "Review could not be submitted.")); }
