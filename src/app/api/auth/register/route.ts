@@ -48,6 +48,10 @@ export async function POST(req: Request) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "A valid email address is required." }, { status: 400 });
   }
+  const accountLimit = await rateLimit(`register-account:${email}`, 5, 60 * 60_000);
+  if (!accountLimit.ok) {
+    return NextResponse.json({ error: "Too many registration attempts for this email. Try again later." }, { status: 429 });
+  }
   const passwordError = validatePassword(password);
   if (passwordError) {
     return NextResponse.json({ error: passwordError }, { status: 400 });

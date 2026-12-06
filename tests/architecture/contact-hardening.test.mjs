@@ -44,3 +44,8 @@ test("npm install intentionally omits NextAuth's unused optional Nodemailer peer
   assert.match(npmrc, /NextAuth's optional EmailProvider Nodemailer peer is unused/);
   assert.match(npmrc, /legacy-peer-deps=true/);
 });
+
+test("contact form applies an account-scoped sender limit", async () => {
+  const route = await readFile(new URL("../../src/app/api/contact/route.ts", import.meta.url), "utf8");
+  assert.match(route, /contact-sender:/);
+});
