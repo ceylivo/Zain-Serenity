@@ -33,3 +33,12 @@ test("PWA icon uses the simplified hospitality brand mark", async () => {
   assert.match(icon, /<linearGradient id="arch"/);
   assert.match(icon, /M126 402V246/);
 });
+
+test("legacy green and emerald utility surfaces are mapped to the violet brand", async () => {
+  const css = await read("../../src/app/globals.css");
+  assert.match(css, /bg-green-50/);
+  assert.match(css, /bg-emerald-50/);
+  assert.match(css, /background-color: var\(--accent-strong\)/);
+  assert.match(css, /text-green-600/);
+  assert.match(css, /border-emerald-200/);
+});
