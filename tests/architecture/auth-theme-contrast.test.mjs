@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -15,7 +15,9 @@ test("dark theme preserves readable contrast for white and brand action buttons"
 
 test("product guide records the current page inventory and product boundaries", async () => {
   const guide = await read("../../docs/PRODUCT_GUIDE.md");
-  assert.match(guide, /41 page entry points/);
+  const pageFiles = await readdir(new URL("../../src/app/", import.meta.url), { recursive: true, withFileTypes: true });
+  const pageCount = pageFiles.filter((entry) => entry.isFile() && entry.name === "page.tsx").length;
+  assert.match(guide, new RegExp(`${pageCount} page entry points`));
   assert.match(guide, /Stripe hosted Checkout is implemented for test mode but disabled by default/);
   assert.match(guide, /No verified Booking\.com, Expedia or Airbnb channel-manager sync/);
   assert.match(guide, /\/workspace\/housekeeping/);

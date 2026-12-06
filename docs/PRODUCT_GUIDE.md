@@ -1,6 +1,6 @@
 # Zain Serenity — Product Guide and Route Catalogue
 
-Last reviewed: 2026-12-04. This guide describes the code currently in this repository, not future roadmap promises.
+Last reviewed: 2026-12-06. This guide describes the code currently in this repository, not future roadmap promises.
 
 ## What is Zain Serenity?
 
@@ -104,50 +104,69 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **41 page entry points** in `src/app` outside `src/app/api` (41 `page.tsx` files at this revision). API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **55 page entry points** in `src/app` outside `src/app/api` at the 2026-12-06 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
 | Route | Purpose |
 |---|---|
-| `/` | Homepage: explains the platform and directs guests/owners to the right journey |
+| `/` | Homepage and guest/owner entry point |
 | `/about` | Platform purpose and operating principles |
-| `/contact` | Contact/enquiry form |
+| `/contact` | Contact and enquiry form |
+| `/help` | Traveller help centre |
 | `/properties` | Public directory of active properties |
-| `/properties/:tenantSlug/:propertySlug` | Public details for one property and its published accommodation options |
+| `/properties/:tenantSlug/:propertySlug` | Public property details, rooms and rates |
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
-| `/my-bookings` | Signed-in guest's bookings and independent booking/payment statuses |
-| `/login` | Sign in with credentials and optional Google OAuth when configured |
-| `/register` | Create a customer account and verify email |
-| `/forgot-password` | Request a password-reset email |
-| `/reset-password` | Set a new password using the emailed single-use token |
+| `/my-bookings` | Signed-in guest booking history and payment status |
+| `/my-wishlist` | Saved properties |
+| `/notifications` | Guest notification inbox |
+| `/login` | Customer sign-in |
+| `/register` | Customer registration and email verification |
+| `/forgot-password` | Request password-reset email |
+| `/reset-password` | Complete password reset with single-use token |
 | `/gallery` | Legacy public gallery |
 | `/rooms` | Legacy public room listing |
 | `/rooms/:id` | Legacy public room detail |
-| `/booking` | Legacy booking entry point; property-scoped SaaS booking is preferred |
+| `/booking` | Legacy booking entry point; property-scoped booking is preferred |
 | `/offline` | PWA offline fallback |
-| `/privacy` | Public privacy policy for guest and owner information |
-| `/terms` | Public terms of service for travellers, owners and staff |
+| `/privacy` | Public privacy policy |
+| `/terms` | Public terms of service |
 
-### Owner and staff workspace
+### Tenant owner and staff workspace
 
 | Route | Purpose |
 |---|---|
 | `/workspace` | Operational overview |
-| `/workspace/setup` | Create an organization and first property |\n| `/workspace/guide` | Guided owner handbook and first-time setup sequence |
-| `/workspace/staff` | Invite staff; manage memberships, roles and property access |
-| `/workspace/invitations/accept` | Accept a tenant workspace invitation |
+| `/workspace/setup` | Create an organization and first property |
+| `/workspace/guide` | Guided owner handbook |
+| `/workspace/staff` | Invite staff and manage roles/property access |
+| `/workspace/invitations/accept` | Accept a workspace invitation |
 | `/workspace/bookings` | Search and manage reservations |
-| `/workspace/rooms` | Create room categories and physical room records |
-| `/workspace/room-timeline` | Room occupancy/assignment and daily operations timeline |
-| `/workspace/inventory` | Room types, rate plans, inventory and availability |
-| `/workspace/inventory-reconciliation` | Review inventory block history and corrections |
+| `/workspace/rooms` | Manage room categories and physical rooms |
+| `/workspace/room-timeline` | Room occupancy and assignment timeline |
+| `/workspace/inventory` | Room types, rate plans and availability |
+| `/workspace/inventory-reconciliation` | Inventory block history and corrections |
 | `/workspace/housekeeping` | Cleaning and room-readiness tasks |
 | `/workspace/maintenance` | Property maintenance work orders |
-| `/workspace/payments` | Payment attempts, receipt verification and cash collection |
-| `/workspace/reconciliation` | Internal payment/refund totals and outstanding balances by currency |
-| `/workspace/refunds` | Refund request, approval/rejection and external settlement evidence |
-| `/workspace/payment-settings` | Configure payment methods and instructions per property |
+| `/workspace/payments` | Payment attempts and verification |
+| `/workspace/reconciliation` | Payment/refund totals and outstanding balances |
+| `/workspace/refunds` | Refund approvals and external settlement evidence |
+| `/workspace/payment-settings` | Property payment configuration |
+| `/workspace/messages` | Guest/property-team conversations |
+| `/workspace/notifications` | Property-team notification inbox |
+| `/workspace/promotions` | Promotion and coupon management |
+| `/workspace/reviews` | Review moderation and responses |
+| `/workspace/insights` | Property performance reports |
+
+### Platform operator pages
+
+| Route | Purpose |
+|---|---|
+| `/platform` | Platform operations overview |
+| `/platform/communications` | Platform communication operations |
+| `/platform/listings` | Property listing oversight |
+| `/platform/operations` | Platform operational controls |
+| `/platform/team` | Platform team management |
 
 ### Legacy administration pages
 

@@ -1,6 +1,6 @@
 # Local validation, staging and production release runbook
 
-This project is developed on `feat/hospitality-saas-foundation`. The remote `main` branch and original `zainshah3464/Zain-Serenity` repository are intentionally left untouched until the owner completes local validation and explicitly promotes the candidate.
+This development workspace is `ceylivo/Zain-Serenity`; its `main` branch now contains the integrated repository candidate. The separate destination repository `zainshah3464/Zain-Serenity` remains unchanged until the owner completes local/staging validation and explicitly approves the transfer.
 
 ## 1. Prepare a safe local checkout
 
@@ -11,7 +11,6 @@ git status
 git fetch origin --prune
 git switch main
 git pull --ff-only origin main
-git merge --ff-only origin/feat/hospitality-saas-foundation
 git rev-parse HEAD
 ```
 
@@ -160,18 +159,9 @@ Production launch requires explicit owner approval after staging evidence is com
 - Keep rollback to the previous known-good build and database restore plan ready.
 - Do not run destructive migrations, data cleanup or seed scripts on production without a reviewed backup and explicit approval.
 
-## 8. Promote the candidate to remote main
+## 8. Promote the validated workspace candidate to the personal destination repository
 
-Only after local and staging checks are green and the owner approves:
-
-```bash
-git status
-git rev-parse HEAD
-git log --oneline -5
-git push origin main
-```
-
-The push must be a normal fast-forward. Never use `--force`. If branch protection blocks the push, use a reviewed pull request instead. Confirm remote `main` points to the exact tested SHA before creating a release tag.
+The development workspace `ceylivo/Zain-Serenity` and personal destination `zainshah3464/Zain-Serenity` are separate repositories. Do not change the personal destination by pushing the workspace branch blindly. After local and staging checks pass and the owner explicitly approves the transfer, create a reviewed cross-repository pull request or perform a controlled mirror/transfer with the exact tested SHA and a verified backup. Confirm the destination repository's `main` points to the approved SHA before creating a release tag.
 
 Keep a release tag and backup reference. Delete old development branches only after the owner confirms the promoted release and no longer needs those branches.
 
