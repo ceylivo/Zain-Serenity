@@ -1,14 +1,26 @@
 import "server-only";
+import type { ClientSession } from "mongoose";
 import AuditLog, { type IAuditLog } from "@/models/AuditLog";
 
 type AuditEntry = Omit<IAuditLog, "createdAt">;
+type AuditWriteOptions = {
+  session?: ClientSession;
+  required?: boolean;
+};
 
-export async function writeAuditLog(entry: AuditEntry): Promise<void> {
+export async function writeAuditLog(
+  entry: AuditEntry,
+  options: AuditWriteOptions = {},
+): Promise<void> {
   try {
-    await AuditLog.create(entry);
+    if (options.session) {
+      await AuditLog.create([entry], { session: options.session });
+    } else {
+      await AuditLog.create(entry);
+    }
   } catch (error) {
-    // Business mutations must not be reported as failed after they have committed.
-    // The failure is still surfaced to server logs for operational follow-up.
+    if (options.required) throw error;
+    // Best-effort audit remains available for already-committed legacy mutations.
     console.error("Audit log persistence failed", {
       action: entry.action,
       resourceType: entry.resourceType,
