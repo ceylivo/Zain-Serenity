@@ -46,3 +46,7 @@ test("registration and reset forms communicate and enforce the server password p
     assert.match(page, /uppercase, lowercase/);
   }
 });
+
+test("registration applies an account-scoped limit after email normalization", () => {
+  assert.match(route, /register-account:/);
+});
