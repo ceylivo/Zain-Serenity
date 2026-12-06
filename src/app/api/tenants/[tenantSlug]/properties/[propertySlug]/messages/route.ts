@@ -186,6 +186,17 @@ export async function POST(request: Request, context: Context) {
         })), { session: dbSession });
       }
 
+      await writeAuditLog({
+        tenantId: resolved.property.tenantId,
+        propertyId: resolved.property.propertyId,
+        actorUserId: new mongoose.Types.ObjectId(userId),
+        action: "message.sent",
+        resourceType: "message_conversation",
+        resourceId: conversation._id.toString(),
+        outcome: "success",
+        metadata: { messageId: message._id.toString(), senderRole: isStaff ? "staff" : "guest" },
+      }, { session: dbSession, required: true });
+
       responseHolder.data = {
         conversationId: conversation._id.toString(),
         message: {
@@ -208,16 +219,6 @@ export async function POST(request: Request, context: Context) {
     await dbSession.endSession();
   }
   if (!responseHolder.data) return fail("MESSAGE_SEND_FAILED", 500);
-  await writeAuditLog({
-    tenantId: resolved.property.tenantId,
-    propertyId: resolved.property.propertyId,
-    actorUserId: new mongoose.Types.ObjectId(userId),
-    action: "message.sent",
-    resourceType: "message_conversation",
-    resourceId: responseHolder.data.conversationId,
-    outcome: "success",
-    metadata: { messageId: responseHolder.data.message.id, senderRole: responseHolder.data.message.senderRole },
-  });
   return NextResponse.json({ data: responseHolder.data }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
