@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getPlatformRole } from "@/lib/platformAccess";
 import dbConnect from "@/lib/dbConnect";
 import AuditLog from "@/models/AuditLog";
 import { rateLimit } from "@/lib/rateLimiter";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +82,11 @@ export async function GET(request: Request) {
   }));
 
   if (exporting) {
+    await writeAuditLog({
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "platform.audit.exported", resourceType: "audit_export", outcome: "success",
+      metadata: { rowsExported: rows.length, totalMatchingRows: total, dateRangeApplied: Boolean(fromValue || toValue), outcomeFilterApplied: Boolean(outcome) },
+    });
     const columns = ["createdAt", "outcome", "action", "resourceType", "resourceId", "actorUserId", "tenantId", "propertyId", "requestId"];
     const csv = [columns.join(","), ...rows.map((row) => columns.map((column) => csvCell(row[column as keyof typeof row])).join(","))].join("\r\n");
     return new Response(csv, {
