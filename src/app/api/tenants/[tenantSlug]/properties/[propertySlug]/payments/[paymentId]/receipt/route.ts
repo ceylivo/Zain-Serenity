@@ -11,6 +11,7 @@ import PaymentReceipt from "@/models/PaymentReceipt";
 import dbConnect from "@/lib/dbConnect";
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -97,6 +98,12 @@ export async function POST(request: Request, context: Context) {
       tenantId: property.tenantId, propertyId: property.propertyId,
       paymentId, userId: session.user.id,
       reference: typeof form.get("reference") === "string" ? String(form.get("reference")).trim().slice(0, 120) : undefined,
+    });
+    await writeAuditLog({
+      tenantId: property.tenantId, propertyId: property.propertyId,
+      actorUserId: new mongoose.Types.ObjectId(session.user.id),
+      action: "payment.proof.submitted", resourceType: "payment", resourceId: paymentId,
+      outcome: "success", metadata: { mimeType: detected.mime, fileSize: file.size },
     });
     try {
       const staffRecipients = await Membership.find({
