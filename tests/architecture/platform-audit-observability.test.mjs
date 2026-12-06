@@ -29,6 +29,9 @@ test("platform audit console supports server-side filters, pagination and CSV ex
 test("booking and payment lifecycle mutations emit audit events", async () => {
   const routes = [
     "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/verify/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/bookings/route.ts",
+    "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/physical-rooms/[roomId]/route.ts",
     "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/refunds/route.ts",
     "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/receipt/route.ts",
     "../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/collect-cash/route.ts",
