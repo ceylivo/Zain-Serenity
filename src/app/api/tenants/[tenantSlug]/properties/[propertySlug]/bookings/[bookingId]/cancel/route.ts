@@ -44,6 +44,7 @@ export async function POST(_request: Request, context: Context) {
       userId: session.user.id,
     });
     if (!ownedBooking) {
+      await writeAuditLog({ actorUserId: new mongoose.Types.ObjectId(session.user.id), action: "booking.cancel.denied", resourceType: "booking", resourceId: bookingId, outcome: "denied", metadata: { actorKind: "guest_or_unverified" } });
       return NextResponse.json({ error: { code: "BOOKING_NOT_FOUND", message: "Booking was not found." } }, { status: 404 });
     }
   }
