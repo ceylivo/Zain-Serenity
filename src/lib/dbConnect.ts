@@ -33,11 +33,13 @@ export async function dbConnect(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
+    const maxPoolSize = readPoolSize(process.env.MONGODB_MAX_POOL_SIZE, 10, 1, 20);
+    const minPoolSize = readPoolSize(process.env.MONGODB_MIN_POOL_SIZE, 0, 0, maxPoolSize);
     cached.promise = mongoose
       .connect(MONGODB_URI, {
         bufferCommands: false,
-        maxPoolSize: Number(process.env.MONGODB_MAX_POOL_SIZE ?? 10),
-        minPoolSize: Number(process.env.MONGODB_MIN_POOL_SIZE ?? 0),
+        maxPoolSize,
+        minPoolSize,
         serverSelectionTimeoutMS: 10_000,
         socketTimeoutMS: 45_000,
       })
