@@ -16,7 +16,7 @@ The platform operations page exposes an authenticated, server-side audit ledger 
 
 The `AuditLog` collection is an application-level event ledger. It is not a tamper-proof external SIEM and does not automatically record every database read, every HTTP request, or infrastructure telemetry. A workflow appears only when its server-side code emits an audit event. Do not describe this as complete platform-wide audit coverage until every security-sensitive mutation and denial path is instrumented and verified.
 
-Current inspected emitters include platform email announcements and platform team role changes. Continue adding events for booking lifecycle, payment verification/refunds, inventory corrections, staff/membership changes, property settings, moderation, authentication and platform access denials. Never include passwords, tokens, receipt contents, payment credentials or raw guest message bodies in audit metadata.
+Current inspected emitters include platform email announcements, platform team role changes, inventory corrections, staff/membership changes, property status changes, housekeeping and maintenance updates, payment settings, manual booking creation, booking cancellation, room assignment/unassignment, stay transitions, payment proof submission, manual payment verification, cash collection and refund request/approval/settlement transitions. Continue auditing the remaining mutation routes and add denied-outcome events for sensitive authorization failures. Never include passwords, tokens, receipt contents, payment credentials or raw guest message bodies in audit metadata.
 
 ## Visitor analytics
 
