@@ -251,7 +251,7 @@ button:disabled { cursor: not-allowed; }
 
 /* Urdu script fallback and right-to-left traveller/workspace layout. */
 html[lang="ur"] body {
-  font-family: "Noto Naskh Arabic", "Noto Nastaliq Urdu", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-urdu), "Noto Nastaliq Urdu", "Segoe UI", system-ui, sans-serif;
   letter-spacing: 0;
 }
 html[dir="rtl"] { direction: rtl; }
