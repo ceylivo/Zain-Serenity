@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const route = await readFile(new URL("../../src/app/api/auth/register/route.ts", import.meta.url), "utf8");
+const resetRoute = await readFile(new URL("../../src/app/api/auth/reset-password/route.ts", import.meta.url), "utf8");
+const passwordPolicy = await readFile(new URL("../../src/lib/passwordPolicy.ts", import.meta.url), "utf8");
 
 test("registration validates untrusted JSON, normalizes email and bounds inputs", () => {
   assert.match(route, /Invalid JSON body/);
@@ -22,4 +24,13 @@ test("registration escapes user-controlled email template content", () => {
   assert.match(route, /function escapeHtml\(/);
   assert.match(route, /escapeHtml\(name\)/);
   assert.match(route, /escapeHtml\(verifyUrl\.toString\(\)\)/);
+});
+
+test("registration and password reset enforce the same 12-character bcrypt-safe policy", () => {
+  assert.match(route, /validatePassword\(password\)/);
+  assert.match(resetRoute, /validatePassword\(newPassword\)/);
+  assert.match(passwordPolicy, /PASSWORD_MIN_LENGTH = 12/);
+  assert.match(passwordPolicy, /PASSWORD_MAX_UTF8_BYTES = 72/);
+  assert.match(passwordPolicy, /Buffer\.byteLength\(password, "utf8"\)/);
+  assert.match(passwordPolicy, /uppercase, lowercase, and a number/);
 });
