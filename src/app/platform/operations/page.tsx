@@ -1,8 +1,23 @@
-import {getServerSession} from "next-auth";
-import {authOptions} from "@/app/api/auth/[...nextauth]/route";
-import {getPlatformRole} from "@/lib/platformAccess";
-import {redirect} from "next/navigation";
-import dbConnect from "@/lib/dbConnect";
-import AuditLog from "@/models/AuditLog";
-import {Activity,ShieldCheck} from "lucide-react";
-export default async function PlatformOperationsPage(){const session=await getServerSession(authOptions);if(!session?.user?.id||!getPlatformRole(session.user))redirect("/login?callbackUrl=/platform/operations");await dbConnect();const logs=await AuditLog.find({}).sort({createdAt:-1}).limit(100).select("action resourceType resourceId outcome createdAt actorUserId tenantId propertyId").lean();return <div className="space-y-7"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Platform governance</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Operations & audit trail</h1><p className="mt-3 text-sm leading-7 text-[var(--muted)]">Recent security-sensitive and operational actions across the platform.</p></div><div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><ShieldCheck size={22} className="text-[var(--accent-strong)]"/><div><p className="font-semibold">Audit records are append-only in the application workflow</p><p className="mt-1 text-xs text-[var(--muted)]">Showing the latest 100 events. Full export, alerting and retention controls remain separate operational work.</p></div></div><div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"><div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4"><Activity size={17}/><h2 className="font-semibold">Recent activity</h2></div><div className="divide-y divide-[var(--border)]">{logs.map(log=><div key={log._id.toString()} className="grid gap-2 px-5 py-4 md:grid-cols-[1fr_auto_auto] md:items-center"><div><p className="text-sm font-semibold">{log.action}</p><p className="mt-1 text-xs text-[var(--muted)]">{log.resourceType}{log.resourceId?" · "+log.resourceId:""}</p></div><span className="w-fit rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[11px] font-semibold capitalize">{log.outcome}</span><time className="text-xs text-[var(--muted)]">{new Date(log.createdAt).toLocaleString()}</time></div>)}</div></div></div>;}
+import PlatformAuditConsole from "@/components/platform/PlatformAuditConsole";
+import { Activity, ShieldCheck } from "lucide-react";
+
+export const metadata = {
+  title: "Operations & audit trail | Zain Serenity",
+  robots: { index: false, follow: false },
+};
+
+export default function PlatformOperationsPage() {
+  return <div className="space-y-7">
+    <div>
+      <p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Platform governance</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Operations & audit trail</h1>
+      <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--muted)]">Search security-sensitive and operational events across the platform. Review denied and failed actions, narrow activity by time and resource, and export a bounded CSV evidence set for incident review.</p>
+    </div>
+    <div className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+      <ShieldCheck size={22} className="mt-0.5 shrink-0 text-[var(--accent-strong)]"/>
+      <div><p className="font-semibold">Access-controlled audit evidence</p><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Platform owner and maintainer access is required. Sensitive network fingerprints and arbitrary metadata are not exposed in this general-purpose ledger. CSV exports are capped at 5,000 matching records.</p></div>
+    </div>
+    <PlatformAuditConsole />
+    <div className="flex items-center gap-2 text-[11px] leading-5 text-[var(--muted)]"><Activity size={13}/> Audit completeness depends on each workflow emitting an audit event. This console does not imply that every read-only request or infrastructure event is currently logged.</div>
+  </div>;
+}
