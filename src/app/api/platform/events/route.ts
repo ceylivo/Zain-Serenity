@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   // per-ingress-IP budget, retaining the visitor bucket only as a secondary guard.
   const ip = getTrustedClientIp(request.headers);
   if (ip) {
-    const ipLimit = await rateLimit(`platform-event-ip:${ip}`, 300, 60_000);
+    const ipLimit = await rateLimit(`platform-event-ip:${ip}`, 120, 60_000);
     if (!ipLimit.ok) {
       return NextResponse.json({ error: "Event source rate limit reached." }, { status: 429 });
     }
@@ -55,6 +55,11 @@ export async function POST(request: Request) {
   const visitorLimit = await rateLimit(`platform-event-visitor:${body.visitorId}`, 90, 60_000);
   if (!visitorLimit.ok) {
     return NextResponse.json({ error: "Event rate limit reached." }, { status: 429 });
+  }
+
+  // Booking conversions are server-owned; browser claims are accepted but never persisted.
+  if (body.eventName === "booking_started" || body.eventName === "booking_created") {
+    return NextResponse.json({ accepted: true }, { status: 202, headers: { "Cache-Control": "no-store" } });
   }
 
   await dbConnect();
