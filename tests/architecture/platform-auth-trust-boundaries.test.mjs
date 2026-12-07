@@ -150,3 +150,16 @@ test("email templates do not fall back to a Vercel origin", async () => {
  assert.doesNotMatch(template, /vercel\.app/i);
  assert.match(template, /verificationEmail/);
 });
+
+test("upload handlers enforce multipart request size before formData parsing", async () => {
+ const helper = await read("../../src/lib/readLimitedFormData.ts");
+ const receipt = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/payments/[paymentId]/receipt/route.ts");
+ const images = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/room-images/route.ts");
+ assert.match(helper, /content-length/);
+ assert.match(helper, /request\.body\.getReader\(\)/);
+ assert.match(helper, /total > maxBytes/);
+ assert.doesNotMatch(receipt, /request\.formData\(\)/);
+ assert.doesNotMatch(images, /request\.formData\(\)/);
+ assert.match(receipt, /readLimitedFormData\(request/);
+ assert.match(images, /readLimitedFormData\(request/);
+});

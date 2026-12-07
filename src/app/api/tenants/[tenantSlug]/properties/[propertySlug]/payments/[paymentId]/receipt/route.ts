@@ -12,6 +12,7 @@ import dbConnect from "@/lib/dbConnect";
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
 import { writeAuditLog } from "@/lib/writeAuditLog";
+import { readLimitedFormData, RequestBodyTooLargeError } from "@/lib/readLimitedFormData";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -52,7 +53,11 @@ export async function POST(request: Request, context: Context) {
   if (existing) return fail("RECEIPT_ALREADY_SUBMITTED", "A receipt has already been submitted for this payment.", 409);
 
   let form: FormData;
-  try { form = await request.formData(); } catch { return fail("INVALID_FORM", "A multipart form with a receipt file is required.", 400); }
+  try { form = await readLimitedFormData(request, MAX_FILE_SIZE + 256 * 1024); }
+  catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return fail("REQUEST_TOO_LARGE", "Receipt upload requests must be 5 MB or smaller, excluding a small multipart overhead.", 413);
+    return fail("INVALID_FORM", "A multipart form with a receipt file is required.", 400);
+  }
   const file = form.get("file");
   if (!(file instanceof File)) return fail("FILE_REQUIRED", "Select a receipt image.", 422);
   if (file.size < 1 || file.size > MAX_FILE_SIZE) return fail("FILE_SIZE_INVALID", "Receipt images must be 5 MB or smaller.", 422);
