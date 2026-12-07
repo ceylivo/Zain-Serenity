@@ -187,3 +187,18 @@ test("email wrapper has no undefined or hard-coded deployment origin", async () 
  assert.doesNotMatch(template, /vercel\.app/i);
  assert.doesNotMatch(template, /baseUrl/);
 });
+
+test("platform team UI and API never promote legacy admin role to owner", async () => {
+ const page = await read("../../src/app/platform/team/page.tsx");
+ const route = await read("../../src/app/api/platform/team/route.ts");
+ assert.match(page, /session\?\.user\?\.platformRole==="owner"/);
+ assert.doesNotMatch(page, /session\?\.user\?\.role==="admin"/);
+ assert.match(route, /platformRole:getPlatformRole\(user\)/);
+ assert.doesNotMatch(route, /user\.role==="admin"\?"owner"/);
+});
+
+test("platform operations page enforces server-side platform access", async () => {
+ const page = await read("../../src/app/platform/operations/page.tsx");
+ assert.match(page, /getServerSession\(authOptions\)/);
+ assert.match(page, /getPlatformRole\(session\.user\)/);
+});
