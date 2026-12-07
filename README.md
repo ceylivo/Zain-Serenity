@@ -20,7 +20,7 @@ Zain Serenity is a multi-tenant hospitality SaaS platform built with Next.js, Ty
 ## Hosting target
 **Cloudflare Workers is the only intended deployment target. Vercel is not used for commercial deployment.**
 
-The project is being adapted for Cloudflare Workers Free first, subject to published limits and Cloudflare terms. The Cloudflare migration is not complete until the Worker build, Workerd runtime, MongoDB connection lifecycle, email delivery and private media workflows pass staging tests.
+The project is being adapted for Cloudflare Workers Free first, subject to published limits and Cloudflare terms. Free is the development/limited-beta target, not a production-readiness guarantee for business-critical bookings and payments. The Cloudflare migration is not complete until the Worker build, Workerd runtime, MongoDB connection lifecycle, email delivery and private media workflows pass staging tests. The `workers.dev` hostname is not the intended production hostname.
 
 See [Cloudflare Workers deployment](docs/deployment/CLOUDFLARE_WORKERS.md) for the migration process and release gates.
 
@@ -33,6 +33,7 @@ See [Cloudflare Workers deployment](docs/deployment/CLOUDFLARE_WORKERS.md) for t
 - `npm run typecheck`
 - `npm test`
 - `npm run build`
+- `npm audit --audit-level=high`
 
 Cloudflare compatibility and bootstrap:
 - `npm run cloudflare:check`
