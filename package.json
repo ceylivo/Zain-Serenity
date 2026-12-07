@@ -18,11 +18,16 @@
     "cloudflare:init": "npx --yes --package=vinext --package=vite --package=@vitejs/plugin-rsc --package=@vitejs/plugin-react vinext init --skip-check --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender",
     "cloudflare:build": "npm run build:vinext",
     "cloudflare:preview": "npx @vinext/cloudflare previews deploy",
-    "cloudflare:deploy": "npx @vinext/cloudflare deploy"
+    "cloudflare:deploy": "npx @vinext/cloudflare deploy",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.7.0",
+    "@vinext/cloudflare": "^1.5.1",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.10.0",
     "framer-motion": "^13.1.0",
@@ -34,25 +39,33 @@
     "react": "19.3.1",
     "react-datepicker": "^9.1.0",
     "react-dom": "19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
     "recharts": "^3.10.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "vinext": "^1.4.8"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",
     "@types/nodemailer": "^8.0.1",
     "@types/react": "^19",
     "@types/react-datepicker": "^7.0.0",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.0.0-rc.8",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.3.0"
   },
   "overrides": {
     "cross-spawn": "7.1.2",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.10"
     }
-  }
+  },
+  "type": "module"
 }

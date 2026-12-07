@@ -43,3 +43,6 @@ next-env.d.ts
 # Playwright browser test output
 /test-results/
 /playwright-report/
+/dist/
+.vinext/
+.cloudflare/
