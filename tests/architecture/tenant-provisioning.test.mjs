@@ -13,10 +13,13 @@ test("tenant provisioning applies an account-scoped daily creation budget", asyn
 
 test("public property discovery counts and paginates before loading related inventory and rates", async () => {
   const route = await read("../../src/app/api/public/properties/route.ts");
-  const queryAt = route.indexOf("Property.find(filter)");
+  const queryAt = route.indexOf("Property.aggregate");
   const relatedAt = route.indexOf("RoomType.find");
-  assert.ok(route.indexOf("Property.countDocuments(filter)") < queryAt);
   assert.ok(queryAt >= 0 && relatedAt > queryAt);
-  assert.match(route, /\.skip\(\(page-1\)\*limit\)\.limit\(limit\)/);
+  assert.match(route, /\$facet/);
+  assert.match(route, /\$skip:\(page-1\)\*limit/);
+  assert.match(route, /\$limit:limit/);
+  assert.match(route, /from:Tenant\.collection\.name/);
+  assert.doesNotMatch(route, /Tenant\.find\(\{status:"active"\}\)/);
   assert.match(route, /scope:"current_page_candidates"/);
 });
