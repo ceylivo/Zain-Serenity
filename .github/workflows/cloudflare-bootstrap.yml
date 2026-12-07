@@ -35,8 +35,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install current dependencies
-        run: npm ci
+      - name: Install dependencies and reconcile the lockfile
+        run: npm install
       - name: Apply safe dependency security updates
         run: npm audit fix
       - name: Verify dependency audit
