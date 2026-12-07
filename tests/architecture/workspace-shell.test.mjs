@@ -37,3 +37,14 @@ test("workspace navigation exposes an owner onboarding flow backed by tenant and
   assert.ok(setup.includes("createdTenant"));
   assert.ok(setup.includes("E2E") === false);
 });
+
+test("workspace navigation is role-aware and mobile drawer implements dialog keyboard semantics", () => {
+  assert.match(shell, /const visibleNavigation = navigation\.filter/);
+  assert.match(shell, /memberRoles\.includes\(role\)/);
+  assert.match(shell, /roles: \[.*housekeeping/);
+  assert.match(shell, /aria-modal="true"/);
+  assert.match(shell, /role="dialog"/);
+  assert.match(shell, /event\.key === "Escape"/);
+  assert.match(shell, /event\.shiftKey/);
+  assert.match(shell, /document\.body\.style\.overflow = "hidden"/);
+});
