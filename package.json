@@ -15,7 +15,7 @@
     "test:e2e": "playwright test",
     "check:deployment-env": "node scripts/check-deployment-env.mjs",
     "cloudflare:check": "npx --yes --package=vinext --package=vite --package=@vitejs/plugin-rsc --package=@vitejs/plugin-react vinext check",
-    "cloudflare:init": "npx --yes --package=vinext --package=vite --package=@vitejs/plugin-rsc --package=@vitejs/plugin-react vinext init --skip-check --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender",
+    "cloudflare:init": "npx --yes --package=vinext --package=vite@8.3.7 --package=@vitejs/plugin-rsc --package=@vitejs/plugin-react vinext init --skip-check --no-install --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender",
     "cloudflare:build": "npm run build:vinext",
     "cloudflare:preview": "npx @vinext/cloudflare previews deploy",
     "cloudflare:deploy": "npx @vinext/cloudflare deploy",
