@@ -1,27 +1,24 @@
 "use client";
-import { signIn, useSession, getProviders } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 
-export default function LoginContent() {
+export default function LoginContent({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const verified = searchParams.get("verified");
 
   const { data: session, status } = useSession();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [resendMessage, setResendMessage] = useState("");
-
-  useEffect(() => { const queryEmail = searchParams.get("email"); if (queryEmail) setEmail(queryEmail); }, [searchParams]);
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -203,6 +200,7 @@ export default function LoginContent() {
           {resendMessage && <p role="status" className="text-xs text-gray-500">{resendMessage}</p>}
         </div>
         {googleEnabled && (
+          <>
         {/* Divider */}
         <div className="mt-5 flex items-center gap-2">
           <div className="flex-1 border-t border-gray-200"></div>
@@ -227,6 +225,7 @@ export default function LoginContent() {
         </motion.button>
 
 
+          </>
         )}
         <div className="mt-6 text-center text-sm text-gray-500 flex justify-between">
           <a href="/forgot-password" className="hover:text-teal-600 underline transition">
