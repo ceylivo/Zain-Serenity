@@ -111,3 +111,18 @@ test("email owner bootstrap role is propagated into the signed-in session", asyn
  const auth = await read("../../src/app/api/auth/[...nextauth]/route.ts");
  assert.match(auth, /getPlatformRole\(currentUser\)/);
 });
+
+test("legacy dashboard and stats endpoints cannot report booking value as revenue", async () => {
+ for (const path of ["../../src/app/api/admin/dashboard/route.ts","../../src/app/api/admin/stats/route.ts"]) {
+  const source = await read(path);
+  assert.match(source, /status: 410/);
+  assert.match(source, /booking value as revenue/);
+ }
+});
+
+test("legacy public review endpoint cannot create unverified room reviews", async () => {
+ const source = await read("../../src/app/api/reviews/route.ts");
+ assert.match(source, /LEGACY_REVIEW_FLOW_RETIRED/);
+ assert.match(source, /status: 410/);
+ assert.doesNotMatch(source, /Review\.create/);
+});
