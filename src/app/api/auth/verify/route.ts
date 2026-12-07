@@ -43,7 +43,7 @@ export async function GET(req: Request) {
       sub: user._id.toString(),
       email: user.email,
       role: user.role,
-      platformRole: getPlatformRole(user),
+      platformRole: getPlatformRole(user) ?? undefined,
       tokenVersion: user.tokenVersion ?? 0,
     },
     secret: process.env.NEXTAUTH_SECRET as string,
