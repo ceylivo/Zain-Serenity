@@ -26,10 +26,12 @@ export default function LoginContent() {
   useEffect(() => {
     if (status === "authenticated") {
       const role = session?.user?.role;
+      const platformRole = session?.user?.platformRole;
       const requested = searchParams.get("callbackUrl");
       const safeCallback = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : null;
       if (safeCallback) router.push(safeCallback);
-      else if (role === "admin") router.push("/admin");
+      else if (platformRole === "owner") router.push("/platform");
+      else if (role === "admin") router.push("/workspace");
       else router.push("/");
     }
   }, [status, session, router, searchParams]);
