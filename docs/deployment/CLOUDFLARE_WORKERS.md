@@ -63,3 +63,20 @@ After the migration-generated scripts and Worker configuration have been reviewe
 - Never use Vercel CLI or Vercel deployment configuration for this project.
 
 No production deployment has been performed by this change.
+
+
+## Free-tier suitability and production gate
+
+The current configuration targets Cloudflare Workers Free first and does not enable paid add-ons or automatic upgrades.
+
+Cloudflare currently documents the Workers Free limits as 100,000 Worker requests per day, 10 ms CPU time per invocation, 128 MB memory, 50 subrequests per request and six simultaneous outgoing connections. Static assets are excluded from `runWorkerFirst` so they can be served by the asset layer without invoking the Worker.
+
+Important production distinction:
+
+- Cloudflare recommends a custom domain or Worker route for production rather than the `workers.dev` hostname.
+- Cloudflare describes `workers.dev` as intended for personal or hobby projects that are not business-critical.
+- The published Workers Free compute quotas do not, by themselves, establish that a booking/payment SaaS is suitable for business-critical production. Treat Free as development, staging or a limited beta until load, CPU, database and reliability testing proves the fit and Cloudflare confirms the applicable terms for the intended commercial use.
+- A custom domain has a separate domain-registration cost. The Workers Paid plan currently has a $5/month minimum if a later upgrade is approved.
+- No paid plan, add-on, custom domain purchase or production deployment is performed automatically by this repository.
+
+References: https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/workers/platform/pricing/ ; https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
