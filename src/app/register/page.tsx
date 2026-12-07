@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, getProviders } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -23,6 +23,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  useEffect(() => { void getProviders().then((providers) => setGoogleEnabled(Boolean(providers?.google))).catch(() => setGoogleEnabled(false)); }, []);
 
   const strength = getStrength(form.password);
   const strengthText = strength <= 2 ? "Weak" : strength === 3 ? "Fair" : "Strong";
@@ -54,7 +56,7 @@ export default function RegisterPage() {
     });
 
     if (res.ok) {
-      router.push("/login?verified=email_sent");
+      router.push("/login?verified=email_sent&email=" + encodeURIComponent(form.email.trim().toLowerCase()));
     } else {
       const data = await res.json();
       setError(data.error || "Registration failed");
@@ -207,6 +209,7 @@ export default function RegisterPage() {
           </motion.button>
         </form>
 
+        {googleEnabled && (
         {/* Divider + Google */}
         <div className="mt-5 flex items-center gap-2">
           <div className="flex-1 border-t border-gray-200"></div>
@@ -228,6 +231,9 @@ export default function RegisterPage() {
           </svg>
           Sign up with Google
         </motion.button>
+
+
+        )}
 
         <p className="mt-6 text-center text-sm text-gray-500">
           Already have an account?{" "}
