@@ -86,3 +86,28 @@ test("platform announcement links derive their origin from Cloudflare request co
  assert.match(route, /new URL\(request\.url\)\.origin/);
  assert.doesNotMatch(route, /vercel\.app/i);
 });
+
+test("platform email campaigns are idempotent and persist intent before SMTP delivery", async () => {
+ const model = await read("../../src/models/PlatformEmailCampaign.ts");
+ const route = await read("../../src/app/api/platform/communications/route.ts");
+ const page = await read("../../src/app/platform/communications/page.tsx");
+ assert.match(model, /idempotencyKey: \{ type: String, required: true/);
+ assert.match(model, /unique: true/);
+ assert.match(route, /request\.headers\.get\("idempotency-key"\)/);
+ assert.match(route, /status: "sending", idempotencyKey, sentBy/);
+ assert.ok(route.indexOf("PlatformEmailCampaign.create") < route.indexOf("transporter.sendMail"));
+ assert.ok(route.indexOf("PlatformEmailCampaign.findOneAndUpdate") < route.indexOf("AuditLog.create"));
+ assert.match(page, /"Idempotency-Key":idempotencyKey/);
+ assert.match(page, /requestKey\|\|crypto\.randomUUID\(\)/);
+});
+
+test("platform communications UI requires explicit owner role", async () => {
+ const page = await read("../../src/app/platform/communications/page.tsx");
+ assert.match(page, /session\?\.user\?\.platformRole==="owner"/);
+ assert.doesNotMatch(page, /session\?\.user\?\.role==="admin"/);
+});
+
+test("email owner bootstrap role is propagated into the signed-in session", async () => {
+ const auth = await read("../../src/app/api/auth/[...nextauth]/route.ts");
+ assert.match(auth, /getPlatformRole\(currentUser\)/);
+});
