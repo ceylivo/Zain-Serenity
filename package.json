@@ -17,7 +17,7 @@
     "cloudflare:check": "npx --yes vinext check",
     "cloudflare:init": "npx --yes vinext init --skip-check --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender",
     "cloudflare:build": "npm run build:vinext",
-    "cloudflare:preview": "npx @vinext/cloudflare deploy --preview",
+    "cloudflare:preview": "npx @vinext/cloudflare previews deploy",
     "cloudflare:deploy": "npx @vinext/cloudflare deploy"
   },
   "dependencies": {
