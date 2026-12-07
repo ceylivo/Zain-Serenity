@@ -13,7 +13,12 @@
     "validate:saas": "npm audit --audit-level=high && npm run lint:saas && npm run typecheck && npm test && npm run build",
     "audit:financial": "node scripts/audit-financial-data.mjs",
     "test:e2e": "playwright test",
-    "check:deployment-env": "node scripts/check-deployment-env.mjs"
+    "check:deployment-env": "node scripts/check-deployment-env.mjs",
+    "cloudflare:check": "npx --yes vinext check",
+    "cloudflare:init": "npx --yes vinext init --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender",
+    "cloudflare:build": "npm run build:vinext",
+    "cloudflare:preview": "npx @vinext/cloudflare deploy --preview",
+    "cloudflare:deploy": "npx @vinext/cloudflare deploy"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
