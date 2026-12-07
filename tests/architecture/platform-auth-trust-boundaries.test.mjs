@@ -134,7 +134,7 @@ test("verification resend is privacy-preserving, hashed and rate-limited", async
  assert.match(route, /createHash\("sha256"\)/);
  assert.match(route, /verificationTokenExpiry/);
  assert.match(route, /isVerified: false/);
- assert.match(route, /GENERIC_RESPONSE/);
+ assert.match(route, /genericResponse/);
 });
 
 test("Google sign-in UI follows configured NextAuth providers", async () => {
