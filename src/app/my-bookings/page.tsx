@@ -214,7 +214,10 @@ function MyBookingsContent() {
                   {booking.specialRequests && <p className="mt-3 text-sm text-slate-600">{t("myBookings.specialRequests")}: {booking.specialRequests}</p>}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <span className="inline-flex items-center gap-1 text-xs text-slate-500"><Clock3 size={14} />{t("myBookings.booked")} {new Date(booking.createdAt).toLocaleDateString(locale === "ur" ? "ur-PK" : "en-US")}</span>
-                    {canCancel && <button onClick={() => void cancelBooking(booking)} disabled={busyId === booking._id} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50"><XCircle size={15} />{busyId === booking._id ? t("myBookings.cancelling") : t("myBookings.cancel")}</button>}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a href={"/my-bookings/" + encodeURIComponent(booking._id) + "/passport"} className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm font-semibold text-[var(--accent-strong)] hover:bg-[var(--surface-muted)]">View Stay Passport</a>
+                      {canCancel && <button onClick={() => void cancelBooking(booking)} disabled={busyId === booking._id} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50"><XCircle size={15} />{busyId === booking._id ? t("myBookings.cancelling") : t("myBookings.cancel")}</button>}
+                    </div>
                   </div>
                 </article>
               );
