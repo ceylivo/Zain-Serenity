@@ -15,7 +15,7 @@
     "test:e2e": "playwright test",
     "check:deployment-env": "node scripts/check-deployment-env.mjs",
     "cloudflare:check": "npm exec -- vinext check",
-    "cloudflare:init": "node scripts/cloudflare-init.mjs",
+    "cloudflare:init": "npx --yes --package=vinext --package=vite@8.3.7 --package=@vitejs/plugin-rsc --package=@vitejs/plugin-react vinext init --skip-check --no-install --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender && npm install --save-dev vite@8.3.7",
     "cloudflare:build": "npm run build:vinext",
     "cloudflare:preview": "npx @vinext/cloudflare previews deploy",
     "cloudflare:deploy": "npx @vinext/cloudflare deploy",
@@ -66,7 +66,6 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.10"
     },
-    "vite": "^8.3.7",
     "satori": {
       "fflate": "^0.7.5"
     }
