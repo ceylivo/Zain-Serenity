@@ -40,8 +40,15 @@ test("anonymous analytics enforces source-IP budget independent of visitor IDs",
  assert.match(events,/getTrustedClientIp\(request\.headers\)/);
 });
 
-test("legacy admin API routes require explicit platform-owner authorization", async () => {
+
+test("all legacy admin API routes require explicit platform-owner authorization", async () => {
  const routes = [
+ "../../src/app/api/admin/bookings/[id]/route.ts",
+ "../../src/app/api/admin/dashboard/route.ts",
+ "../../src/app/api/admin/gallery/[id]/route.ts",
+ "../../src/app/api/admin/gallery/route.ts",
+ "../../src/app/api/admin/rooms/[id]/route.ts",
+ "../../src/app/api/admin/rooms/route.ts",
  "../../src/app/api/admin/rooms/stats/route.ts",
  "../../src/app/api/admin/stats/route.ts",
  "../../src/app/api/admin/upload/route.ts",
@@ -54,4 +61,12 @@ test("legacy admin API routes require explicit platform-owner authorization", as
   assert.match(source, /canManagePlatform\(session\.user\)/, path);
   assert.doesNotMatch(source, /session\?\.user\?\.role\s*===?\s*["']admin["']/, path);
  }
+});
+
+test("legacy user deletion revokes sessions and preserves historical references", async () => {
+ const route = await read("../../src/app/api/admin/users/[id]/route.ts");
+ assert.match(route, /You cannot delete your own platform-owner account/);
+ assert.match(route, /deactivated: true/);
+ assert.match(route, /\$inc: \{ tokenVersion: 1 \}/);
+ assert.doesNotMatch(route, /User\.findByIdAndDelete/);
 });
