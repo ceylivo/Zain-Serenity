@@ -6,6 +6,7 @@ import Room from "@/models/Room";
 import User from "@/models/User";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canManagePlatform } from "@/lib/platformAccess";
 import nodemailer from "nodemailer10";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 
@@ -65,7 +66,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "admin") {
+  if (!session?.user || !canManagePlatform(session.user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
