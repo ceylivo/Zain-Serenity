@@ -111,7 +111,7 @@ export default async function StayPassportPage({ params }: PageProps) {
             <h2 className="font-semibold text-[var(--foreground)]">Before you travel</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-[var(--muted)]">
               <li>Keep this page available when you arrive and have your booking reference ready.</li>
-              <li>Review the property's check-in time and contact the property if you need arrival assistance.</li>
+              <li>Review the property&apos;s check-in time and contact the property if you need arrival assistance.</li>
               <li>Payment status is shown separately from reservation status. A submitted transfer receipt is not proof of settlement until verified.</li>
               <li>For changes or cancellation, return to My bookings and use the available reservation actions.</li>
             </ul>
