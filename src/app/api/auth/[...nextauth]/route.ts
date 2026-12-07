@@ -133,7 +133,7 @@ export const authOptions: AuthOptions = {
         } else {
           // Apply persisted role changes immediately; legacy admin is not a platform role.
           token.role = currentUser.role;
-          token.platformRole = getPlatformRole(currentUser);
+          token.platformRole = getPlatformRole(currentUser) ?? undefined;
         }
       }
       return token;
