@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const route = await readFile(new URL("../../src/app/api/auth/register/route.ts", import.meta.url), "utf8");
 const resetRoute = await readFile(new URL("../../src/app/api/auth/reset-password/route.ts", import.meta.url), "utf8");
 const passwordPolicy = await readFile(new URL("../../src/lib/passwordPolicy.ts", import.meta.url), "utf8");
+const emailTemplates = await readFile(new URL("../../src/lib/emailTemplates.ts", import.meta.url), "utf8");
 
 test("registration validates untrusted JSON, normalizes email and bounds inputs", () => {
   assert.match(route, /Invalid JSON body/);
@@ -22,9 +23,10 @@ test("registration safely handles duplicate races and verification email failure
 });
 
 test("registration escapes user-controlled email template content", () => {
-  assert.match(route, /function escapeHtml\(/);
-  assert.match(route, /escapeHtml\(name\)/);
-  assert.match(route, /escapeHtml\(verifyUrl\.toString\(\)\)/);
+  assert.match(route, /verificationEmail\(name, verifyUrl\.toString\(\)\)/);
+  assert.match(emailTemplates, /export function verificationEmail/);
+  assert.match(emailTemplates, /escapeEmailText\(name\)/);
+  assert.match(emailTemplates, /escapeEmailText\(verifyUrl\)/);
 });
 
 test("registration and password reset enforce the same 12-character bcrypt-safe policy", () => {
@@ -37,7 +39,7 @@ test("registration and password reset enforce the same 12-character bcrypt-safe 
 });
 
 test("registration and reset forms communicate and enforce the server password policy", async () => {
-  const registerPage = await readFile(new URL("../../src/app/register/page.tsx", import.meta.url), "utf8");
+  const registerPage = await readFile(new URL("../../src/app/register/RegisterContent.tsx", import.meta.url), "utf8");
   const resetPage = await readFile(new URL("../../src/app/reset-password/ResetPasswordContent.tsx", import.meta.url), "utf8");
   for (const page of [registerPage, resetPage]) {
     assert.match(page, /length < 12/);
