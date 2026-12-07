@@ -21,6 +21,8 @@ export default function LoginContent() {
   const [resendLoading, setResendLoading] = useState(false);
   const [resendMessage, setResendMessage] = useState("");
 
+  useEffect(() => { const queryEmail = searchParams.get("email"); if (queryEmail) setEmail(queryEmail); }, [searchParams]);
+
   useEffect(() => {
     if (status === "authenticated") {
       const role = session?.user?.role;
