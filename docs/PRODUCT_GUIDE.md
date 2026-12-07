@@ -71,7 +71,8 @@ Zain Serenity platform
 3. Selects dates and guest count; the system checks date-specific inventory.
 4. Signs in/registers if required and submits a reservation.
 5. The server calculates the authoritative total from persisted booking/rate/date data. The browser does not set the final price.
-6. Guest checks the reservation and separate payment status in My Bookings.\n7. The guest opens the authenticated Stay Passport for arrival dates, property details, booking reference, room/guest summary and payment status.
+6. Guest checks the reservation and separate payment status in My Bookings.
+7. The guest opens the authenticated Stay Passport for arrival dates, property details, booking reference, room/guest summary and payment status.
 
 ### 3. Staff deliver the stay
 
@@ -104,7 +105,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **56 page entry points** in `src/app` outside `src/app/api` at the 2026-12-06 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **56 page entry points** in `src/app` outside `src/app/api` at the 2026-12-08 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
@@ -117,7 +118,8 @@ There are **56 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/properties` | Public directory of active properties |
 | `/properties/:tenantSlug/:propertySlug` | Public property details, rooms and rates |
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
-| `/my-bookings` | Signed-in guest booking history and payment status |\n| `/my-bookings/:bookingId/passport` | Private, booking-owner-only Stay Passport with arrival and reservation details |
+| `/my-bookings` | Signed-in guest booking history and payment status |
+| `/my-bookings/:bookingId/passport` | Private, booking-owner-only Stay Passport with arrival and reservation details |
 | `/my-wishlist` | Saved properties |
 | `/notifications` | Guest notification inbox |
 | `/login` | Customer sign-in |
@@ -229,7 +231,8 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 
 ## What an owner should do first
 
-1. Register and verify an account.\n2. Open `/workspace/guide` for a guided explanation of the owner and staff workflows.
+1. Register and verify an account.
+2. Open `/workspace/guide` for a guided explanation of the owner and staff workflows.
 3. Create the organization and first property at `/workspace/setup`.
 4. Add room types and rates at `/workspace/inventory`.
 5. Add up to 20 room photos per category and register physical rooms at `/workspace/rooms` where room-level assignment is needed.
