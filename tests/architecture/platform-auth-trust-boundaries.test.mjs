@@ -70,3 +70,17 @@ test("legacy user deletion revokes sessions and preserves historical references"
  assert.match(route, /\$inc: \{ tokenVersion: 1 \}/);
  assert.doesNotMatch(route, /User\.findByIdAndDelete/);
 });
+
+test("SaaS lint covers the full source, test and script trees", async () => {
+ const lint = await read("../../scripts/lint-saas.mjs");
+ assert.match(lint, /src\/\*\*\/\*\.\{js,jsx,ts,tsx,mjs,cjs\}/);
+ assert.match(lint, /tests\/\*\*\/\*\.\{js,mjs,cjs,ts,tsx\}/);
+ assert.match(lint, /scripts\/\*\*\/\*\.\{js,mjs,cjs,ts,tsx\}/);
+ assert.doesNotMatch(lint, /const files = \[[\s\S]*?src\/models\/Tenant\.ts/);
+});
+
+test("platform announcement links derive their origin from Cloudflare request context", async () => {
+ const route = await read("../../src/app/api/platform/communications/route.ts");
+ assert.match(route, /new URL\(request\.url\)\.origin/);
+ assert.doesNotMatch(route, /vercel\.app/i);
+});
