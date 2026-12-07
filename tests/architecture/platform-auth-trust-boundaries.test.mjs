@@ -175,3 +175,15 @@ test("React and React DOM versions and lockfile metadata are aligned", async () 
  assert.equal(packageJson.name, "zain-serenity");
  assert.equal(lock.name, packageJson.name);
 });
+
+test("platform owners land in the platform workspace after sign-in", async () => {
+ const login = await read("../../src/app/login/LoginContent.tsx");
+ assert.match(login, /platformRole === "owner"\) router\.push\("\/platform"\)/);
+ assert.doesNotMatch(login, /else if \(role === "admin"\) router\.push\("\/admin"\)/);
+});
+
+test("email wrapper has no undefined or hard-coded deployment origin", async () => {
+ const template = await read("../../src/lib/emailTemplates.ts");
+ assert.doesNotMatch(template, /vercel\.app/i);
+ assert.doesNotMatch(template, /baseUrl/);
+});
