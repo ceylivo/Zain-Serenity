@@ -202,3 +202,9 @@ test("platform operations page enforces server-side platform access", async () =
  assert.match(page, /getServerSession\(authOptions\)/);
  assert.match(page, /getPlatformRole\(session\.user\)/);
 });
+
+test("platform communication request keys are generated outside render", async () => {
+ const page = await read("../../src/app/platform/communications/page.tsx");
+ assert.match(page, /function createIdempotencyKey\(\)/);
+ assert.match(page, /requestKey\|\|createIdempotencyKey\(\)/);
+});

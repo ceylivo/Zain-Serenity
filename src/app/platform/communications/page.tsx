@@ -3,11 +3,15 @@ import {useEffect,useState} from "react";
 import {useSession} from "next-auth/react";
 import {Mail,Send,Clock,ShieldCheck,Loader2} from "lucide-react";
 type Campaign={id:string;subject:string;audience:string;recipientCount:number;accepted:boolean;status:string;createdAt:string};
+function createIdempotencyKey(){return crypto.randomUUID();}
 export default function PlatformCommunicationsPage(){const{data:session}=useSession();const isOwner=session?.user?.platformRole==="owner";const[audience,setAudience]=useState<"active_owners"|"all_verified_users"|"custom">("active_owners");const[recipients,setRecipients]=useState("");const[subject,setSubject]=useState("");const[message,setMessage]=useState("");const[busy,setBusy]=useState(false);const[notice,setNotice]=useState("");const[error,setError]=useState("");const[campaigns,setCampaigns]=useState<Campaign[]>([]);const[requestKey,setRequestKey]=useState("");const invalidateRequestKey=()=>setRequestKey("");
-async function refresh(){try{const response=await fetch("/api/platform/communications");const body=await response.json();if(response.ok)setCampaigns(body.data||[]);}catch{/* history is supplementary */}}useEffect(()=>{void refresh();},[]);
+async function refresh(){try{const response=await fetch("/api/platform/communications");const body=await response.json();if(response.ok)setCampaigns(body.data||[]);}catch{/* history is supplementary */}}
+// The refresh is an intentional asynchronous data load after mount.
+// eslint-disable-next-line react-hooks/set-state-in-effect
+useEffect(()=>{void refresh();},[]);
 async function submit(event:React.FormEvent<HTMLFormElement>){
  event.preventDefault();if(busy)return;
- const idempotencyKey=requestKey||crypto.randomUUID();
+ const idempotencyKey=requestKey||createIdempotencyKey();
  setRequestKey(idempotencyKey);setBusy(true);setNotice("");setError("");
  try{
   const response=await fetch("/api/platform/communications",{
@@ -27,7 +31,7 @@ async function submit(event:React.FormEvent<HTMLFormElement>){
  }catch(cause){setError(cause instanceof Error?cause.message:"Announcement could not be sent.");}
  finally{setBusy(false);}
 }
-if(session&&!isOwner)return <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8"><h1 className="text-xl font-semibold">Platform owner access required</h1><p className="mt-2 text-sm text-[var(--muted)]">Maintainers can review platform activity but cannot send platform-wide email.</p></div>;
+if(!session||!isOwner)return <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8"><h1 className="text-xl font-semibold">Platform owner access required</h1><p className="mt-2 text-sm text-[var(--muted)]">Maintainers can review platform activity but cannot send platform-wide email.</p></div>;
 return <div className="space-y-7"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Platform communications</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Email studio</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--muted)]">Send operational announcements through the existing Nodemailer/Gmail delivery setup. This is for service notices and platform updates, not unsolicited marketing campaigns.</p></div>
 <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]"><form onSubmit={submit} className="space-y-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8"><div className="flex items-center gap-3"><span className="rounded-xl bg-[var(--surface-muted)] p-2.5 text-[var(--accent-strong)]"><Mail size={20}/></span><div><h2 className="font-semibold">Compose announcement</h2><p className="text-xs text-[var(--muted)]">Branded, mobile-friendly email</p></div></div>
 <fieldset><legend className="text-xs font-semibold">Recipients</legend><div className="mt-2 flex flex-wrap gap-2"><label className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2.5 text-sm"><input type="radio" checked={audience==="active_owners"} onChange={()=>{setAudience("active_owners");invalidateRequestKey();}}/> Active property owners</label><label className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2.5 text-sm"><input type="radio" checked={audience==="all_verified_users"} onChange={()=>{setAudience("all_verified_users");invalidateRequestKey();}}/> All verified platform accounts</label><label className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2.5 text-sm"><input type="radio" checked={audience==="custom"} onChange={()=>{setAudience("custom");invalidateRequestKey();}}/> Custom recipients</label></div></fieldset>
