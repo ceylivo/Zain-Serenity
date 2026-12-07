@@ -7,6 +7,7 @@ import { isRecord, readString } from "@/lib/inputValidation";
 import Tenant from "@/models/Tenant";
 import Membership from "@/models/Membership";
 import AuditLog from "@/models/AuditLog";
+import { rateLimit } from "@/lib/rateLimiter";
 
 export const runtime = "nodejs";
 
@@ -71,6 +72,9 @@ export async function POST(request: Request) {
   if (typeof defaultCurrency !== "string" || !/^[A-Za-z]{3}$/.test(defaultCurrency)) {
     return fail("VALIDATION_ERROR", "defaultCurrency must be a three-letter ISO currency code", 422);
   }
+
+  const creationLimit = await rateLimit(`tenant-create:${session.user.id}`, 3, 24 * 60 * 60_000);
+  if (!creationLimit.ok) return fail("TENANT_CREATION_RATE_LIMITED", "You have reached the workspace creation limit for today. Try again tomorrow.", 429);
 
   await dbConnect();
   const userId = new mongoose.Types.ObjectId(session.user.id);
