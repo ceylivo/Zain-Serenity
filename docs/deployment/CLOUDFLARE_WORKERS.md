@@ -59,7 +59,7 @@ After the migration-generated scripts and Worker configuration have been reviewe
 - Authenticate locally with `npx cf auth login`.
 - Set the Cloudflare account ID via the generated config or `CLOUDFLARE_ACCOUNT_ID`.
 - Add Worker secrets in Cloudflare.
-- Use the generated `deploy:vinext` command to deploy a preview first.
+- Use `npx @vinext/cloudflare previews deploy` to deploy a Worker Preview first. Use `npx @vinext/cloudflare deploy` only for an explicitly approved production deployment.
 - Never use Vercel CLI or Vercel deployment configuration for this project.
 
 No production deployment has been performed by this change.
