@@ -163,3 +163,15 @@ test("upload handlers enforce multipart request size before formData parsing", a
  assert.match(receipt, /readLimitedFormData\(request/);
  assert.match(images, /readLimitedFormData\(request/);
 });
+
+test("React and React DOM versions and lockfile metadata are aligned", async () => {
+ const packageJson = JSON.parse(await read("../../package.json"));
+ const lock = JSON.parse(await read("../../package-lock.json"));
+ assert.equal(packageJson.dependencies.react, packageJson.dependencies["react-dom"]);
+ assert.equal(lock.packages[""].dependencies.react, packageJson.dependencies.react);
+ assert.equal(lock.packages["node_modules/react"].version, packageJson.dependencies.react);
+ assert.equal(lock.packages["node_modules/react-dom"].version, packageJson.dependencies["react-dom"]);
+ assert.equal(lock.packages["node_modules/scheduler"].version, "0.28.0");
+ assert.equal(packageJson.name, "zain-serenity");
+ assert.equal(lock.name, packageJson.name);
+});
