@@ -42,6 +42,7 @@ Cloudflare Workers Free has published request, CPU, memory and subrequest limits
 Configure secrets through the Cloudflare dashboard or `wrangler secret put`, never commit them:
 
 - `MONGODB_URI`
+- `PLATFORM_OWNER_EMAILS` (comma-separated, normalized email allowlist for the initial platform owner; configure only trusted owner addresses)
 - `NEXTAUTH_SECRET`
 - `NEXTAUTH_URL` (the final HTTPS application origin)
 - `NEXT_PUBLIC_BASE_URL` (the final HTTPS application origin)
