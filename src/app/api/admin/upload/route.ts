@@ -3,6 +3,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { canManagePlatform } from "@/lib/platformAccess";
+import { readLimitedFormData, RequestBodyTooLargeError } from "@/lib/readLimitedFormData";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -30,8 +31,11 @@ export async function POST(req: Request) {
 
   let formData: FormData;
   try {
-    formData = await req.formData();
-  } catch {
+    formData = await readLimitedFormData(req, MAX_UPLOAD_BYTES + 256 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "Upload request exceeds the 5 MB image limit." }, { status: 413 });
+    }
     return NextResponse.json({ error: "A valid multipart upload is required." }, { status: 400 });
   }
   const file = formData.get("file");

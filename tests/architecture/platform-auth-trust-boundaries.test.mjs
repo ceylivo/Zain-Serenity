@@ -167,6 +167,13 @@ test("upload handlers enforce multipart request size before formData parsing", a
  assert.doesNotMatch(images, /request\.formData\(\)/);
  assert.match(receipt, /readLimitedFormData\(request/);
  assert.match(images, /readLimitedFormData\(request/);
+ const legacyUpload = await read("../../src/app/api/admin/upload/route.ts");
+ const legacyGallery = await read("../../src/app/api/admin/gallery/route.ts");
+ for (const source of [legacyUpload, legacyGallery]) {
+  assert.match(source, /readLimitedFormData\(/);
+  assert.doesNotMatch(source, /req\.formData\(\)/);
+  assert.match(source, /RequestBodyTooLargeError/);
+ }
 });
 
 test("React and React DOM versions and lockfile metadata are aligned", async () => {
