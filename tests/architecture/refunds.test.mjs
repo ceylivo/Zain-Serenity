@@ -83,7 +83,6 @@ test("reconciliation is tenant-scoped, currency-separated and based on settled l
 test("refund workspace is linked, role-aware and records external settlement evidence", async () => {
   const page = await read("../../src/app/workspace/refunds/page.tsx");
   const nav = await read("../../src/components/WorkspaceShell.tsx");
-  const lintScript = await read("../../scripts/lint-saas.mjs");
   assert.match(page, /tenant_owner/);
   assert.match(page, /Idempotency-Key/);
   assert.match(page, /Record settlement complete/);
@@ -91,8 +90,8 @@ test("refund workspace is linked, role-aware and records external settlement evi
   assert.match(page, /No money is transferred by this screen/);
   assert.match(nav, /\/workspace\/refunds/);
   assert.match(nav, /\/workspace\/reconciliation/);
-  assert.match(lintScript, /src\/app\/workspace\/refunds\/page\.tsx/);
-  assert.match(lintScript, /src\/app\/workspace\/reconciliation\/page\.tsx/);
+  const lintScript = await read("../../scripts/lint-saas.mjs");
+  assert.match(lintScript, /src\/\*\*\/\*\.\{js,jsx,ts,tsx,mjs,cjs\}/);
 });
 
 test("reconciliation workspace presents currency-separated ledger totals and current balances", async () => {

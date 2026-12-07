@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import AuditLog from "@/models/AuditLog";
+import { readLimitedFormData, RequestBodyTooLargeError } from "@/lib/readLimitedFormData";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -35,8 +36,11 @@ export async function POST(request: Request, context: Context) {
   }
 
   let formData: FormData;
-  try { formData = await request.formData(); }
-  catch { return NextResponse.json({ error: { message: "A valid image upload is required." } }, { status: 400 }); }
+  try { formData = await readLimitedFormData(request, MAX_UPLOAD_BYTES + 256 * 1024); }
+  catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return NextResponse.json({ error: { message: "Upload request exceeds the 5 MB image limit." } }, { status: 413 });
+    return NextResponse.json({ error: { message: "A valid image upload is required." } }, { status: 400 });
+  }
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: { message: "Choose an image file to upload." } }, { status: 400 });

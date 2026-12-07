@@ -5,9 +5,11 @@ import { readFile } from "node:fs/promises";
 const route = await readFile(new URL("../../src/app/api/admin/upload/route.ts", import.meta.url), "utf8");
 
 test("admin image upload enforces authentication and a bounded payload size", () => {
-  assert.match(route, /session\.user\.role !== "admin"/);
+  assert.match(route, /canManagePlatform\(session\.user\)/);
   assert.match(route, /MAX_UPLOAD_BYTES = 5 \* 1024 \* 1024/);
   assert.match(route, /file\.size > MAX_UPLOAD_BYTES/);
+  assert.match(route, /readLimitedFormData\(/);
+  assert.doesNotMatch(route, /req\.formData\(\)/);
 });
 
 test("admin image upload validates actual JPEG, PNG and WebP signatures", () => {

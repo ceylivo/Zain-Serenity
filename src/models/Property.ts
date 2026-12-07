@@ -90,6 +90,8 @@ const PropertySchema = new Schema<IProperty>(
 
 PropertySchema.index({ tenantId: 1, slug: 1 }, { unique: true });
 PropertySchema.index({ tenantId: 1, status: 1 });
+PropertySchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+PropertySchema.index({ status: 1, createdAt: -1 });
 
 const Property: Model<IProperty> =
   mongoose.models.Property ||

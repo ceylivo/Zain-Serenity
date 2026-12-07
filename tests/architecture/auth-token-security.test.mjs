@@ -8,12 +8,16 @@ const forgot = await readFile(new URL("../../src/app/api/auth/forgot-password/ro
 const reset = await readFile(new URL("../../src/app/api/auth/reset-password/route.ts", import.meta.url), "utf8");
 const auth = await readFile(new URL("../../src/app/api/auth/[...nextauth]/route.ts", import.meta.url), "utf8");
 const userModel = await readFile(new URL("../../src/models/User.ts", import.meta.url), "utf8");
+const emailTemplates = await readFile(new URL("../../src/lib/emailTemplates.ts", import.meta.url), "utf8");
 
 test("new email verification tokens are hashed before persistence", () => {
   assert.ok(register.includes('crypto.createHash("sha256").update(verificationToken).digest("hex")'));
   assert.ok(register.includes("verificationToken: verificationTokenHash"));
   assert.ok(register.includes('verifyUrl.searchParams.set("email", email)'));
-  assert.ok(register.includes("escapeHtml(verifyUrl.toString())"));
+  assert.ok(register.includes("verificationEmail(name, verifyUrl.toString())"));
+  assert.ok(emailTemplates.includes("export function verificationEmail(name: string, verifyUrl: string)"));
+  assert.ok(emailTemplates.includes("const safeName = escapeEmailText(name)"));
+  assert.ok(emailTemplates.includes("const safeVerifyUrl = escapeEmailText(verifyUrl)"));
 });
 
 test("email verification requires an unexpired token and consumes it atomically once", () => {

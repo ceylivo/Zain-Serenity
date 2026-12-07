@@ -33,9 +33,6 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -43,3 +40,6 @@ next-env.d.ts
 # Playwright browser test output
 /test-results/
 /playwright-report/
+/dist/
+.vinext/
+.cloudflare/

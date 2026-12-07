@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canManagePlatform } from "@/lib/platformAccess";
 import dbConnect from "@/lib/dbConnect";
 import Room, { IRoom } from "@/models/Room";
 
@@ -40,7 +41,7 @@ function invalidRoomData(data: Record<string, unknown>, creating: boolean): stri
 
 async function isAdmin() {
   const session = await getServerSession(authOptions);
-  return session?.user?.role === "admin";
+  return Boolean(session?.user && canManagePlatform(session.user));
 }
 
 export async function GET(req: Request) {

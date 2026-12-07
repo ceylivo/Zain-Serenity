@@ -4,6 +4,7 @@ import User from "@/models/User";
 import crypto from "crypto";
 import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
+import { getTrustedClientIp } from "@/lib/trustedClientIp";
 import { getEmailWrapper, styledButton } from "@/lib/emailTemplates";
 
 const GENERIC_RESPONSE = {
@@ -12,9 +13,11 @@ const GENERIC_RESPONSE = {
 };
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const { ok } = await rateLimit(`forgot-${ip}`, 3, 60_000);
-  if (!ok) return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
+  const ip = getTrustedClientIp(req.headers);
+  if (ip) {
+    const { ok } = await rateLimit(`forgot-ip:${ip}`, 3, 60_000);
+    if (!ok) return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
+  }
 
   let body: unknown;
   try {

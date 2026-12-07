@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import nodemailer from "nodemailer10";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 import { rateLimit } from "@/lib/rateLimiter";
+import { getTrustedClientIp } from "@/lib/trustedClientIp";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -14,10 +15,10 @@ function escapeHtml(value: string): string {
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const rate = await rateLimit(`contact-${ip}`, 5, 60_000);
-  if (!rate.ok) {
-    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  const ip = getTrustedClientIp(request.headers);
+  if (ip) {
+    const rate = await rateLimit(`contact-ip:${ip}`, 5, 60_000);
+    if (!rate.ok) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
   }
 
   let body: unknown;

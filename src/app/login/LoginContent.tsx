@@ -5,26 +5,30 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 
-export default function LoginContent() {
+export default function LoginContent({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const verified = searchParams.get("verified");
 
   const { data: session, status } = useSession();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
 
   useEffect(() => {
     if (status === "authenticated") {
       const role = session?.user?.role;
+      const platformRole = session?.user?.platformRole;
       const requested = searchParams.get("callbackUrl");
       const safeCallback = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : null;
       if (safeCallback) router.push(safeCallback);
-      else if (role === "admin") router.push("/admin");
+      else if (platformRole === "owner") router.push("/platform");
+      else if (role === "admin") router.push("/workspace");
       else router.push("/");
     }
   }, [status, session, router, searchParams]);
@@ -46,6 +50,23 @@ export default function LoginContent() {
       localStorage.setItem('loginMethod', 'credentials');
       // No direct tracking here; Providers.tsx will fire login event with user_id
     }
+  };
+
+  const handleResendVerification = async () => {
+    if (!email.trim()) { setResendMessage("Enter your email address first."); return; }
+    setResendLoading(true); setResendMessage("");
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not request a verification email.");
+      setResendMessage(body.message || "If an unverified account exists, a verification link will be sent.");
+    } catch (cause) {
+      setResendMessage(cause instanceof Error ? cause.message : "Could not request a verification email.");
+    } finally { setResendLoading(false); }
   };
 
   // Google sign-in: store method before redirect
@@ -78,18 +99,20 @@ export default function LoginContent() {
         <p className="text-gray-500 mb-6">Sign in to your account</p>
 
         <AnimatePresence>
-          {verified && (
+          {verified === "true" && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-xl mb-4 text-sm"
             >
-              ✅ Email verified! You can now login.
+              Email verified! You can now sign in.
             </motion.div>
           )}
         </AnimatePresence>
 
+        {verified === "email_sent" && <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-700">We sent a verification link. If it expires or does not arrive, use the resend option below.</div>}
+        {searchParams.get("error") === "invalid_or_expired_token" && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">That verification link is invalid or expired. Request a fresh link below.</div>}
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Email Field */}
           <div className="relative group">
@@ -172,6 +195,12 @@ export default function LoginContent() {
           </motion.button>
         </form>
 
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onClick={handleResendVerification} disabled={resendLoading} className="text-sm font-medium text-teal-700 underline disabled:opacity-50">{resendLoading ? "Requesting..." : "Resend verification email"}</button>
+          {resendMessage && <p role="status" className="text-xs text-gray-500">{resendMessage}</p>}
+        </div>
+        {googleEnabled && (
+          <>
         {/* Divider */}
         <div className="mt-5 flex items-center gap-2">
           <div className="flex-1 border-t border-gray-200"></div>
@@ -195,6 +224,9 @@ export default function LoginContent() {
           Sign in with Google
         </motion.button>
 
+
+          </>
+        )}
         <div className="mt-6 text-center text-sm text-gray-500 flex justify-between">
           <a href="/forgot-password" className="hover:text-teal-600 underline transition">
             Forgot Password?

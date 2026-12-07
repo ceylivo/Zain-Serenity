@@ -13,13 +13,14 @@
 ## Colour tokens
 | Token | Light | Dark | Purpose |
 |---|---|---|---|
-| Background | `#F4F7F5` | `#0C1718` | App canvas |
-| Surface | `#FFFFFF` | `#172321` | Cards and navigation |
-| Surface muted | `#E9F0ED` | `#1A3030` | Secondary panels |
-| Foreground | `#142B2A` | `#ECF3EF` | Main text |
-| Muted | `#657773` | `#A5B8B0` | Supporting text |
-| Brand | `#245A56` | `#A7D8C9` | Brand identity |
-| Accent | `#B58A54` | `#D8B77C` | Premium accent and focus |
+| Background | `#F6F7FB` | `#0B1020` | App canvas |
+| Surface | `#FFFFFF` | `#121A2D` | Cards and navigation |
+| Surface muted | `#EEF0F8` | `#1A2540` | Secondary panels |
+| Foreground | `#171A2B` | `#F2F4FF` | Main text |
+| Muted | `#697087` | `#A2ACC6` | Supporting text |
+| Brand | `#171A35` | `#E9EAFF` | Brand identity |
+| Accent | `#5B5CE2` | `#9293FF` | Premium accent and focus |
+| Border | `#E2E5EF` | `#293653` | Dividers and controls |
 
 ## Typography
 Use a restrained sans-serif for product UI, clear hierarchy, generous line-height and a serif italic accent only for editorial hero emphasis. Avoid decorative script fonts in product navigation.

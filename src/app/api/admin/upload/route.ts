@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canManagePlatform } from "@/lib/platformAccess";
+import { readLimitedFormData, RequestBodyTooLargeError } from "@/lib/readLimitedFormData";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -23,14 +25,17 @@ function detectImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id || session.user.role !== "admin") {
+  if (!session?.user || !canManagePlatform(session.user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   let formData: FormData;
   try {
-    formData = await req.formData();
-  } catch {
+    formData = await readLimitedFormData(req, MAX_UPLOAD_BYTES + 256 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "Upload request exceeds the 5 MB image limit." }, { status: 413 });
+    }
     return NextResponse.json({ error: "A valid multipart upload is required." }, { status: 400 });
   }
   const file = formData.get("file");

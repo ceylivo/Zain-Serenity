@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canManagePlatform } from "@/lib/platformAccess";
 import dbConnect from "@/lib/dbConnect";
 import Room, { IRoom } from "@/models/Room";
 
@@ -40,7 +41,7 @@ function validate(data: Record<string, unknown>): string | null {
 
 async function isAdmin() {
   const session = await getServerSession(authOptions);
-  return session?.user?.role === "admin";
+  return Boolean(session?.user && canManagePlatform(session.user));
 }
 
 async function roomIdFrom(context: { params: Promise<{ id: string }> }) {

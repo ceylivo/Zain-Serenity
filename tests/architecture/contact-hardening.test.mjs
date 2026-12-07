@@ -9,7 +9,8 @@ test("contact endpoint validates and bounds user input before sending mail", () 
   assert.match(contact, /cleanName\.length > 100/);
   assert.match(contact, /cleanEmail\.length > 254/);
   assert.match(contact, /cleanMessage\.length > 5000/);
-  assert.match(contact, /rateLimit\(`contact-\$\{ip\}`, 5, 60_000\)/);
+  assert.match(contact, /getTrustedClientIp\(request\.headers\)/);
+  assert.match(contact, /rateLimit\(`contact-ip:\$\{ip\}`, 5, 60_000\)/);
 });
 
 test("contact email HTML escapes user-controlled fields and keeps reply address out of headers", () => {

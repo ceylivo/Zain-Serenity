@@ -9,6 +9,9 @@ import { createInventoryBooking, InventoryReservationError } from "@/lib/invento
 import Booking from "@/models/Booking";
 import dbConnect from "@/lib/dbConnect";
 import { writeAuditLog } from "@/lib/writeAuditLog";
+import { rateLimit } from "@/lib/rateLimiter";
+import { getTrustedClientIp } from "@/lib/trustedClientIp";
+import PlatformEvent from "@/models/PlatformEvent";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -59,6 +62,23 @@ export async function POST(request: Request, context: RouteContext) {
   const end = parseDateOnly(checkOut);
   if (end <= start) return errorResponse("INVALID_STAY", "Check-out must be after check-in.", 422);
 
+  const userLimit = await rateLimit(`booking-start-user:${session.user.id}`, 10, 10 * 60_000);
+  if (!userLimit.ok) return errorResponse("BOOKING_RATE_LIMITED", "Too many booking attempts. Please wait before trying again.", 429);
+  const clientIp = getTrustedClientIp(request.headers);
+  if (clientIp) {
+    const ipLimit = await rateLimit(`booking-start-ip:${clientIp}`, 120, 60_000);
+    if (!ipLimit.ok) return errorResponse("BOOKING_RATE_LIMITED", "Too many booking attempts from this network. Please wait before trying again.", 429);
+  }
+
+  const bookingSessionId = new mongoose.Types.ObjectId().toString();
+  try {
+    await PlatformEvent.create({
+      eventId: bookingSessionId, eventName: "booking_started", visitorId: session.user.id,
+      sessionId: bookingSessionId, path: `/properties/${tenantSlug}/${propertySlug}`,
+      tenantId: property.tenantId, propertyId: property.propertyId,
+    });
+  } catch (analyticsError) { console.warn("Unable to record server-side booking start", analyticsError); }
+
   try {
     const booking = await createInventoryBooking({
       tenantId: property.tenantId,
@@ -73,6 +93,13 @@ export async function POST(request: Request, context: RouteContext) {
       children,
       specialRequests,
     });
+    try {
+      await PlatformEvent.create({
+        eventId: new mongoose.Types.ObjectId().toString(), eventName: "booking_created",
+        visitorId: session.user.id, sessionId: bookingSessionId,
+        path: `/properties/${tenantSlug}/${propertySlug}`, tenantId: property.tenantId, propertyId: property.propertyId,
+      });
+    } catch (analyticsError) { console.warn("Unable to record server-side booking creation", analyticsError); }
     await writeAuditLog({
       tenantId: property.tenantId, propertyId: property.propertyId,
       actorUserId: new mongoose.Types.ObjectId(session.user.id),
