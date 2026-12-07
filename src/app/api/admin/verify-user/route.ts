@@ -3,10 +3,11 @@ import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canManagePlatform } from "@/lib/platformAccess";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session?.user || session.user.role !== "admin") {
+  if (!session?.user || !canManagePlatform(session.user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

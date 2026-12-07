@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canManagePlatform } from "@/lib/platformAccess";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -23,7 +24,7 @@ function detectImageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id || session.user.role !== "admin") {
+  if (!session?.user || !canManagePlatform(session.user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

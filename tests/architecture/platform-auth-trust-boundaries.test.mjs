@@ -39,3 +39,19 @@ test("anonymous analytics enforces source-IP budget independent of visitor IDs",
  assert.match(events,/platform-event-ip:/);assert.match(events,/platform-event-visitor:/);
  assert.match(events,/getTrustedClientIp\(request\.headers\)/);
 });
+
+test("legacy admin API routes require explicit platform-owner authorization", async () => {
+ const routes = [
+ "../../src/app/api/admin/rooms/stats/route.ts",
+ "../../src/app/api/admin/stats/route.ts",
+ "../../src/app/api/admin/upload/route.ts",
+ "../../src/app/api/admin/users/[id]/route.ts",
+ "../../src/app/api/admin/users/route.ts",
+ "../../src/app/api/admin/verify-user/route.ts"
+ ];
+ for (const path of routes) {
+  const source = await read(path);
+  assert.match(source, /canManagePlatform\(session\.user\)/, path);
+  assert.doesNotMatch(source, /session\?\.user\?\.role\s*===?\s*["']admin["']/, path);
+ }
+});
