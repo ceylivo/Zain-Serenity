@@ -4,7 +4,7 @@ export default defineConfig({
   worker: defineWorker({
     name: "zain-serenity",
     entrypoint: "vinext/server/fetch-handler",
-    compatibilityDate: "2026-12-07",
+    compatibilityDate: "2026-12-08",
     compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",

@@ -2,7 +2,7 @@
 
 **Hosting target: Cloudflare Workers. Vercel is not a deployment target for this product.**
 
-The project is intended to start on the Cloudflare Workers Free plan for commercial use, subject to Cloudflare's Terms of Service, Acceptable Use Policy and the plan's published limits. Free is a capacity tier, not an uptime or support SLA. Reassess limits before production traffic grows.
+The project targets Cloudflare Workers Free for commercial SaaS use, subject to Cloudflare's Self-Serve Subscription Agreement, Developer Platform Service-Specific Terms, Acceptable Use Policy and published limits. The agreement does not impose a general non-commercial restriction on Workers Free, but Free Services prohibit processing or collecting personal or business credit-card information on a property receiving Free Services. The current application does not collect card details: live Stripe charging remains disabled and the available methods are manual bank/wallet proof or cash-on-arrival. Do not add embedded card collection to a Free-hosted property; obtain written clarification before changing this payment model. Free is not an uptime/support SLA.
 
 ## Runtime choice
 
@@ -75,8 +75,8 @@ Important production distinction:
 
 - Cloudflare recommends a custom domain or Worker route for production rather than the `workers.dev` hostname.
 - Cloudflare describes `workers.dev` as intended for personal or hobby projects that are not business-critical.
-- The published Workers Free compute quotas do not, by themselves, establish that a booking/payment SaaS is suitable for business-critical production. Treat Free as development, staging or a limited beta until load, CPU, database and reliability testing proves the fit and Cloudflare confirms the applicable terms for the intended commercial use.
-- A custom domain has a separate domain-registration cost. The Workers Paid plan currently has a $5/month minimum if a later upgrade is approved.
+- Workers Free may be used commercially under the general Developer Platform terms, but its quotas and lack of an SLA make it a constrained launch tier. Treat it as a limited production/beta capacity tier only after workload, CPU, database, email, backup and reliability testing; do not promise business-critical uptime.
+- Use a custom domain or Worker route for the production hostname. Domain registration is separate and may have a cost; using an already-owned domain does not require upgrading the Workers plan. The `workers.dev` hostname is intended for personal/hobby projects, not business-critical production. The Workers Paid plan currently has a $5/month minimum if a later upgrade is explicitly approved.
 - No paid plan, add-on, custom domain purchase or production deployment is performed automatically by this repository.
 
-References: https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/workers/platform/pricing/ ; https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+References: https://www.cloudflare.com/terms/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/workers/platform/pricing/ ; https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
