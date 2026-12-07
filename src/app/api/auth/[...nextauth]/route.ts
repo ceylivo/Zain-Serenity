@@ -123,7 +123,7 @@ export const authOptions: AuthOptions = {
       // A missing account, revoked version or unverified account loses its identity.
       if (typeof token.id === "string" && token.id && !token.sessionInvalidated) {
         await dbConnect();
-        const currentUser = await User.findById(token.id).select("tokenVersion isVerified role platformRole").lean();
+        const currentUser = await User.findById(token.id).select("tokenVersion isVerified role platformRole email").lean();
         if (!currentUser || currentUser.isVerified !== true ||
             (currentUser.tokenVersion ?? 0) !== (token.tokenVersion ?? 0)) {
           token.sessionInvalidated = true;
