@@ -67,7 +67,7 @@ export default async function StayPassportPage({ params }: PageProps) {
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">Stay Passport</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">Your reservation details, arrival information and stay essentials in one place.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-sm font-semibold text-[var(--accent-strong)]">{statusLabel(booking.status)}</span>
+            <span className="rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-sm font-semibold text-[var(--accent-strong)]">{statusLabel(booking.status)}</span>
             <span className="text-sm text-[var(--muted)]">Reference · {booking._id.toString().slice(-8).toUpperCase()}</span>
           </div>
         </header>
