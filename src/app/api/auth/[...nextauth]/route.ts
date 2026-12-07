@@ -5,42 +5,56 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import nodemailer from "nodemailer10";
+import { rateLimit } from "@/lib/rateLimiter";
 import { welcomeNewAccountEmail, welcomeBackEmail } from "@/lib/emailTemplates";
 
+const providers: AuthOptions["providers"] = [
+  ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? [GoogleProvider({
+        clientId: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      })]
+    : []),
+  CredentialsProvider({
+    name: "credentials",
+    credentials: {
+      email: { label: "Email", type: "email" },
+      password: { label: "Password", type: "password" },
+    },
+    async authorize(credentials) {
+      if (!credentials?.email || !credentials?.password) {
+        throw new Error("Please enter email and password");
+      }
+
+      const normalizedEmail = credentials.email.trim().toLowerCase();
+      // This account-scoped bucket complements ingress IP throttling and remains
+      // effective when an attacker rotates visitor IDs or source addresses.
+      const accountLimit = await rateLimit(`auth-login-account:${normalizedEmail}`, 10, 15 * 60_000);
+      if (!accountLimit.ok) {
+        throw new Error("Too many sign-in attempts. Please try again later.");
+      }
+
+      await dbConnect();
+      const user = await User.findOne({ email: normalizedEmail });
+      if (!user) throw new Error("Invalid email or password");
+      if (!user.isVerified) {
+        throw new Error("Please verify your email address before logging in.");
+      }
+      const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash || "");
+      if (!isPasswordValid) throw new Error("Invalid email or password");
+      return {
+        id: user._id.toString(),
+        email: user.email,
+        role: user.role,
+        platformRole: user.platformRole,
+        tokenVersion: user.tokenVersion ?? 0,
+      };
+    },
+  }),
+];
+
 export const authOptions: AuthOptions = {
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    }),
-    CredentialsProvider({
-      name: "credentials",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error("Please enter email and password");
-        }
-        await dbConnect();
-        const user = await User.findOne({ email: credentials.email });
-        if (!user) throw new Error("Invalid email or password");
-        if (!user.isVerified) {
-          throw new Error("Please verify your email address before logging in.");
-        }
-        const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash || "");
-        if (!isPasswordValid) throw new Error("Invalid email or password");
-        return {
-          id: user._id.toString(),
-          email: user.email,
-          role: user.role,
-          platformRole: user.platformRole ?? (user.role === "admin" ? "owner" : undefined),
-          tokenVersion: user.tokenVersion ?? 0,
-        };
-      },
-    }),
-  ],
+  providers,
   session: { strategy: "jwt" },
   callbacks: {
     async signIn({ user, account }) {
@@ -59,7 +73,7 @@ export const authOptions: AuthOptions = {
         if (dbUser) {
           user.id = dbUser._id.toString();
           user.role = dbUser.role;
-          user.platformRole = dbUser.platformRole ?? (dbUser.role === "admin" ? "owner" : undefined);
+          user.platformRole = dbUser.platformRole;
           user.tokenVersion = dbUser.tokenVersion ?? 0;
         }
       }
@@ -95,7 +109,7 @@ export const authOptions: AuthOptions = {
         await dbUser.save();
         user.id = dbUser._id.toString();
         user.role = dbUser.role;
-        user.platformRole = dbUser.platformRole ?? (dbUser.role === "admin" ? "owner" : undefined);
+        user.platformRole = dbUser.platformRole;
         user.tokenVersion = dbUser.tokenVersion ?? 0;
       }
       return true;
@@ -104,7 +118,7 @@ export const authOptions: AuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
-        token.platformRole = user.platformRole ?? (user.role === "admin" ? "owner" : undefined);
+        token.platformRole = user.platformRole;
         token.tokenVersion = user.tokenVersion ?? 0;
       }
 
@@ -120,9 +134,9 @@ export const authOptions: AuthOptions = {
           token.role = "";
           token.platformRole = undefined;
         } else {
-          // Apply role changes immediately rather than trusting a stale JWT claim.
+          // Apply persisted role changes immediately; legacy admin is not a platform role.
           token.role = currentUser.role;
-          token.platformRole = currentUser.platformRole ?? (currentUser.role === "admin" ? "owner" : undefined);
+          token.platformRole = currentUser.platformRole;
         }
       }
       return token;
