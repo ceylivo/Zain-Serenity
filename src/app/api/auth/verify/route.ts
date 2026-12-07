@@ -3,7 +3,8 @@ import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import { encode } from "next-auth/jwt";
 import { cookies } from "next/headers";
-import crypto from "crypto";
+import crypto from "node:crypto";
+import { getPlatformRole } from "@/lib/platformAccess";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -42,6 +43,7 @@ export async function GET(req: Request) {
       sub: user._id.toString(),
       email: user.email,
       role: user.role,
+      platformRole: getPlatformRole(user),
       tokenVersion: user.tokenVersion ?? 0,
     },
     secret: process.env.NEXTAUTH_SECRET as string,

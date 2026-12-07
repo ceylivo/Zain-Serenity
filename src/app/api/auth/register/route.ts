@@ -6,14 +6,8 @@ import crypto from "crypto";
 import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
 import { getTrustedClientIp } from "@/lib/trustedClientIp";
-import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
+import { verificationEmail } from "@/lib/emailTemplates";
 import { validatePassword } from "@/lib/passwordPolicy";
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character] ?? character);
-}
 
 export async function POST(req: Request) {
   const ip = getTrustedClientIp(req.headers);
@@ -91,24 +85,12 @@ export async function POST(req: Request) {
       service: "gmail",
       auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
     });
-    const safeName = escapeHtml(name);
-    const safeVerifyUrl = escapeHtml(verifyUrl.toString());
     await transporter.sendMail({
       from: `"Zain's Serenity" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: "Verify your email address",
       text: `Hi ${name}, verify your email using this link: ${verifyUrl.toString()}`,
-      html: getEmailWrapper(
-        "Welcome to Zain's Serenity!",
-        `
-          <p>Hi ${safeName},</p>
-          <p>Thank you for joining our mountain retreat. Please verify your email address using the button below.</p>
-          <p style="font-size:15px; color:#64748b;">This link will expire in <strong>1 hour</strong>.</p>
-          ${styledButton(safeVerifyUrl, "Verify Your Email")}
-          ${styledDivider()}
-          <p style="font-size:14px; color:#64748b;">If the button doesn't work, copy this link:<br><a href="${safeVerifyUrl}" style="color:#0d9488; text-decoration:underline; word-break:break-all;">${safeVerifyUrl}</a></p>
-        `
-      ),
+      html: verificationEmail(name, verifyUrl.toString()),
     });
   } catch {
     // Avoid leaving an unusable, unverified account that blocks re-registration.
