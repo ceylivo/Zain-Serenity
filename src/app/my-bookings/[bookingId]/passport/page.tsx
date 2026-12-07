@@ -43,7 +43,7 @@ export default async function StayPassportPage({ params }: PageProps) {
   const [tenant, property, room] = await Promise.all([
     booking.tenantId ? Tenant.findById(booking.tenantId).select("name slug").lean() : null,
     booking.propertyId
-      ? Property.findOne({ _id: booking.propertyId, tenantId: booking.tenantId }).select("name slug address timezone checkInTime checkOutTime currency").lean()
+      ? Property.findOne({ _id: booking.propertyId, tenantId: booking.tenantId }).select("name slug address timezone locale checkInTime checkOutTime currency").lean()
       : null,
     booking.roomTypeId && booking.propertyId && booking.tenantId
       ? RoomType.findOne({ _id: booking.roomTypeId, propertyId: booking.propertyId, tenantId: booking.tenantId }).select("name").lean()
@@ -59,7 +59,7 @@ export default async function StayPassportPage({ params }: PageProps) {
     : [address?.city, address?.region, address?.countryCode].filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-[var(--page)] px-4 py-10 sm:py-14">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-10 sm:py-14">
       <article className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
         <header className="border-b border-[var(--border)] bg-[var(--surface-muted)] px-6 py-8 sm:px-10">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent-strong)]">Zain Serenity · Guest travel document</p>
