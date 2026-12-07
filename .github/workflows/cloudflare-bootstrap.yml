@@ -45,6 +45,10 @@ jobs:
         run: npm run cloudflare:check 2>&1 | tee cloudflare-compatibility.log
       - name: Generate non-destructive Cloudflare Worker configuration
         run: npm run cloudflare:init
+      - name: Reconcile dependencies after init
+        run: npm install
+      - name: Verify post-init dependency audit
+        run: npm audit --audit-level=high
       - name: Verify generated dependency lockfile
         run: npm ci
       - name: Verify post-bootstrap dependency audit
