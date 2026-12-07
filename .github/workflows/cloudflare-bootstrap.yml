@@ -37,12 +37,18 @@ jobs:
           cache: npm
       - name: Install current dependencies
         run: npm ci
+      - name: Apply safe dependency security updates
+        run: npm audit fix
+      - name: Verify dependency audit
+        run: npm audit --audit-level=high
       - name: Scan Next.js compatibility before migration
         run: npm run cloudflare:check 2>&1 | tee cloudflare-compatibility.log
       - name: Generate non-destructive Cloudflare Worker configuration
         run: npm run cloudflare:init
       - name: Verify generated dependency lockfile
         run: npm ci
+      - name: Verify post-bootstrap dependency audit
+        run: npm audit --audit-level=high
       - name: Build Cloudflare Worker output
         run: npm run cloudflare:build
       - name: Upload compatibility report and generated config
