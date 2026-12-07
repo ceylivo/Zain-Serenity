@@ -113,7 +113,7 @@ test("email owner bootstrap role is propagated into the signed-in session", asyn
 });
 
 test("legacy dashboard and stats endpoints cannot report booking value as revenue", async () => {
- for (const path of ["../../src/app/api/admin/dashboard/route.ts","../../src/app/api/admin/stats/route.ts"]) {
+ for (const path of ["../../src/app/api/admin/dashboard/route.ts","../../src/app/api/admin/stats/route.ts","../../src/app/api/admin/rooms/stats/route.ts"]) {
   const source = await read(path);
   assert.match(source, /status: 410/);
   assert.match(source, /booking (?:totals|value) as revenue/);
