@@ -116,7 +116,7 @@ test("legacy dashboard and stats endpoints cannot report booking value as revenu
  for (const path of ["../../src/app/api/admin/dashboard/route.ts","../../src/app/api/admin/stats/route.ts"]) {
   const source = await read(path);
   assert.match(source, /status: 410/);
-  assert.match(source, /booking value as revenue/);
+  assert.match(source, /booking (?:totals|value) as revenue/);
  }
 });
 
@@ -138,10 +138,15 @@ test("verification resend is privacy-preserving, hashed and rate-limited", async
 });
 
 test("Google sign-in UI follows configured NextAuth providers", async () => {
- for (const path of ["../../src/app/login/LoginContent.tsx","../../src/app/register/page.tsx"]) {
+ for (const path of ["../../src/app/login/LoginContent.tsx","../../src/app/register/RegisterContent.tsx"]) {
   const page = await read(path);
-  assert.match(page, /getProviders\(\)/);
-  assert.match(page, /googleEnabled &&/);
+  assert.match(page, /googleEnabled\s*&&/);
+  assert.match(page, /signIn\("google"/);
+ }
+ for (const path of ["../../src/app/login/page.tsx","../../src/app/register/page.tsx"]) {
+  const page = await read(path);
+  assert.match(page, /GOOGLE_CLIENT_ID\s*&&\s*process\.env\.GOOGLE_CLIENT_SECRET/);
+  assert.match(page, /googleEnabled/);
  }
 });
 
