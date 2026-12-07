@@ -7,7 +7,9 @@ test("legacy admin role never implies platform owner privileges", async () => {
  const auth=await read("../../src/app/api/auth/[...nextauth]/route.ts");
  assert.doesNotMatch(access,/user\.role\s*===\s*["']admin["']\s*\)\s*return\s*["']owner["']/);
  assert.doesNotMatch(auth,/role\s*===\s*["']admin["']\s*\?\s*["']owner["']/);
- assert.match(access,/user\.platformRole\s*===\s*["']owner["']/);\n assert.match(access,/PLATFORM_OWNER_EMAILS/);\n assert.match(access,/normalizedEmail && ownerEmails\.includes\(normalizedEmail\)/);
+ assert.match(access,/user\.platformRole\s*===\s*["']owner["']/);
+ assert.match(access,/PLATFORM_OWNER_EMAILS/);
+ assert.match(access,/normalizedEmail && ownerEmails\.includes\(normalizedEmail\)/);
 });
 test("credentials login throttles failed attempts only",async()=>{
  const auth=await read("../../src/app/api/auth/[...nextauth]/route.ts");
