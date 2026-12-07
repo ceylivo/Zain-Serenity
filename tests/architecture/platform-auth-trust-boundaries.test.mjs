@@ -126,3 +126,27 @@ test("legacy public review endpoint cannot create unverified room reviews", asyn
  assert.match(source, /status: 410/);
  assert.doesNotMatch(source, /Review\.create/);
 });
+
+test("verification resend is privacy-preserving, hashed and rate-limited", async () => {
+ const route = await read("../../src/app/api/auth/resend-verification/route.ts");
+ assert.match(route, /verify-resend-ip:/);
+ assert.match(route, /verify-resend-account:/);
+ assert.match(route, /createHash\("sha256"\)/);
+ assert.match(route, /verificationTokenExpiry/);
+ assert.match(route, /isVerified: false/);
+ assert.match(route, /GENERIC_RESPONSE/);
+});
+
+test("Google sign-in UI follows configured NextAuth providers", async () => {
+ for (const path of ["../../src/app/login/LoginContent.tsx","../../src/app/register/page.tsx"]) {
+  const page = await read(path);
+  assert.match(page, /getProviders\(\)/);
+  assert.match(page, /googleEnabled &&/);
+ }
+});
+
+test("email templates do not fall back to a Vercel origin", async () => {
+ const template = await read("../../src/lib/emailTemplates.ts");
+ assert.doesNotMatch(template, /vercel\.app/i);
+ assert.match(template, /verificationEmail/);
+});
