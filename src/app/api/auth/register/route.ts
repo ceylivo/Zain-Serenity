@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
+import { getTrustedClientIp } from "@/lib/trustedClientIp";
 import { getEmailWrapper, styledButton, styledDivider } from "@/lib/emailTemplates";
 import { validatePassword } from "@/lib/passwordPolicy";
 
@@ -15,13 +16,10 @@ function escapeHtml(value: string): string {
 }
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const { ok } = await rateLimit(`register-${ip}`, 5, 60_000);
-  if (!ok) {
-    return NextResponse.json(
-      { error: "Too many attempts. Please try again after a minute." },
-      { status: 429 }
-    );
+  const ip = getTrustedClientIp(req.headers);
+  if (ip) {
+    const { ok } = await rateLimit(`register-ip:${ip}`, 5, 60_000);
+    if (!ok) return NextResponse.json({ error: "Too many attempts. Please try again after a minute." }, { status: 429 });
   }
 
   let body: unknown;

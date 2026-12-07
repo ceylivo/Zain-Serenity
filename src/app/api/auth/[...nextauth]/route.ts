@@ -27,21 +27,17 @@ const providers: AuthOptions["providers"] = [
       }
 
       const normalizedEmail = credentials.email.trim().toLowerCase();
-      // This account-scoped bucket complements ingress IP throttling and remains
-      // effective when an attacker rotates visitor IDs or source addresses.
-      const accountLimit = await rateLimit(`auth-login-account:${normalizedEmail}`, 10, 15 * 60_000);
-      if (!accountLimit.ok) {
-        throw new Error("Too many sign-in attempts. Please try again later.");
-      }
-
       await dbConnect();
       const user = await User.findOne({ email: normalizedEmail });
-      if (!user) throw new Error("Invalid email or password");
-      if (!user.isVerified) {
-        throw new Error("Please verify your email address before logging in.");
+      const isVerified = user?.isVerified === true;
+      const isPasswordValid = user
+        ? await bcrypt.compare(credentials.password, user.passwordHash || "")
+        : false;
+      if (!isVerified || !isPasswordValid) {
+        const failedAttempt = await rateLimit(`auth-login-account:${normalizedEmail}`, 10, 15 * 60_000);
+        if (!failedAttempt.ok) throw new Error("Too many sign-in attempts. Please try again later.");
+        throw new Error("Invalid email or password");
       }
-      const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash || "");
-      if (!isPasswordValid) throw new Error("Invalid email or password");
       return {
         id: user._id.toString(),
         email: user.email,

@@ -4,12 +4,15 @@ import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { rateLimit } from "@/lib/rateLimiter";
+import { getTrustedClientIp } from "@/lib/trustedClientIp";
 import { validatePassword } from "@/lib/passwordPolicy";
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  const rate = await rateLimit(`reset-${ip}`, 5, 60_000);
-  if (!rate.ok) return NextResponse.json({ error: "Too many attempts. Please try again after a minute." }, { status: 429 });
+  const ip = getTrustedClientIp(req.headers);
+  if (ip) {
+    const rate = await rateLimit(`reset-ip:${ip}`, 5, 60_000);
+    if (!rate.ok) return NextResponse.json({ error: "Too many attempts. Please try again after a minute." }, { status: 429 });
+  }
 
   let body: unknown;
   try {

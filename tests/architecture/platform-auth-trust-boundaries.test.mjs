@@ -1,42 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-
 test("legacy admin role never implies platform owner privileges", async () => {
-  const access = await read("../../src/lib/platformAccess.ts");
-  const auth = await read("../../src/app/api/auth/[...nextauth]/route.ts");
-  assert.doesNotMatch(access, /user\.role\s*===\s*["']admin["']\s*\)\s*return\s*["']owner["']/);
-  assert.doesNotMatch(auth, /role\s*===\s*["']admin["']\s*\?\s*["']owner["']/);
-  assert.match(access, /user\.platformRole\s*===\s*["']owner["']/);
+ const access=await read("../../src/lib/platformAccess.ts");
+ const auth=await read("../../src/app/api/auth/[...nextauth]/route.ts");
+ assert.doesNotMatch(access,/user\.role\s*===\s*["']admin["']\s*\)\s*return\s*["']owner["']/);
+ assert.doesNotMatch(auth,/role\s*===\s*["']admin["']\s*\?\s*["']owner["']/);
+ assert.match(access,/user\.platformRole\s*===\s*["']owner["']/);
 });
-
-test("credentials login has a normalized account-scoped attempt budget", async () => {
-  const auth = await read("../../src/app/api/auth/[...nextauth]/route.ts");
-  assert.match(auth, /credentials\.email\.trim\(\)\.toLowerCase\(\)/);
-  assert.match(auth, /auth-login-account:/);
-  assert.match(auth, /rateLimit\([^\n]+10,\s*15\s*\*\s*60_000/);
+test("credentials login throttles failed attempts only",async()=>{
+ const auth=await read("../../src/app/api/auth/[...nextauth]/route.ts");
+ assert.match(auth,/credentials\.email\.trim\(\)\.toLowerCase\(\)/);
+ assert.match(auth,/auth-login-account:/);
+ assert.match(auth,/if \(!isVerified \|\| !isPasswordValid\)\s*\{[\s\S]*?rateLimit\(/);
 });
-
-test("OAuth provider is registered only when both credentials are configured", async () => {
-  const auth = await read("../../src/app/api/auth/[...nextauth]/route.ts");
-  assert.match(auth, /process\.env\.GOOGLE_CLIENT_ID\s*&&\s*process\.env\.GOOGLE_CLIENT_SECRET/);
+test("OAuth provider is registered only when both credentials are configured",async()=>{
+ const auth=await read("../../src/app/api/auth/[...nextauth]/route.ts");
+ assert.match(auth,/process\.env\.GOOGLE_CLIENT_ID\s*&&\s*process\.env\.GOOGLE_CLIENT_SECRET/);
 });
-
-test("authentication IP throttling ignores spoofable forwarded-for values", async () => {
-  const proxy = await read("../../src/proxy.ts");
-  const ip = await read("../../src/lib/trustedClientIp.ts");
-  assert.match(proxy, /getTrustedClientIp\(req\.headers\)/);
-  assert.doesNotMatch(proxy, /x-forwarded-for/);
-  assert.match(ip, /headers\.get\("x-real-ip"\)/);
-  assert.match(ip, /isIP\(value\)/);
-  assert.doesNotMatch(ip, /x-forwarded-for/);
+test("rate-limit identity comes from Cloudflare canonical client address",async()=>{
+ const proxy=await read("../../src/proxy.ts"),ip=await read("../../src/lib/trustedClientIp.ts");
+ assert.match(proxy,/getTrustedClientIp\(req\.headers\)/);
+ assert.doesNotMatch(proxy,/req\.headers\.get\(["']x-forwarded-for["']\)/i);
+ assert.match(ip,/headers\.get\(["']cf-connecting-ip["']\)/i);
+ assert.match(ip,/isIP\(value\)/);
+ assert.doesNotMatch(ip,/headers\.get\(["']x-forwarded-for["']\)/i);
+ assert.doesNotMatch(ip,/headers\.get\(["']x-real-ip["']\)/i);
 });
-
-test("anonymous analytics enforces a source-IP budget independent of visitor IDs", async () => {
-  const events = await read("../../src/app/api/platform/events/route.ts");
-  assert.match(events, /platform-event-ip:/);
-  assert.match(events, /platform-event-visitor:/);
-  assert.match(events, /getTrustedClientIp\(request\.headers\)/);
+test("public form handlers use trusted ingress identity",async()=>{
+ for(const path of ["../../src/app/api/auth/register/route.ts","../../src/app/api/auth/forgot-password/route.ts","../../src/app/api/auth/reset-password/route.ts","../../src/app/api/contact/route.ts"]){
+  const source=await read(path);assert.match(source,/getTrustedClientIp\(/,path);
+  assert.doesNotMatch(source,/headers\.get\(["']x-forwarded-for["']\)/i,path);
+ }
+});
+test("anonymous analytics enforces source-IP budget independent of visitor IDs",async()=>{
+ const events=await read("../../src/app/api/platform/events/route.ts");
+ assert.match(events,/platform-event-ip:/);assert.match(events,/platform-event-visitor:/);
+ assert.match(events,/getTrustedClientIp\(request\.headers\)/);
 });
