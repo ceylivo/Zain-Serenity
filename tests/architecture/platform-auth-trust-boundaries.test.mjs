@@ -98,7 +98,7 @@ test("platform email campaigns are idempotent and persist intent before SMTP del
  assert.ok(route.indexOf("PlatformEmailCampaign.create") < route.indexOf("transporter.sendMail"));
  assert.ok(route.indexOf("PlatformEmailCampaign.findOneAndUpdate") < route.indexOf("AuditLog.create"));
  assert.match(page, /"Idempotency-Key":idempotencyKey/);
- assert.match(page, /requestKey\|\|crypto\.randomUUID\(\)/);
+ assert.match(page, /requestKey\|\|createIdempotencyKey\(\)/);
 });
 
 test("platform communications UI requires explicit owner role", async () => {
@@ -116,7 +116,8 @@ test("legacy dashboard and stats endpoints cannot report booking value as revenu
  for (const path of ["../../src/app/api/admin/dashboard/route.ts","../../src/app/api/admin/stats/route.ts","../../src/app/api/admin/rooms/stats/route.ts"]) {
   const source = await read(path);
   assert.match(source, /status: 410/);
-  assert.match(source, /booking (?:totals|value) as revenue/);
+  assert.match(source, /LEGACY_PLATFORM_REPORT_RETIRED/);
+  assert.match(source, /booking value|booking totals|financial reports/i);
  }
 });
 
