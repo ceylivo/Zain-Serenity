@@ -6,6 +6,7 @@ import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import nodemailer from "nodemailer10";
 import { rateLimit } from "@/lib/rateLimiter";
+import { getPlatformRole } from "@/lib/platformAccess";
 import { welcomeNewAccountEmail, welcomeBackEmail } from "@/lib/emailTemplates";
 
 const providers: AuthOptions["providers"] = [
@@ -132,7 +133,7 @@ export const authOptions: AuthOptions = {
         } else {
           // Apply persisted role changes immediately; legacy admin is not a platform role.
           token.role = currentUser.role;
-          token.platformRole = currentUser.platformRole;
+          token.platformRole = getPlatformRole(currentUser);
         }
       }
       return token;
