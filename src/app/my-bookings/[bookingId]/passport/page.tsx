@@ -8,6 +8,7 @@ import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
 
+export const metadata = { title: "Stay Passport", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
