@@ -6,11 +6,11 @@ The project is intended to start on the Cloudflare Workers Free plan for commerc
 
 ## Runtime choice
 
-This repository is a Next.js 16 App Router application. Cloudflare's official Next.js path is the OpenNext adapter; the newer `vinext` migration path is also available, but it is actively developed and is not a guaranteed drop-in replacement. Run the compatibility scan and a real `workerd` preview before switching production traffic.
+This repository is a Next.js 16 App Router application. Cloudflare's native Workers integration is `vinext` 1.x. Its own APIs follow semver, but Next.js API compatibility is not complete; check the live compatibility dashboard and scan this exact application before migrating production traffic. Run the compatibility scan and a real `workerd` preview before switching production traffic. The published compatibility dashboard is a suite-level result, not proof that this application's routes or dependencies are compatible.
 
 Recommended migration sequence:
 
-1. Run `npx vinext check` and retain the compatibility report.
+1. Run `npx vinext check` and retain the compatibility report. Compare the report with the live compatibility dashboard at https://vinext.dev/compatibility.
 2. Run `npx vinext init --platform=cloudflare --name=zain-serenity --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender`.
 3. Commit the generated `vite.config.ts`, `cloudflare.config.ts`, package manifest and lockfile only after reviewing the diff.
 4. Run the generated Worker build and preview commands. Test authentication, database transactions, uploads, email, route handlers, static assets, Urdu/RTL and all three personas in the Workerd runtime.
