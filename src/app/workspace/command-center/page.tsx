@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Activity, AlertTriangle, ArrowUpRight, ClipboardList, Loader2, Plus, RefreshCw, Wallet } from "lucide-react";
+import { Activity, AlertTriangle, ClipboardList, Loader2, Plus, RefreshCw, Wallet } from "lucide-react";
 
 type Tenant = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string };
@@ -68,7 +68,22 @@ export default function WorkspaceCommandCenterPage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The command centre could not be loaded."); }
     finally { setBusy(false); }
   };
-  useEffect(() => { void refresh(); }, [base]);
+  useEffect(() => {
+    if (!base) return;
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setBusy(true); setError("");
+      try {
+        const [i, f, h] = await Promise.all([fetch(base + "/intelligence", { cache: "no-store" }), fetch(base + "/finance", { cache: "no-store" }), fetch(base + "/handovers", { cache: "no-store" })]);
+        const [ib, fb, hb] = await Promise.all([i.json(), f.json(), h.json()]);
+        for (const response of [i, f, h]) if (!response.ok) throw new Error("This account may not have permission to view every command-centre module.");
+        if (active) { setIntelligence(ib.data as Intelligence); setEntries((fb.data?.entries || []) as Entry[]); setHandovers((hb.data || []) as Handover[]); }
+      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "The command centre could not be loaded."); }
+      finally { if (active) setBusy(false); }
+    });
+    return () => { active = false; };
+  }, [base]);
 
   const submitEntry = async (event: React.FormEvent) => {
     event.preventDefault();
