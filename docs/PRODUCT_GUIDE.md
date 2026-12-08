@@ -105,7 +105,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **56 page entry points** in `src/app` outside `src/app/api` at the 2026-12-08 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **58 page entry points** in `src/app` outside `src/app/api` at the 2026-12-08 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
@@ -155,6 +155,7 @@ There are **56 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/refunds` | Refund approvals and external settlement evidence |
 | `/workspace/payment-settings` | Property payment configuration |
 | `/workspace/messages` | Guest/property-team conversations |
+| `/workspace/guest-requests` | Property-scoped guest service desk and request status management |
 | `/workspace/notifications` | Property-team notification inbox |
 | `/workspace/promotions` | Promotion and coupon management |
 | `/workspace/reviews` | Review moderation and responses |
@@ -166,6 +167,7 @@ There are **56 page entry points** in `src/app` outside `src/app/api` at the 202
 |---|---|
 | `/platform` | Platform operations overview |
 | `/platform/communications` | Platform communication operations |
+| `/platform/feature-flags` | Owner-only controlled feature rollouts and tenant targeting |
 | `/platform/listings` | Property listing oversight |
 | `/platform/operations` | Platform operational controls |
 | `/platform/team` | Platform team management |
@@ -206,7 +208,9 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
 - Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.
 - Platform listing operations include an address-based property map explorer. Map precision depends on the property address; live visitor GPS locations are not collected.
-- Customer booking history, private owner-scoped Stay Passport and server-side pricing.
+- Customer booking history, private owner-scoped Stay Passport, Stay Companion service requests and server-side pricing.
+- Booking-owner-only service request submission, tenant/property-scoped staff inbox, in-app status notifications and audited request transitions.
+- Platform-owner feature flag management with disabled-by-default flags, deterministic tenant cohorts and audited rollout changes.
 - Booking search/status/date filtering and operational workflows.
 - Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
 - Staff membership, invitations, role and property scoping.
