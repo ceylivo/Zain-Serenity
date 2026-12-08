@@ -23,14 +23,14 @@ export default async function PlatformUsagePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id || getPlatformRole(session.user) !== "owner") redirect("/platform");
   await dbConnect();
-  const since = new Date(new Date().getTime() - 30 * 86400000);
+  const since = { $dateSubtract: { startDate: "$NOW", unit: "day", amount: 30 } };
   const tenants = await Tenant.find({ status: { $ne: "archived" } })
     .select("name slug status createdAt").sort({ createdAt: -1 }).limit(200).lean();
   const ids = tenants.map(tenant => tenant._id);
   const [properties, bookings, events, guestRequests, housekeeping, maintenance, conversations] = await Promise.all([
     Property.aggregate([{ $match: { tenantId: { $in: ids } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
-    Booking.aggregate([{ $match: { tenantId: { $in: ids }, createdAt: { $gte: since }, status: { $nin: ["cancelled", "no_show"] } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
-    PlatformEvent.aggregate([{ $match: { tenantId: { $in: ids }, createdAt: { $gte: since } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
+    Booking.aggregate([{ $match: { tenantId: { $in: ids }, status: { $nin: ["cancelled", "no_show"] }, $expr: { $gte: ["$createdAt", since] } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
+    PlatformEvent.aggregate([{ $match: { tenantId: { $in: ids }, $expr: { $gte: ["$createdAt", since] } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
     GuestServiceRequest.aggregate([{ $match: { tenantId: { $in: ids }, status: { $in: ["open", "in_progress"] } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
     HousekeepingTask.aggregate([{ $match: { tenantId: { $in: ids }, status: { $in: ["open", "in_progress"] } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
     MaintenanceWorkOrder.aggregate([{ $match: { tenantId: { $in: ids }, status: { $in: ["open", "in_progress", "blocked"] } } }, { $group: { _id: "$tenantId", count: { $sum: 1 } } }]),
