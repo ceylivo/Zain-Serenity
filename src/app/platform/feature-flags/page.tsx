@@ -25,7 +25,20 @@ export default function PlatformFeatureFlagsPage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load feature flags."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      setLoading(true); setError("");
+      try {
+        const response = await fetch("/api/platform/feature-flags", { cache: "no-store" });
+        const body = await response.json() as Api;
+        if (!response.ok) throw new Error(body.error?.message || "Unable to load feature flags.");
+        if (active) setFlags(Array.isArray(body.data) ? body.data : []);
+      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load feature flags."); }
+      finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, []);
 
   async function update(flag: FeatureFlag, patch: Partial<Pick<FeatureFlag, "enabled" | "rolloutPercentage">>) {
     setBusy(flag.key); setError(""); setNotice("");
