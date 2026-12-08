@@ -50,21 +50,19 @@ export async function PATCH(request: Request, context: Context) {
   if (current.status === "closed" && status !== "closed") return fail("INVALID_TRANSITION", "Closed requests cannot be reopened. Create a new request if more help is needed.", 409);
   let assignedTo: mongoose.Types.ObjectId | undefined;
   if (value.assignedTo !== undefined) {
-    if (value.assignedTo === null || value.assignedTo === "") assignedTo = undefined;
-    else if (typeof value.assignedTo === "string" && mongoose.isValidObjectId(value.assignedTo)) {
-      const member = await Membership.findOne({
-        tenantId: access.tenantId, userId: new mongoose.Types.ObjectId(value.assignedTo), status: "active",
-        $or: [{ role: "tenant_owner" }, { propertyIds: access.propertyId }],
-      }).select("_id").lean();
-      if (!member) return fail("INVALID_ASSIGNEE", "Assignee must be an active member assigned to this property.", 422);
-      assignedTo = new mongoose.Types.ObjectId(value.assignedTo);
-    } else return fail("INVALID_ASSIGNEE", "A valid member ID is required.", 422);
+    if (typeof value.assignedTo !== "string" || !mongoose.isValidObjectId(value.assignedTo)) return fail("INVALID_ASSIGNEE", "A valid member ID is required.", 422);
+    const member = await Membership.findOne({
+      tenantId: access.tenantId, userId: new mongoose.Types.ObjectId(value.assignedTo), status: "active",
+      $or: [{ role: "tenant_owner" }, { propertyIds: access.propertyId }],
+    }).select("_id").lean();
+    if (!member) return fail("INVALID_ASSIGNEE", "Assignee must be an active member assigned to this property.", 422);
+    assignedTo = new mongoose.Types.ObjectId(value.assignedTo);
   }
   const nextStatus = status as GuestRequestStatus;
   const updated = await GuestServiceRequest.findOneAndUpdate(
     { _id: new mongoose.Types.ObjectId(requestId), tenantId: access.tenantId, propertyId: access.propertyId, status: current.status },
     {
-      $set: { status: nextStatus, ...(value.assignedTo !== undefined ? { assignedTo: assignedTo ?? null } : {}) },
+      $set: { status: nextStatus, ...(value.assignedTo !== undefined && assignedTo ? { assignedTo } : {}) },
       $push: { statusHistory: { status: nextStatus, changedBy: session.user.id, changedAt: new Date(), ...(note ? { note } : {}) } },
     },
     { new: true, runValidators: true },
