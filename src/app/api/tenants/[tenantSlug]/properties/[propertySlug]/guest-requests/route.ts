@@ -5,6 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import dbConnect from "@/lib/dbConnect";
 import GuestServiceRequest, { GUEST_REQUEST_STATUSES } from "@/models/GuestServiceRequest";
+import Notification from "@/models/Notification";
 import Membership from "@/models/Membership";
 import { writeAuditLog } from "@/lib/writeAuditLog";
 
@@ -23,7 +24,7 @@ export async function GET(_request: Request, context: Context) {
   const requests = await GuestServiceRequest.find({ tenantId: access.tenantId, propertyId: access.propertyId })
     .sort({ status: 1, createdAt: -1 }).limit(100).lean();
   return NextResponse.json({ data: requests.map((item) => ({
-    id: item._id.toString(), bookingId: item.bookingId.toString(), guestUserId: item.guestUserId,
+    id: item._id.toString(), bookingId: item.bookingId.toString(),
     category: item.category, title: item.title, description: item.description, status: item.status,
     assignedTo: item.assignedTo?.toString() ?? null, createdAt: item.createdAt, updatedAt: item.updatedAt,
   })) }, { headers: { "Cache-Control": "private, no-store" } });
@@ -66,6 +67,13 @@ export async function PATCH(request: Request, context: Context) {
     update, { new: true, runValidators: true },
   ).lean();
   if (!updated) return fail("CONCURRENT_UPDATE", "This request changed in another session. Refresh and try again.", 409);
+  await Notification.create({
+    recipientUserId: new mongoose.Types.ObjectId(updated.guestUserId), tenantId: access.tenantId, propertyId: access.propertyId,
+    type: "system", title: "Your service request was updated",
+    body: "Request status: " + status.replaceAll("_", " "),
+    href: "/my-bookings/" + updated.bookingId.toString() + "/passport",
+    dedupeKey: "guest-request-status:" + updated._id.toString() + ":" + updated.updatedAt.getTime(),
+  });
   await writeAuditLog({
     actorUserId: new mongoose.Types.ObjectId(session.user.id), tenantId: access.tenantId, propertyId: access.propertyId,
     action: "guest_service_request.updated", resourceType: "guest_service_request", resourceId: requestId, outcome: "success",
