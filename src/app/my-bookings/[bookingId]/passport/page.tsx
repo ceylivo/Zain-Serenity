@@ -75,7 +75,9 @@ export default async function StayPassportPage({ params }: PageProps) {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-sm font-semibold text-[var(--accent-strong)]">{statusLabel(booking.status)}</span>
             <span className="text-sm text-[var(--muted)]">Reference · {booking._id.toString().slice(-8).toUpperCase()}</span>
+            {confirmed && <a href={"/api/my-bookings/" + encodeURIComponent(booking._id.toString()) + "/offline-passport"} download className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-strong)] hover:bg-[var(--surface-muted)]">{locale === "ur" ? "آف لائن کاپی محفوظ کریں" : "Save offline copy"}</a>}
           </div>
+          {confirmed && <p className="mt-3 text-xs text-[var(--muted)]">{locale === "ur" ? "اس ڈاؤن لوڈ میں بکنگ کی بنیادی معلومات شامل ہیں؛ وائی فائی اور دیگر نجی معلومات شامل نہیں۔" : "The offline copy contains essential booking details only; private Wi-Fi and property-guide credentials are excluded."}</p>}
         </header>
 
         <div className="grid gap-8 px-6 py-8 sm:px-10">
