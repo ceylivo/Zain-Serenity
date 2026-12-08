@@ -10,6 +10,7 @@ import Membership from "@/models/Membership";
 import HousekeepingTask from "@/models/HousekeepingTask";
 import AuditLog from "@/models/AuditLog";
 import { synchronizePhysicalRoomOperationalStatus } from "@/lib/roomOperationalSync";
+import { selectLeastLoadedHousekeeper } from "@/lib/housekeepingAssignment";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -81,9 +82,10 @@ export async function POST(request: Request, context: Context) {
   let createdTask: Record<string, unknown> | null = null;
   try {
     await sessionDb.withTransaction(async () => {
+      const effectiveAssignee = assignedTo ? new mongoose.Types.ObjectId(assignedTo) : await selectLeastLoadedHousekeeper({ tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId, session: sessionDb });
       const [task] = await HousekeepingTask.create([{
         tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId, physicalRoomId: room._id,
-        title, description: description ?? "", assignedTo: assignedTo ? new mongoose.Types.ObjectId(assignedTo) : undefined,
+        title, description: description ?? "", assignedTo: effectiveAssignee,
         dueAt, createdBy: new mongoose.Types.ObjectId(session.user.id),
         statusHistory: [{ status: "open", changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date() }],
       }], { session: sessionDb });
@@ -97,7 +99,7 @@ export async function POST(request: Request, context: Context) {
         actorUserId: new mongoose.Types.ObjectId(session.user.id),
         action: "housekeeping.task.created", resourceType: "housekeeping_task",
         resourceId: task._id.toString(), outcome: "success",
-        metadata: { physicalRoomId, assignedTo: assignedTo ?? null, dueAt: dueAt?.toISOString() ?? null },
+        metadata: { physicalRoomId, assignedTo: effectiveAssignee?.toString() ?? null, assignmentMode: assignedTo ? "manual" : effectiveAssignee ? "automatic_least_loaded" : "unassigned_no_housekeeping_staff", dueAt: dueAt?.toISOString() ?? null },
       }], { session: sessionDb });
       createdTask = task.toObject() as unknown as Record<string, unknown>;
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });

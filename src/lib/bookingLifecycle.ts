@@ -8,6 +8,7 @@ import PhysicalRoom from "@/models/PhysicalRoom";
 import AuditLog from "@/models/AuditLog";
 import HousekeepingTask from "@/models/HousekeepingTask";
 import MaintenanceWorkOrder from "@/models/MaintenanceWorkOrder";
+import { selectLeastLoadedHousekeeper } from "@/lib/housekeepingAssignment";
 import { synchronizePhysicalRoomOperationalStatus } from "@/lib/roomOperationalSync";
 
 export class BookingLifecycleError extends Error {
@@ -334,10 +335,12 @@ export async function transitionBookingStay(input: {
       }
       await booking.save({ session });
       if (input.action === "check_out" && booking.physicalRoomId) {
+        const turnoverAssignee = await selectLeastLoadedHousekeeper({ tenantId: input.tenantId, propertyId: input.propertyId, session });
         const [turnoverTask] = await HousekeepingTask.create([{
           tenantId: input.tenantId,
           propertyId: input.propertyId,
           physicalRoomId: booking.physicalRoomId,
+          assignedTo: turnoverAssignee,
           title: "Post-checkout room cleaning",
           description: "Complete turnover cleaning and inspect the room before marking it ready.",
           status: "open",
@@ -350,7 +353,7 @@ export async function transitionBookingStay(input: {
           action: "housekeeping.task.auto_created_after_checkout",
           resourceType: "housekeeping_task", resourceId: turnoverTask._id.toString(),
           outcome: "success",
-          metadata: { bookingId: booking._id.toString(), physicalRoomId: booking.physicalRoomId.toString() },
+          metadata: { bookingId: booking._id.toString(), physicalRoomId: booking.physicalRoomId.toString(), assignedTo: turnoverAssignee?.toString() ?? null },
         }], { session });
         await synchronizePhysicalRoomOperationalStatus({
           tenantId: input.tenantId, propertyId: input.propertyId,
