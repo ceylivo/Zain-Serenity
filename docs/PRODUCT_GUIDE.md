@@ -1,6 +1,6 @@
 # Zain Serenity — Product Guide and Route Catalogue
 
-Last reviewed: 2026-12-08. This guide describes the code currently in this repository, not future roadmap promises.
+Last reviewed: 2026-12-09. This guide describes the code currently in this repository, not future roadmap promises.
 
 ## What is Zain Serenity?
 
@@ -90,6 +90,8 @@ Zain Serenity platform
 - Stripe hosted Checkout is implemented for test mode but disabled by default. It requires valid test publishable/secret keys and a webhook signing secret; live card charges are not part of this release.
 - Refund requests, approvals, external settlement evidence and internal reconciliation are recorded. The internal refund ledger does **not** transfer money to a bank or wallet.
 - Internal reconciliation is not an automatic bank-statement feed or a currency-conversion service.
+- The owner/manager finance workspace adds an append-only manual cashbook, expense records, property-local daily cashier closing, and a bounded CSV export. Cashier close includes succeeded cash-on-arrival payment records plus manual cash movements; do not manually record the same cash-on-arrival collection a second time.
+- Guest CRM is property-scoped and summarizes booking history, conversation volume, verified review activity, repeat/VIP labels and staff-only notes. It does not yet store guest preference or marketing-consent profiles.
 
 ## Offline and external-channel reservations
 
@@ -160,6 +162,9 @@ There are **59 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/promotions` | Promotion and coupon management |
 | `/workspace/reviews` | Review moderation and responses |
 | `/workspace/insights` | Property performance reports |
+| `/workspace/command-center` | Owner/manager revenue signals, profit-leakage exceptions and shift handover |
+| `/workspace/finance` | Manual cashbook, expenses, cashier closing and CSV export |
+| `/workspace/guests` | Property-scoped guest CRM, repeat stays, conversation/review summary and internal notes |
 
 ### Platform operator pages
 

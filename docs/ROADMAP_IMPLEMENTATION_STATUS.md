@@ -30,6 +30,21 @@ This register distinguishes implemented code from work that still requires imple
 - Removed the global CSS override that remapped green/emerald success states to indigo.
 - Kept reduced-motion handling and semantic success/error colours.
 
+### Property command centre, finance ledger and shift handover (PR #43)
+- Owner/manager command centre with property-scoped operational exception signals and rule-based recommendations.
+- Append-only financial entries with idempotency, currency validation and audit records.
+- Separate booking values, payment states and manual expenses; no implicit currency conversion.
+- Shift handover records with bounded outstanding items and optimistic acknowledge/close transitions.
+- English/Urdu command-centre navigation.
+- Full lint, typecheck, MongoDB tests, Next build, browser smoke tests and Cloudflare Worker build passed on the merged PR head.
+
+### Guest CRM and financial close (this delivery branch)
+- Guest CRM aggregates 24 months of property-scoped booking activity, currency-separated booking value, message conversations and verified-review activity.
+- Owner/manager-only guest labels and bounded staff-only internal notes with audit records.
+- Property-timezone daily cashier close using currency minor units; includes recorded cash movements and succeeded cash-on-arrival payments.
+- Formula-safe, bounded finance CSV export and currency precision validation.
+- Dedicated English/Urdu finance and guest CRM workspace pages.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
@@ -41,11 +56,11 @@ The following work is not represented as complete by this delivery:
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
 - Housekeeping auto-assignment, workload balancing, inspection approvals and delayed-room alerts.
 - Maintenance categories, before/after media, cost records, repeat-issue tracking and resolution approvals.
-- Cashbook, cashier close, expense records, invoice/CSV exports and expanded financial ledger.
-- Guest CRM and consent-governed preferences.
+- Booking invoice generation, payment receipt exports, financial period filters, advanced financial statements and accounting integrations. Cashbook, cashier close, expense records and bounded CSV ledger export are implemented in this branch.
+- Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
 - Conversation assignment, internal notes, templates, closure and response-time reporting.
-- Shift handover, daily checklists and manual attendance/shift notes.
-- Revenue Coach, Profit Leakage Radar, deterministic daily operations copilot and revenue scenario planner.
+- Basic shift handover records are implemented in PR #43; handover task completion UI, daily checklists and manual attendance/shift notes remain outstanding.
+- Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; a daily operations copilot and revenue scenario planner remain outstanding.
 - Platform tenant onboarding/moderation, trust/disputes, support access grants, usage guard, incident management, data export/deletion and release status centre.
 - Full typography/font asset work, page-by-page guest/owner/platform redesign, animation system and accessibility audit.
 - Full Urdu translation/RTL verification across every route.
