@@ -33,6 +33,8 @@ test("staff guest request inbox is tenant/property scoped and updates use optimi
   assert.match(route, /status: current\.status/);
   assert.match(route, /CONCURRENT_UPDATE/);
   assert.match(route, /guest_service_request\.updated/);
+  assert.match(route, /Your service request was updated/);
+  assert.doesNotMatch(route, /guestUserId: item\.guestUserId/);
 });
 
 test("Stay Passport exposes the authenticated Stay Companion without public caching", async () => {
