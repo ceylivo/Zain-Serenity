@@ -8,6 +8,8 @@ import GuestServiceRequest, { GUEST_REQUEST_CATEGORIES, type GuestRequestCategor
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
 import { rateLimit } from "@/lib/rateLimiter";
+import { isValidDateOnly } from "@/lib/inputValidation";
+import type { GuestRequestedChanges } from "@/models/GuestServiceRequest";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +35,8 @@ export async function GET(_request: Request, context: Context) {
   const requests = await GuestServiceRequest.find({ bookingId: booking._id, guestUserId: session.user.id })
     .sort({ createdAt: -1 }).limit(50).lean();
   return NextResponse.json({ data: requests.map((item) => ({
-    id: item._id.toString(), category: item.category, title: item.title, description: item.description,
+    id: item._id.toString(), category: item.category, title: item.title, description: item.description, requestedChanges: item.requestedChanges ?? null,
+    latestStaffNote: [...(item.statusHistory ?? [])].reverse().find((entry) => entry.note)?.note ?? null,
     status: item.status, createdAt: item.createdAt, updatedAt: item.updatedAt,
   })) }, { headers: { "Cache-Control": "private, no-store" } });
 }
@@ -56,9 +59,32 @@ export async function POST(request: Request, context: Context) {
   if (!(GUEST_REQUEST_CATEGORIES as readonly string[]).includes(category) || title.length < 3 || title.length > 120 || description.length > 1500) {
     return fail("VALIDATION_ERROR", "Choose a request category, enter a 3–120 character title and keep details under 1,500 characters.", 422);
   }
+  let requestedChanges: GuestRequestedChanges | undefined;
+  if (category === "booking_change") {
+    if (!value.requestedChanges || typeof value.requestedChanges !== "object" || Array.isArray(value.requestedChanges)) return fail("CHANGE_DETAILS_REQUIRED", "Provide the requested booking change details.", 422);
+    const details = value.requestedChanges as Record<string, unknown>;
+    const kind = typeof details.kind === "string" ? details.kind : "";
+    const reason = typeof details.reason === "string" ? details.reason.trim() : "";
+    if (!["date_change", "guest_change", "room_change", "cancellation"].includes(kind) || reason.length > 500) return fail("INVALID_CHANGE_DETAILS", "Choose a valid change type and keep the reason under 500 characters.", 422);
+    requestedChanges = { kind: kind as GuestRequestedChanges["kind"], ...(reason ? { reason } : {}) };
+    if (kind === "date_change") {
+      const checkIn = details.checkIn; const checkOut = details.checkOut;
+      if (!isValidDateOnly(checkIn) || !isValidDateOnly(checkOut) || checkOut <= checkIn) return fail("INVALID_CHANGE_DATES", "Choose valid check-in and check-out dates; check-out must be after check-in.", 422);
+      requestedChanges.checkIn = new Date(checkIn + "T00:00:00.000Z"); requestedChanges.checkOut = new Date(checkOut + "T00:00:00.000Z");
+    } else if (kind === "guest_change") {
+      const guests = details.guests; const children = details.children === undefined ? 0 : details.children;
+      if (!Number.isSafeInteger(guests) || (guests as number) < 1 || (guests as number) > 50 || !Number.isSafeInteger(children) || (children as number) < 0 || (children as number) > 50) return fail("INVALID_GUEST_COUNTS", "Guest counts must be valid numbers (1–50 adults and 0–50 children).", 422);
+      requestedChanges.guests = guests as number; requestedChanges.children = children as number;
+    } else if (kind === "room_change") {
+      const roomPreference = typeof details.roomPreference === "string" ? details.roomPreference.trim() : "";
+      if (roomPreference.length < 2 || roomPreference.length > 120) return fail("INVALID_ROOM_PREFERENCE", "Describe the preferred room or room type in 2–120 characters.", 422);
+      requestedChanges.roomPreference = roomPreference;
+    }
+  }
   const created = await GuestServiceRequest.create({
     tenantId: booking.tenantId, propertyId: booking.propertyId, bookingId: booking._id,
     guestUserId: session.user.id, category: category as GuestRequestCategory, title, description,
+    ...(requestedChanges ? { requestedChanges } : {}),
     status: "open", statusHistory: [{ status: "open", changedBy: session.user.id, changedAt: new Date() }],
   });
   const memberships = await Membership.find({
@@ -79,6 +105,6 @@ export async function POST(request: Request, context: Context) {
   }
   return NextResponse.json({ data: {
     id: created._id.toString(), category: created.category, title: created.title,
-    description: created.description, status: created.status, createdAt: created.createdAt,
+    description: created.description, requestedChanges: created.requestedChanges ?? null, status: created.status, createdAt: created.createdAt,
   } }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
