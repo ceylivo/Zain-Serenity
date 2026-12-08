@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import dbConnect from "@/lib/dbConnect";
-import GuestServiceRequest, { GUEST_REQUEST_STATUSES } from "@/models/GuestServiceRequest";
+import GuestServiceRequest, { GUEST_REQUEST_STATUSES, type GuestRequestStatus } from "@/models/GuestServiceRequest";
 import Notification from "@/models/Notification";
 import Membership from "@/models/Membership";
 import { writeAuditLog } from "@/lib/writeAuditLog";
@@ -60,11 +60,14 @@ export async function PATCH(request: Request, context: Context) {
       assignedTo = new mongoose.Types.ObjectId(value.assignedTo);
     } else return fail("INVALID_ASSIGNEE", "A valid member ID is required.", 422);
   }
-  const update: Record<string, unknown> = { status, $push: { statusHistory: { status, changedBy: session.user.id, changedAt: new Date(), ...(note ? { note } : {}) } } };
-  if (value.assignedTo !== undefined) update.assignedTo = assignedTo ?? null;
+  const nextStatus = status as GuestRequestStatus;
   const updated = await GuestServiceRequest.findOneAndUpdate(
     { _id: new mongoose.Types.ObjectId(requestId), tenantId: access.tenantId, propertyId: access.propertyId, status: current.status },
-    update, { new: true, runValidators: true },
+    {
+      $set: { status: nextStatus, ...(value.assignedTo !== undefined ? { assignedTo: assignedTo ?? null } : {}) },
+      $push: { statusHistory: { status: nextStatus, changedBy: session.user.id, changedAt: new Date(), ...(note ? { note } : {}) } },
+    },
+    { new: true, runValidators: true },
   ).lean();
   if (!updated) return fail("CONCURRENT_UPDATE", "This request changed in another session. Refresh and try again.", 409);
   await Notification.create({
