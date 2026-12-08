@@ -6,6 +6,7 @@ import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import ShiftHandover from "@/models/ShiftHandover";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -54,6 +55,7 @@ export async function POST(request: Request, context: Context) {
     tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, shiftLabel, shiftDate, summary,
     outstandingItems, createdBy: new mongoose.Types.ObjectId(auth.session.user.id),
   });
+  await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId: new mongoose.Types.ObjectId(auth.session.user.id), action: "operations.shift_handover.created", resourceType: "shift_handover", resourceId: handover._id.toString(), outcome: "success", metadata: { shiftLabel, shiftDate, outstandingCount: outstandingItems.length } });
   return NextResponse.json({ data: handover }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
 export async function PATCH(request: Request, context: Context) {
@@ -75,5 +77,6 @@ export async function PATCH(request: Request, context: Context) {
     : { $set: { status: "closed", closedBy: new mongoose.Types.ObjectId(auth.session.user.id), closedAt: now } };
   const updated = await ShiftHandover.findOneAndUpdate(filter, update, { new: true, runValidators: true });
   if (!updated) return fail("Handover changed or is no longer eligible for this transition. Refresh and try again.", 409);
+  await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId: new mongoose.Types.ObjectId(auth.session.user.id), action: "operations.shift_handover." + String(body.status), resourceType: "shift_handover", resourceId: updated._id.toString(), outcome: "success", metadata: { status: body.status } });
   return NextResponse.json({ data: updated }, { headers: { "Cache-Control": "private, no-store" } });
 }

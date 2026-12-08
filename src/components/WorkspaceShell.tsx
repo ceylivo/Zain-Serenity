@@ -14,7 +14,7 @@ const navigation = [
   { href: "/workspace", labelKey: "workspace.overview", descriptionKey: "workspace.overviewDesc", icon: LayoutDashboard, roles: ["tenant_owner","property_manager","booking_manager","payment_verifier","receptionist"] },
   { href: "/workspace/guide", labelKey: "workspace.guide", descriptionKey: "workspace.guideDesc", icon: BookOpen, roles: ["tenant_owner","property_manager","booking_manager","payment_verifier","receptionist","housekeeping","analyst"] },
   { href: "/workspace/insights", labelKey: "workspace.insights", descriptionKey: "workspace.insightsDesc", icon: ChartNoAxesCombined, roles: ["tenant_owner","property_manager","payment_verifier","analyst"] },
-  { href: "/workspace/command-center", labelKey: "workspace.commandCenter", descriptionKey: "workspace.commandCenterDesc", icon: Gauge, roles: ["tenant_owner","property_manager","booking_manager","payment_verifier","receptionist"] },
+  { href: "/workspace/command-center", labelKey: "workspace.commandCenter", descriptionKey: "workspace.commandCenterDesc", icon: Gauge, roles: ["tenant_owner","property_manager","payment_verifier","analyst"] },
   { href: "/workspace/reviews", labelKey: "workspace.reviews", descriptionKey: "workspace.reviewsDesc", icon: Star, roles: ["tenant_owner","property_manager"] },
   { href: "/workspace/messages", labelKey: "workspace.messages", descriptionKey: "workspace.messagesDesc", icon: MessageSquare, roles: ["tenant_owner","property_manager","booking_manager","receptionist"] },
   { href: "/workspace/guest-requests", labelKey: "workspace.guestRequests", descriptionKey: "workspace.guestRequestsDesc", icon: Headset, roles: ["tenant_owner","property_manager","booking_manager","receptionist"] },

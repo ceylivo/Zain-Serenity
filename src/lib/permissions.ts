@@ -26,6 +26,7 @@ export const PERMISSIONS = [
   "message:read",
   "message:reply",
   "audit:read",
+  "finance:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -46,6 +47,7 @@ const ROLE_PERMISSIONS: Record<TenantRole, readonly Permission[]> = {
     "booking:cancel",
     "promotion:manage",
     "payment:read",
+    "finance:manage",
     "report:read",
     "review:moderate",
     "message:read",
