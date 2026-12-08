@@ -133,12 +133,12 @@ function MyBookingsContent() {
     setNotice("");
     try {
       const response = await fetch(
-        `/api/tenants/${encodeURIComponent(booking.tenant.slug)}/properties/${encodeURIComponent(booking.property.slug)}/bookings/${booking._id}/cancel`,
-        { method: "POST" }
+        `/api/my-bookings/${encodeURIComponent(booking._id)}/requests`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: "booking_change", title: "Cancellation request", description: "Guest requested cancellation. Please review cancellation eligibility and any payment/refund implications.", requestedChanges: { kind: "cancellation", reason: "Requested from My Bookings." } }) }
       );
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "This booking cannot be cancelled online.");
-      setNotice(t("myBookings.cancelledNotice"));
+      setNotice(t("myBookings.cancellationRequestedNotice"));
       await loadBookings(page);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to cancel booking.");

@@ -25,7 +25,8 @@ export async function GET(_request: Request, context: Context) {
     .sort({ status: 1, createdAt: -1 }).limit(100).lean();
   return NextResponse.json({ data: requests.map((item) => ({
     id: item._id.toString(), bookingId: item.bookingId.toString(),
-    category: item.category, title: item.title, description: item.description, status: item.status,
+    category: item.category, title: item.title, description: item.description, requestedChanges: item.requestedChanges ?? null,
+    latestStaffNote: [...(item.statusHistory ?? [])].reverse().find((entry) => entry.note)?.note ?? null, status: item.status,
     assignedTo: item.assignedTo?.toString() ?? null, createdAt: item.createdAt, updatedAt: item.updatedAt,
   })) }, { headers: { "Cache-Control": "private, no-store" } });
 }
