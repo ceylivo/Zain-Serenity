@@ -30,7 +30,19 @@ export default function StayCompanionRequests({ bookingId }: { bookingId: string
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load requests."); }
     finally { setLoading(false); }
   }, [endpoint]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const body = await response.json() as Api;
+        if (!response.ok) throw new Error(body.error?.message || "Unable to load requests.");
+        if (active) setRequests(Array.isArray(body.data) ? body.data : []);
+      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load requests."); }
+      finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, [endpoint]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
