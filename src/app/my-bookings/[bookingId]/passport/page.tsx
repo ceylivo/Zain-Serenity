@@ -122,7 +122,7 @@ export default async function StayPassportPage({ params }: PageProps) {
 
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5">
             <a href="/my-bookings" className="text-sm font-semibold text-[var(--accent-strong)] hover:underline">← Back to my bookings</a>
-            <span className="text-xs text-[var(--muted)]">Times shown in {timezone}</span>
+            <div className="flex flex-wrap items-center gap-4"><a href={"/my-bookings/" + booking._id.toString() + "/invoice"} className="text-sm font-semibold text-[var(--accent-strong)] hover:underline">Print booking invoice</a><span className="text-xs text-[var(--muted)]">Times shown in {timezone}</span></div>
           </footer>
         </div>
       </article>
