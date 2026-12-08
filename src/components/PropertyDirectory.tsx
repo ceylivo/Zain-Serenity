@@ -20,6 +20,8 @@ type Property = {
   capacity?: { maxAdults: number; maxChildren: number };
 };
 type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number } };
+type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number };
+function shiftDate(value: string, offset: number) { const date = new Date(value + "T00:00:00.000Z"); date.setUTCDate(date.getUTCDate() + offset); return date.toISOString().slice(0, 10); }
 function formatMoney(amount: number, currency: string, locale: "en" | "ur") { try { return new Intl.NumberFormat(locale === "ur" ? "ur-PK" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
 
 export default function PropertyDirectory() {
@@ -38,6 +40,9 @@ export default function PropertyDirectory() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [flexibleSuggestions, setFlexibleSuggestions] = useState<FlexibleSuggestion[]>([]);
+  const [minimumRating, setMinimumRating] = useState("0");
+  const [sortBy, setSortBy] = useState("recommended");
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -55,6 +60,25 @@ export default function PropertyDirectory() {
           setProperties(Array.isArray(body.data) ? body.data.filter(item => item.tenant) : []);
           setPages(Math.max(1, body.pagination?.pages ?? 1));
           setTotal(body.pagination?.total ?? 0);
+          setFlexibleSuggestions([]);
+          if (checkIn && checkOut && checkOut > checkIn && Array.isArray(body.data) && body.data.length === 0) {
+            const offsets = [-2, -1, 1, 2];
+            const alternatives = await Promise.all(offsets.map(async offset => {
+              const alternativeIn = shiftDate(checkIn, offset);
+              const alternativeOut = shiftDate(checkOut, offset);
+              if (alternativeIn < new Date().toISOString().slice(0, 10)) return null;
+              const alternativeParams = new URLSearchParams({ q: query, page: "1", limit: "24", checkIn: alternativeIn, checkOut: alternativeOut, guests });
+              if (amenity) alternativeParams.set("amenity", amenity);
+              try {
+                const alternativeResponse = await fetch("/api/public/properties?" + alternativeParams, { cache: "no-store", signal: controller.signal });
+                if (!alternativeResponse.ok) return null;
+                const alternativeBody = await alternativeResponse.json() as ResponseBody;
+                const count = Array.isArray(alternativeBody.data) ? alternativeBody.data.length : 0;
+                return count ? { checkIn: alternativeIn, checkOut: alternativeOut, availableProperties: count } : null;
+              } catch { return null; }
+            }));
+            if (!controller.signal.aborted) setFlexibleSuggestions(alternatives.filter((item): item is FlexibleSuggestion => item !== null));
+          }
         } catch (cause) {
           if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("directory.loadError"));
         } finally { if (!controller.signal.aborted) setLoading(false); }
@@ -69,6 +93,20 @@ export default function PropertyDirectory() {
   stayQuery.set("guests", guests);
   const staySuffix = stayQuery.toString();
   const validDates = !checkIn || !checkOut || checkOut > checkIn;
+  const stayFitScore = (property: Property) => {
+    const availabilityScore = checkIn && checkOut ? (property.availability ? 45 : 0) : 20;
+    const rating = property.ratingSummary?.averageRating ?? 0;
+    const reviewCount = property.ratingSummary?.reviewCount ?? 0;
+    const ratingScore = rating ? Math.round(rating / 5 * 30) : 12;
+    const reviewScore = Math.min(20, Math.round(Math.log2(reviewCount + 1) * 5));
+    const listingScore = property.description.length > 100 ? 5 : 0;
+    return Math.min(100, availabilityScore + ratingScore + reviewScore + listingScore);
+  };
+  const visibleProperties = [...properties].filter(property => Number(minimumRating) === 0 || (property.ratingSummary?.averageRating ?? 0) >= Number(minimumRating)).sort((a, b) => {
+    if (sortBy === "rating") return (b.ratingSummary?.averageRating ?? 0) - (a.ratingSummary?.averageRating ?? 0);
+    if (sortBy === "reviews") return (b.ratingSummary?.reviewCount ?? 0) - (a.ratingSummary?.reviewCount ?? 0);
+    return stayFitScore(b) - stayFitScore(a);
+  });
   const comparisonIds = new Set(comparisonItems.map(item => item.id));
   function toggleComparison(property: Property) {
     setComparisonItems(current => current.some(item => item.id === property.id) ? current.filter(item => item.id !== property.id) : current.length >= 4 ? current : [...current, property]);
@@ -95,7 +133,9 @@ export default function PropertyDirectory() {
 
       <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.17em] text-[var(--accent-strong)]">{t("directory.browseEyebrow")}</p><h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("directory.browseTitle")}</h2></div><p className="text-sm text-[var(--muted)]">{total} {total === 1 ? t("directory.property") : t("directory.properties")}</p></div>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3"><label className="text-xs font-semibold text-[var(--muted)]">{t("directory.minimumRating")}<select value={minimumRating} onChange={event => setMinimumRating(event.target.value)} className="ml-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)]"><option value="0">{t("directory.anyRating")}</option><option value="3">3.0+</option><option value="4">4.0+</option><option value="4.5">4.5+</option></select></label><label className="text-xs font-semibold text-[var(--muted)]">{t("directory.sort")}<select value={sortBy} onChange={event => setSortBy(event.target.value)} className="ml-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)]"><option value="recommended">{t("directory.sortRecommended")}</option><option value="rating">{t("directory.sortRating")}</option><option value="reviews">{t("directory.sortReviews")}</option></select></label><p className="text-xs text-[var(--muted)]">{t("directory.sortPageNote")}</p><p className="text-xs text-[var(--muted)]">{t("directory.fitScoreHint")}</p></div>
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
+        {flexibleSuggestions.length > 0 && <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--surface)] p-5"><h3 className="font-semibold">{t("directory.flexibleDates")}</h3><p className="mt-1 text-sm text-[var(--muted)]">{t("directory.flexibleDatesHint")}</p><div className="mt-3 flex flex-wrap gap-2">{flexibleSuggestions.map(item=><button key={item.checkIn} type="button" onClick={()=>{setCheckIn(item.checkIn);setCheckOut(item.checkOut);setPage(1);}} className="rounded-xl border border-[var(--border)] px-3 py-2 text-left text-xs font-semibold hover:border-[var(--accent)]"><span className="block">{item.checkIn} → {item.checkOut}</span><span className="mt-1 block text-[var(--muted)]">{item.availableProperties} {t("directory.properties")}</span></button>)}</div></div>}
         {loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1,2,3,4,5,6].map(n=><div key={n} className="h-[27rem] animate-pulse rounded-3xl bg-[var(--surface-muted)]"/>)}</div> : properties.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {properties.map((property,index) => {
             const detail = `/properties/${encodeURIComponent(property.tenant!.slug)}/${encodeURIComponent(property.slug)}`;

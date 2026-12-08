@@ -120,7 +120,7 @@ There are **63 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/about` | Platform purpose and operating principles |
 | `/contact` | Contact and enquiry form |
 | `/help` | Traveller help centre |
-| `/properties` | Public directory with exact room-amenity filters and side-by-side comparison of up to four stays |
+| `/properties` | Public directory with exact room-amenity filters, verified-rating filters, page sorting, nearby-date availability suggestions and side-by-side comparison of up to four stays |
 | `/properties/:tenantSlug/:propertySlug` | Public property details, rooms and rates |
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
