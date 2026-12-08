@@ -92,6 +92,9 @@ Zain Serenity platform
 - Internal reconciliation is not an automatic bank-statement feed or a currency-conversion service.
 - The owner/manager finance workspace adds an append-only manual cashbook, expense records, property-local daily cashier closing, and a bounded CSV export. Cashier close includes succeeded cash-on-arrival payment records plus manual cash movements; do not manually record the same cash-on-arrival collection a second time.
 - Guest CRM is property-scoped and summarizes booking history, conversation volume, verified review activity, repeat/VIP labels and staff-only notes. It does not yet store guest preference or marketing-consent profiles.
+- Printable booking statements are available to the booking owner and reconcile succeeded payments and completed refunds in the booking currency. They are not statutory tax invoices unless the property separately supplies tax registration and required legal details.
+- Revenue scenario planning simulates a rolling 30-day occupancy/ADR change by currency; it does not write prices, change inventory or model demand elasticity.
+- The platform incident register is a manual internal workflow with owner create/update and maintainer read access. It is not automated monitoring, alerting or on-call paging.
 
 ## Offline and external-channel reservations
 
@@ -107,7 +110,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **61 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **63 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
@@ -122,6 +125,7 @@ There are **61 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
 | `/my-bookings/:bookingId/passport` | Private, booking-owner-only Stay Passport with arrival and reservation details |
+| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement (not a statutory tax invoice) |
 | `/my-wishlist` | Saved properties |
 | `/notifications` | Guest notification inbox |
 | `/login` | Customer sign-in |
@@ -175,6 +179,7 @@ There are **61 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/platform/feature-flags` | Owner-only controlled feature rollouts and tenant targeting |
 | `/platform/listings` | Property listing oversight |
 | `/platform/operations` | Platform operational controls |
+| `/platform/incidents` | Owner-managed incident register with maintainer read access |
 | `/platform/team` | Platform team management |
 
 ### Legacy administration pages

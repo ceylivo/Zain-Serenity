@@ -45,6 +45,13 @@ This register distinguishes implemented code from work that still requires imple
 - Formula-safe, bounded finance CSV export and currency precision validation.
 - Dedicated English/Urdu finance and guest CRM workspace pages.
 
+### Printable booking statement, revenue scenario planner and incident register (this delivery branch)
+- Booking-owner-only printable reservation statement with booking charges, succeeded payments, completed refunds and outstanding balance, with native print/save-to-PDF.
+- Explicit tax-invoice disclaimer until property tax registration and statutory invoice fields are configured.
+- Read-only rolling 30-day scenario simulation using active room inventory, observed ADR and bounded occupancy/rate assumptions, with currency-separated output and no live pricing mutation.
+- Deterministic daily operations checklist generated from current exception signals.
+- Manual platform incident register with severity, service, status and bounded timeline; platform owner can mutate, maintainer can read.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
@@ -56,7 +63,7 @@ The following work is not represented as complete by this delivery:
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
 - Housekeeping auto-assignment, workload balancing, inspection approvals and delayed-room alerts.
 - Maintenance categories, before/after media, cost records, repeat-issue tracking and resolution approvals.
-- Booking invoice generation, payment receipt exports, financial period filters, advanced financial statements and accounting integrations. Cashbook, cashier close, expense records and bounded CSV ledger export are implemented in this branch.
+- Statutory/tax-compliant invoice configuration, payment receipt exports, financial period filters, advanced financial statements and accounting integrations. Printable reservation statements are implemented in this branch. Cashbook, cashier close, expense records and bounded CSV ledger export are implemented in this branch.
 - Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
 - Conversation assignment, internal notes, templates, closure and response-time reporting.
 - Basic shift handover records are implemented in PR #43; handover task completion UI, daily checklists and manual attendance/shift notes remain outstanding.
