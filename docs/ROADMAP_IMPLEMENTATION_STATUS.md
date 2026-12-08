@@ -72,13 +72,19 @@ This register distinguishes implemented code from work that still requires imple
 - Aggregate group totals with currency minor-unit arithmetic; no cross-currency summing or inventory mutation.
 - Workspace selection persists across booking pages and displays the group reference on each child booking.
 
+### Guest booking change and cancellation requests (this delivery)
+- Booking owners can submit structured date, guest-count, room-preference and cancellation requests from Stay Companion; cancellation from My Bookings now submits a request instead of directly mutating booking/inventory state.
+- Requests are tenant/property scoped, rate-limited and validated, then shown in the existing property staff guest-service desk.
+- Staff can update request status and add a response note that the guest sees in Stay Companion.
+- Requests do not silently alter dates, rates, room allocation, payments or inventory. Staff must verify availability, reprice and use the existing authorized booking lifecycle before making a change.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
 
 - Advanced price/accommodation-type filters, global (cross-page) sorting, cheapest-total-stay flexible-date ranking and shareable collections remain outstanding. Exact published amenity filters, verified-rating filters, current-page sort modes, nearby-date availability suggestions and 2–4 property comparison are implemented in PR #46.
 - Full pricing breakdown, rate-plan policy display and property conversion redesign.
-- Booking change requests, group booking parent/child lifecycle, quotes, vouchers, signed QR validation and printable invoices.
+- Staff-mediated booking change/cancellation requests are implemented; automated transactional date/occupancy/room changes with re-pricing, group guest checkout/payment/child lifecycle, quotes, vouchers and signed QR validation remain outstanding. Printable reservation statements are implemented.
 - Offline-safe passport, arrival/checkout timeline automation and verified review reminders. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
 - Housekeeping auto-assignment, workload balancing, inspection approvals and delayed-room alerts.

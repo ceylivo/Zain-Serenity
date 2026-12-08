@@ -186,6 +186,7 @@ export const localeMessages = {
     "myBookings.pendingVerification": "Pending verification",
     "myBookings.confirmCancel": "Cancel this booking? Any submitted or settled payment may require property staff review.",
     "myBookings.cancelledNotice": "Booking cancellation recorded.",
+    "myBookings.cancellationRequestedNotice": "Cancellation request sent. Your booking remains active until the property reviews it.",
 
     "booking.heading": "Make room for a better stay.",
     "booking.subtitle": "Choose your room, check live availability and reserve directly with the property. Your final price is calculated securely by the booking service.",
