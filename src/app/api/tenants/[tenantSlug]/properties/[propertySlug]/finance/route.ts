@@ -6,12 +6,13 @@ import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import FinancialEntry, { FINANCIAL_ENTRY_TYPES, type FinancialEntryType } from "@/models/FinancialEntry";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
 const fail = (message: string, status: number) => NextResponse.json({ error: { message } }, { status });
 
-async function access(context: Context, permission: "report:read" | "payment:manage") {
+async function access(context: Context, permission: "finance:manage") {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return { response: fail("Authentication required.", 401) } as const;
   const { tenantSlug, propertySlug } = await context.params;
@@ -22,7 +23,7 @@ async function access(context: Context, permission: "report:read" | "payment:man
 }
 
 export async function GET(_request: Request, context: Context) {
-  const auth = await access(context, "report:read");
+  const auth = await access(context, "finance:manage");
   if ("response" in auth) return auth.response;
   const { result } = auth;
   const entries = await FinancialEntry.find({ tenantId: result.tenantId, propertyId: result.propertyId })
@@ -37,7 +38,7 @@ export async function GET(_request: Request, context: Context) {
 }
 
 export async function POST(request: Request, context: Context) {
-  const auth = await access(context, "payment:manage");
+  const auth = await access(context, "finance:manage");
   if ("response" in auth) return auth.response;
   let body: unknown;
   try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
@@ -63,6 +64,7 @@ export async function POST(request: Request, context: Context) {
       amount, currency, occurredAt, idempotencyKey, paymentMethod, reference,
       createdBy: new mongoose.Types.ObjectId(auth.session.user.id),
     });
+    await writeAuditLog({ tenantId: auth.result.tenantId, propertyId: auth.result.propertyId, actorUserId: new mongoose.Types.ObjectId(auth.session.user.id), action: "finance.entry.created", resourceType: "financial_entry", resourceId: entry._id.toString(), outcome: "success", metadata: { entryType, amount, currency, category } });
     return NextResponse.json({ data: entry }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === 11000) return fail("This financial entry was already recorded.", 409);
