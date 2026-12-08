@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/dbConnect";
 import Booking from "@/models/Booking";
-import GuestServiceRequest, { GUEST_REQUEST_CATEGORIES } from "@/models/GuestServiceRequest";
+import GuestServiceRequest, { GUEST_REQUEST_CATEGORIES, type GuestRequestCategory } from "@/models/GuestServiceRequest";
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
 import { rateLimit } from "@/lib/rateLimiter";
@@ -58,7 +58,7 @@ export async function POST(request: Request, context: Context) {
   }
   const created = await GuestServiceRequest.create({
     tenantId: booking.tenantId, propertyId: booking.propertyId, bookingId: booking._id,
-    guestUserId: session.user.id, category, title, description,
+    guestUserId: session.user.id, category: category as GuestRequestCategory, title, description,
     status: "open", statusHistory: [{ status: "open", changedBy: session.user.id, changedAt: new Date() }],
   });
   const memberships = await Membership.find({
