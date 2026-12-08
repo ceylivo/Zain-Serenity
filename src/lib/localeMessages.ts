@@ -533,6 +533,7 @@ export const localeMessages = {
     "myBookings.pendingVerification": "تصدیق زیرِ التوا",
     "myBookings.confirmCancel": "کیا آپ یہ بکنگ منسوخ کرنا چاہتے ہیں؟ جمع شدہ یا مکمل ادائیگی کے لیے پراپرٹی کی ٹیم کی جانچ درکار ہو سکتی ہے۔",
     "myBookings.cancelledNotice": "بکنگ کی منسوخی درج کر لی گئی ہے۔",
+    "myBookings.cancellationRequestedNotice": "منسوخی کی درخواست بھیج دی گئی ہے۔ پراپرٹی کے جائزے تک بکنگ فعال رہے گی۔",
 
     "booking.heading": "اپنے بہتر قیام کے لیے جگہ منتخب کریں۔",
     "booking.subtitle": "کمرہ منتخب کریں، دستیابی چیک کریں اور پراپرٹی کے ساتھ براہِ راست بکنگ کریں۔ حتمی قیمت محفوظ طریقے سے بکنگ سروس حساب کرتی ہے۔",
