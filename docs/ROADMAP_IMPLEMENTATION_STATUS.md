@@ -52,11 +52,17 @@ This register distinguishes implemented code from work that still requires imple
 - Deterministic daily operations checklist generated from current exception signals.
 - Manual platform incident register with severity, service, status and bounded timeline; platform owner can mutate, maintainer can read.
 
+### Traveller discovery comparison (PR #46)
+- Public property directory filters exact published room amenities before pagination.
+- Directory exposes bounded room amenity and capacity summaries and explainable guest-count/amenity match reasons.
+- Guests can compare 2–4 visible properties across native-currency nightly rates, verified review summaries, room capacity, published amenities and date availability.
+- Cross-currency price conversion or ranking is intentionally not performed.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
 
-- Advanced traveller filters, sorting, flexible-date finder, 2–4 property comparison and shareable collections.
+- Advanced price/rating/accommodation-type filters, global sort modes, flexible-date finder and shareable collections. Exact published amenity filters and 2–4 property comparison are implemented in PR #46.
 - Full pricing breakdown, rate-plan policy display and property conversion redesign.
 - Booking change requests, group booking parent/child lifecycle, quotes, vouchers, signed QR validation and printable invoices.
 - Complete property guide, local guide, arrival/checkout timeline, offline-safe passport and verified review reminders.
