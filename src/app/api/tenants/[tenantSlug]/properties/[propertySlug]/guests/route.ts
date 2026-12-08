@@ -53,7 +53,7 @@ export async function GET(request: Request, context: Context) {
     const id = String(item._id.userId);
     if (!mongoose.isValidObjectId(id)) continue;
     const user = userMap.get(id);
-    const current = groupedGuests.get(id) || { id, name: user?.name || item.guestName || "Guest", email: user?.email || item.guestEmail || "", bookingCount: 0, firstStay: item.firstStay, lastStay: item.lastStay, lastBookingAt: item.lastBookingAt, bookingValueByCurrency: {} };
+    const current = groupedGuests.get(id) || { id, name: user?.name || item.guestName || "Guest", email: user?.email || item.guestEmail || "", bookingCount: 0, firstStay: item.firstStay, lastStay: item.lastStay, lastBookingAt: item.lastBookingAt, bookingValueByCurrency: {} as Record<string, number> };
     current.bookingCount += item.bookingCount;
     current.firstStay = new Date(Math.min(new Date(current.firstStay).getTime(), new Date(item.firstStay).getTime()));
     current.lastStay = new Date(Math.max(new Date(current.lastStay).getTime(), new Date(item.lastStay).getTime()));
