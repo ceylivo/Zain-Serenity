@@ -16,10 +16,13 @@ test("customer booking history enriches bookings with tenant, property, room and
   for (const field of ["tenant:", "property:", "roomName:", "payments:"]) assert.ok(api.includes(field));
 });
 
-test("customer booking history UI uses the tenant-aware API and scoped cancellation endpoint", async () => {
+test("customer booking history UI uses the tenant-aware API and staff-reviewed cancellation request endpoint", async () => {
   const page = await read("../../src/app/my-bookings/page.tsx");
   assert.ok(page.includes("/api/my-bookings"));
-  assert.ok(page.includes("/bookings/${booking._id}/cancel"));
+  assert.ok(page.includes("/api/my-bookings/${encodeURIComponent(booking._id)}/requests"));
+  assert.ok(page.includes('category: "booking_change"'));
+  assert.ok(page.includes('kind: "cancellation"'));
+  assert.ok(!page.includes("/bookings/${booking._id}/cancel"));
   assert.ok(page.includes("booking.paymentStatus"));
   assert.ok(page.includes("booking.payments.map"));
   assert.ok(!page.includes('fetch("/api/bookings")'));
