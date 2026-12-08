@@ -6,6 +6,7 @@ import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import FinancialEntry, { FINANCIAL_ENTRY_TYPES, type FinancialEntryType } from "@/models/FinancialEntry";
+import { toMinorUnits } from "@/lib/money";
 import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
@@ -26,6 +27,18 @@ export async function GET(_request: Request, context: Context) {
   const auth = await access(context, "finance:manage");
   if ("response" in auth) return auth.response;
   const { result } = auth;
+  const url = new URL(_request.url);
+  if (url.searchParams.get("format") === "csv") {
+    const rows = await FinancialEntry.find({ tenantId: result.tenantId, propertyId: result.propertyId }).sort({ occurredAt: -1, _id: -1 }).limit(5000).lean();
+    const cell = (value: unknown) => {
+      let raw = value instanceof Date ? value.toISOString() : String(value ?? "");
+      if (raw.startsWith("=") || raw.startsWith("+") || raw.startsWith("-") || raw.startsWith("@")) raw = String.fromCharCode(39) + raw;
+      return '"' + raw.replace(/"/g, '""') + '"';
+    };
+    const header = ["Date", "Type", "Category", "Description", "Amount", "Currency", "Payment method", "Reference", "Created by"];
+    const csv = [header, ...rows.map(row => [row.occurredAt, row.entryType, row.category, row.description, row.amount, row.currency, row.paymentMethod, row.reference, row.createdBy])].map(row => row.map(cell).join(",")).join("\r\n");
+    return new NextResponse("\uFEFF" + csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="zain-serenity-finance.csv"', "Cache-Control": "private, no-store" } });
+  }
   const entries = await FinancialEntry.find({ tenantId: result.tenantId, propertyId: result.propertyId })
     .select("entryType category description amount currency paymentMethod reference occurredAt createdBy createdAt")
     .sort({ occurredAt: -1, _id: -1 }).limit(150).lean();
@@ -52,8 +65,10 @@ export async function POST(request: Request, context: Context) {
   const idempotencyKey = request.headers.get("idempotency-key")?.trim() ?? "";
   const paymentMethod = typeof body.paymentMethod === "string" ? body.paymentMethod.trim().slice(0, 40) : undefined;
   const reference = typeof body.reference === "string" ? body.reference.trim().slice(0, 120) : undefined;
+  let amountIsPrecise = false;
+  try { amountIsPrecise = toMinorUnits(amount, currency) > 0; } catch { amountIsPrecise = false; }
   if (!FINANCIAL_ENTRY_TYPES.includes(entryType) || category.length < 2 || category.length > 60 || description.length < 2 || description.length > 500 ||
-      !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000 || !/^[A-Z]{3}$/.test(currency) ||
+      !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000 || !/^[A-Z]{3}$/.test(currency) || !amountIsPrecise ||
       !Number.isFinite(occurredAt.getTime()) || occurredAt.getTime() > Date.now() + 86_400_000 ||
       idempotencyKey.length < 8 || idempotencyKey.length > 128) {
     return fail("Provide a valid entry type, category, description, positive amount, currency, date and Idempotency-Key header.", 422);
