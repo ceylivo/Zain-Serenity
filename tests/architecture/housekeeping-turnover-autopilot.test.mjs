@@ -11,7 +11,7 @@ test("automatic housekeeping assignment only selects active staff scoped to the 
   assert.match(helper, /propertyIds: input\.propertyId/);
   assert.match(helper, /status: \{ \$in: \["open", "in_progress"\] \}/);
   assert.match(helper, /counts\.get\(a\.userId\.toString\(\)\)/);
-  assert.match(helper, /No eligible housekeeping staff/);
+  assert.match(helper, /no eligible housekeeping staff/);
 });
 
 test("new housekeeping tasks auto-assign when staff does not choose an assignee", () => {
