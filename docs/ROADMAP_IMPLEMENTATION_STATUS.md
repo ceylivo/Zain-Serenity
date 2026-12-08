@@ -96,7 +96,7 @@ The following work is not represented as complete by this delivery:
 - Advanced price/accommodation-type filters, global (cross-page) sorting, cheapest-total-stay flexible-date ranking and shareable collections remain outstanding. Exact published amenity filters, verified-rating filters, current-page sort modes, nearby-date availability suggestions and 2–4 property comparison are implemented in PR #46.
 - Full pricing breakdown, rate-plan policy display and property conversion redesign.
 - Staff-mediated booking change/cancellation requests are implemented; automated transactional date/occupancy/room changes with re-pricing, group guest checkout/payment/child lifecycle, quotes, vouchers and signed QR validation remain outstanding. Printable reservation statements are implemented.
-- Offline-safe passport, arrival/checkout timeline automation and verified review reminders. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
+- User-initiated offline Stay Passport HTML export is implemented in PR #52; service-worker/IndexedDB offline sync, signed QR voucher validation, arrival/checkout timeline automation and verified review reminders remain outstanding. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
 - Least-loaded housekeeping auto-assignment is implemented; inspection checklist/approval workflow, workload forecasting and delayed-room escalation alerts remain outstanding.
 - Maintenance categories, before/after media, cost records, repeat-issue tracking and resolution approvals.
@@ -104,7 +104,7 @@ The following work is not represented as complete by this delivery:
 - Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
 - Conversation assignment, internal notes, templates, closure and response-time reporting.
 - Basic shift handover records are implemented in PR #43; handover task completion UI, daily checklists and manual attendance/shift notes remain outstanding.
-- Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; a daily operations copilot and revenue scenario planner remain outstanding.
+- Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; the daily operations exception checklist and read-only 30-day revenue scenario simulation are implemented in PR #45; advanced coaching, forecasting and automated copilot remain outstanding.
 - Platform usage guardrails and incident register are implemented; tenant onboarding/moderation, trust/disputes, support access grants, abuse detection, provider-level quota telemetry, data export/deletion and release status centre remain outstanding.
 - Full typography/font asset work, page-by-page guest/owner/platform redesign, animation system and accessibility audit.
 - Full Urdu translation/RTL verification across every route.
