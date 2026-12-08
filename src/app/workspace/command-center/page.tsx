@@ -116,6 +116,20 @@ export default function WorkspaceCommandCenterPage() {
     finally { setBusy(false); }
   };
 
+  const submitScenario = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!base) return;
+    setScenarioBusy(true); setError("");
+    try {
+      const response = await fetch(base + "/intelligence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rateChangePercent, occupancyChangePoints }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "The revenue scenario could not be calculated.");
+      setScenario(body.data as Scenario); setScenarioBase(base);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The revenue scenario could not be calculated."); }
+    finally { setScenarioBusy(false); }
+  };
+
+
   return <div className="mx-auto max-w-[1500px] space-y-8" data-workspace-canvas>
     <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Owner operating intelligence</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Property command centre</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--muted)]">A practical daily view of revenue signals, operational blockers, manual cashbook records and shift continuity. Booking value and collected payments remain separate and currency-specific.</p></div><button type="button" onClick={() => void refresh()} disabled={busy || !base} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold disabled:opacity-50"><RefreshCw size={16} className={busy ? "animate-spin" : ""}/> Refresh data</button></header>
     <section className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-[var(--muted)]">Workspace<select value={tenantSlug} onChange={event => setTenantSlug(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm text-[var(--foreground)]">{tenants.map(item => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label><label className="text-xs font-semibold text-[var(--muted)]">Property<select value={propertySlug} onChange={event => setPropertySlug(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm text-[var(--foreground)]">{properties.map(item => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label></section>
