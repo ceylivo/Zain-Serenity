@@ -11,6 +11,8 @@ test("public property directory applies exact published amenity filters before p
   assert.match(route, /propertyMatch\._id=\{\$in:matchingPropertyIds\}/);
   assert.match(route, /amenities:amenitiesByProperty/);
   assert.match(route, /capacity:capacityByProperty/);
+  const model = read("src/models/RoomType.ts");
+  assert.match(model, /status: 1, amenities: 1, propertyId: 1/);
 });
 
 test("traveller comparison is bounded to four and preserves native currencies", () => {
