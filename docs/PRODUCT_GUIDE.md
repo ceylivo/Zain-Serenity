@@ -120,7 +120,7 @@ There are **63 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/about` | Platform purpose and operating principles |
 | `/contact` | Contact and enquiry form |
 | `/help` | Traveller help centre |
-| `/properties` | Public directory of active properties |
+| `/properties` | Public directory with exact room-amenity filters, verified-rating filters, page sorting, nearby-date availability suggestions and side-by-side comparison of up to four stays |
 | `/properties/:tenantSlug/:propertySlug` | Public property details, rooms and rates |
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
@@ -214,7 +214,8 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 ### Implemented in the current codebase
 
 - Tenant-aware organization and property foundation.
-- Public property discovery and property-specific booking.
+- Public property discovery with exact published room-amenity filters, explainable guest-capacity/amenity match reasons and side-by-side comparison of up to four properties. Comparison keeps nightly rates in their original currencies and does not perform cross-currency conversion.
+- Property-specific booking.
 - Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
 - Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.
 - Platform listing operations include an address-based property map explorer. Map precision depends on the property address; live visitor GPS locations are not collected.

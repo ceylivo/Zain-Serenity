@@ -39,6 +39,7 @@ const RoomTypeSchema = new Schema<IRoomType>(
 
 RoomTypeSchema.index({ tenantId: 1, propertyId: 1, slug: 1 }, { unique: true });
 RoomTypeSchema.index({ tenantId: 1, propertyId: 1, status: 1 });
+RoomTypeSchema.index({ status: 1, amenities: 1, propertyId: 1 });
 
 const RoomType: Model<IRoomType> =
   mongoose.models.RoomType || mongoose.model<IRoomType>("RoomType", RoomTypeSchema);
