@@ -35,14 +35,14 @@ async function access(context: Context) {
   const { tenantSlug, propertySlug } = await context.params;
   const resolved = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "property:update" });
   if (!resolved.ok) return { response: fail("Property guide management access is required.", resolved.reason === "tenant_not_found" || resolved.reason === "property_not_found" ? 404 : 403) } as const;
-  if (!resolved.propertyId) return { response: fail("A property context is required.", 400) } as const;
-  return { userId: session.user.id, resolved } as const;
+  if (!resolved.tenantId || !resolved.propertyId) return { response: fail("A property context is required.", 400) } as const;
+  return { userId: session.user.id, tenantId: resolved.tenantId, propertyId: resolved.propertyId } as const;
 }
 export async function GET(_request: Request, context: Context) {
   const auth = await access(context);
   if ("response" in auth) return auth.response;
   await dbConnect();
-  const data = await PropertyGuide.findOne({ tenantId: auth.resolved.tenantId, propertyId: auth.resolved.propertyId }).lean();
+  const data = await PropertyGuide.findOne({ tenantId: auth.tenantId, propertyId: auth.propertyId }).lean();
   return NextResponse.json({ data: data ?? { wifi: { networkName: "", password: "", instructions: "" }, arrivalInstructions: "", houseRules: "", checkoutInstructions: "", emergencyContact: { label: "", phone: "" }, facilities: [], localRecommendations: [] } }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function PUT(request: Request, context: Context) {
@@ -67,19 +67,19 @@ export async function PUT(request: Request, context: Context) {
   if (Boolean(networkName) !== Boolean(password)) return fail("Enter both the Wi-Fi network name and password, or leave both blank.", 422);
   await dbConnect();
   const data = await PropertyGuide.findOneAndUpdate(
-    { tenantId: auth.resolved.tenantId, propertyId: auth.resolved.propertyId },
+    { tenantId: auth.tenantId, propertyId: auth.propertyId },
     { $set: {
       wifi: { networkName, password, instructions: wifiInstructions },
       arrivalInstructions, houseRules, checkoutInstructions,
       emergencyContact: { label: emergencyLabel, phone: emergencyPhone },
       facilities, localRecommendations,
-    }, $setOnInsert: { tenantId: auth.resolved.tenantId, propertyId: auth.resolved.propertyId } },
+    }, $setOnInsert: { tenantId: auth.tenantId, propertyId: auth.propertyId } },
     { new: true, upsert: true, runValidators: true },
   ).lean();
   await writeAuditLog({
-    tenantId: auth.resolved.tenantId, propertyId: auth.resolved.propertyId,
+    tenantId: auth.tenantId, propertyId: auth.propertyId,
     actorUserId: new mongoose.Types.ObjectId(auth.userId),
-    action: "property.guide.updated", resourceType: "property", resourceId: auth.resolved.propertyId.toString(),
+    action: "property.guide.updated", resourceType: "property", resourceId: auth.propertyId.toString(),
     outcome: "success", metadata: { facilityCount: facilities.length, recommendationCount: localRecommendations.length, wifiConfigured: Boolean(networkName) },
   });
   return NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
