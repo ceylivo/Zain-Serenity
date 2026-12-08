@@ -106,7 +106,7 @@ The core owner workspace is currently offered without a subscription fee. Third-
 
 ## Traveller discovery
 
-The homepage and property directory are designed around travellers first: destination/property search, stay dates and guest count can be carried into the property booking journey. Property pages expose published room types, rates, amenities and booking entry points. The final date-specific inventory check occurs in the booking flow; a directory search alone is not a guarantee of availability.
+The homepage and property directory are designed around travellers first: destination/property search, stay dates and guest count can be carried into the property booking journey. The directory supports minimum verified-rating filters, best-fit/rating/review sorting, a heuristic stay-fit score, and side-by-side comparison of up to four properties. Each property's starting rate remains in its own currency; no exchange-rate conversion is implied. If the exact stay dates return no available properties, the directory checks nearby date windows up to two days earlier/later and offers them as optional alternatives. These alternatives are suggestions only; guests must select a date window and complete the final date-specific inventory check in the booking flow. Property pages expose published room types, rates, amenities and booking entry points.
 
 ## Page inventory
 

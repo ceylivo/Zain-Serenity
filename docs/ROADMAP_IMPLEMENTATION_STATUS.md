@@ -56,9 +56,9 @@ This register distinguishes implemented code from work that still requires imple
 
 The following work is not represented as complete by this delivery:
 
-- Advanced traveller filters, sorting, flexible-date finder, 2–4 property comparison and shareable collections.
+- Property-directory minimum rating filters, best-fit/rating/review sorting, heuristic stay-fit score, nearby-date suggestions (±2 days) and side-by-side comparison of up to four properties are implemented in this branch; shareable collections, saved searches and richer budget/amenity filters remain outstanding.
 - Full pricing breakdown, rate-plan policy display and property conversion redesign.
-- Booking change requests, group booking parent/child lifecycle, quotes, vouchers, signed QR validation and printable invoices.
+- Booking change requests, group booking parent/child lifecycle, quotes, vouchers, signed QR validation and offline-safe passport remain outstanding; printable reservation statements are implemented in PR #45.
 - Complete property guide, local guide, arrival/checkout timeline, offline-safe passport and verified review reminders.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
 - Housekeeping auto-assignment, workload balancing, inspection approvals and delayed-room alerts.
@@ -67,8 +67,8 @@ The following work is not represented as complete by this delivery:
 - Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
 - Conversation assignment, internal notes, templates, closure and response-time reporting.
 - Basic shift handover records are implemented in PR #43; handover task completion UI, daily checklists and manual attendance/shift notes remain outstanding.
-- Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; a daily operations copilot and revenue scenario planner remain outstanding.
-- Platform tenant onboarding/moderation, trust/disputes, support access grants, usage guard, incident management, data export/deletion and release status centre.
+- Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; the daily operations exception checklist and 30-day revenue scenario planner are implemented in PR #45. Persistent task assignment/completion and demand-elasticity-aware forecasting remain outstanding.
+- Platform incident register is implemented in PR #45; tenant onboarding/moderation, trust/disputes, support access grants, usage guard, data export/deletion and release status centre remain outstanding.
 - Full typography/font asset work, page-by-page guest/owner/platform redesign, animation system and accessibility audit.
 - Full Urdu translation/RTL verification across every route.
 - Database/index review, asset optimization, cache policy audit, full guest/owner/staff/platform E2E and load testing.
