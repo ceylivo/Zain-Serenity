@@ -77,7 +77,7 @@ Zain Serenity platform
 ### 3. Staff deliver the stay
 
 1. Authorized staff review reservations in the workspace.
-2. Staff update booking operations and assign a physical room where applicable.
+2. Staff update booking operations, assign physical rooms and group compatible reservations for the same guest/stay/currency without mutating inventory.
 3. Room Timeline helps coordinate room use, arrivals and departures.
 4. Housekeeping tracks cleaning and room readiness.
 5. Maintenance tracks repairs and work orders that can affect rooms or operations.

@@ -25,6 +25,8 @@ export interface IBooking {
   bookingSource?: BookingSource;
   guestContact?: { name: string; email?: string; phone?: string };
   createdByUserId?: mongoose.Types.ObjectId;
+  groupId?: mongoose.Types.ObjectId;
+  groupReference?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,10 +56,13 @@ const BookingSchema = new Schema<IBooking>({
     phone: { type: String, trim: true, maxlength: 40 },
   },
   createdByUserId: { type: Schema.Types.ObjectId, ref: "User" },
+  groupId: { type: Schema.Types.ObjectId, ref: "BookingGroup", index: true },
+  groupReference: { type: String, uppercase: true, trim: true, maxlength: 24 },
   status: { type: String, enum: ["pending", "confirmed", "checked_in", "checked_out", "cancelled", "no_show"], default: "pending", index: true },
 }, { timestamps: true });
 BookingSchema.index({ tenantId: 1, propertyId: 1, checkIn: 1, checkOut: 1, status: 1 });
 BookingSchema.index({ tenantId: 1, propertyId: 1, userId: 1, createdAt: -1 });
 BookingSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, status: 1, checkIn: 1, checkOut: 1 });
+BookingSchema.index({ tenantId: 1, propertyId: 1, groupReference: 1 });
 const Booking: Model<IBooking> = mongoose.models.Booking || mongoose.model<IBooking>("Booking", BookingSchema);
 export default Booking;

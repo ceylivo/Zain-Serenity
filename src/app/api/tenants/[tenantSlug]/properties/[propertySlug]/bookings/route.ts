@@ -177,7 +177,7 @@ export async function GET(request: Request, context: RouteContext) {
 
   const [items, total] = await Promise.all([
     Booking.find(filter)
-      .select("userId roomId roomTypeId physicalRoomId ratePlanId checkIn checkOut guests children totalPrice currency pricing paymentStatus status specialRequests bookingSource guestContact createdByUserId promotionId promotionCode pricing createdAt updatedAt")
+      .select("userId roomId roomTypeId physicalRoomId ratePlanId checkIn checkOut guests children totalPrice currency pricing paymentStatus status specialRequests bookingSource guestContact createdByUserId promotionId promotionCode pricing groupId groupReference createdAt updatedAt")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
