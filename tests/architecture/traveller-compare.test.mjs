@@ -17,7 +17,7 @@ test("public property directory applies exact published amenity filters before p
 
 test("traveller comparison is bounded to four and preserves native currencies", () => {
   const page = read("src/components/PropertyDirectory.tsx");
-  assert.match(page, /current\\.length\\s*>=\\s*4/);
+  assert.match(page, /current\.length >= 4/);
   assert.match(page, /aria-modal="true"/);
   assert.match(page, /compareCurrencyNote/);
   assert.match(page, /item\.startingRate\.currency/);
