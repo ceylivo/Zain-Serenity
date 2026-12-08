@@ -322,6 +322,8 @@ export const localeMessages = {
     "workspace.reviewsDesc": "تصدیق شدہ مہمانوں کے جائزوں کا انتظام",
     "workspace.messages": "مہمانوں کے پیغامات",
     "workspace.messagesDesc": "مسافروں اور مہمانوں سے بات کریں",
+    "workspace.guestRequests": "مہمان سروس ڈیسک",
+    "workspace.guestRequestsDesc": "مہمانوں کی درخواستوں کا انتظام کریں",
     "workspace.setup": "ورک اسپیس سیٹ اپ",
     "workspace.setupDesc": "تنظیم اور پراپرٹی",
     "workspace.staff": "ٹیم اور رسائی",
