@@ -58,7 +58,7 @@ export async function PATCH(request: Request) {
   let body: unknown;
   try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
   if (!isRecord(body) || typeof body.id !== "string" || !mongoose.isValidObjectId(body.id) ||
-      !statuses.includes(String(body.status)) || typeof body.expectedUpdatedAt !== "string") {
+      !statuses.some(value => value === body.status) || typeof body.expectedUpdatedAt !== "string") {
     return fail("Provide a valid incident id, status and expected update timestamp.", 422);
   }
   const note = typeof body.note === "string" ? body.note.trim() : "";
