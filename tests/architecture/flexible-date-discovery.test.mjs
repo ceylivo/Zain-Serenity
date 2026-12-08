@@ -16,7 +16,7 @@ test("flexible date suggestions only run after exact-date zero results and prese
 
 test("stay fit scoring is disclosed and rating/sort filters are limited to the current page", () => {
   const page = read("src/components/PropertyDirectory.tsx");
-  assert.match(page, /function stayFitScore/);
+  assert.match(page, /const stayFitScore =/);
   assert.match(page, /sortBy === "rating"/);
   assert.match(page, /sortBy === "reviews"/);
   assert.match(page, /sortPageNote/);
