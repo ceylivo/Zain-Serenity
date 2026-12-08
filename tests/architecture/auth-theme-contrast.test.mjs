@@ -39,6 +39,6 @@ test("semantic success colours remain distinct from the violet brand", async () 
   assert.match(css, /--accent-strong:\\s*#4647c8/);
   assert.match(css, /--success:\\s*#0f9f83/);
   assert.doesNotMatch(css, /Retire legacy green\\/emerald utility surfaces/);
-  assert.doesNotMatch(css, /background-color:\\s*var\\(--accent-strong\\)/);
+  assert.doesNotMatch(css, /class~="bg-(green|emerald)-/);
   assert.match(css, /prefers-reduced-motion/);
 });
