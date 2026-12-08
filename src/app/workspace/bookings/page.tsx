@@ -5,10 +5,11 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ClipboardList, Loader2, LogIn, LogOut, RefreshCw } from "lucide-react";
 import ManualBookingForm from "@/components/ManualBookingForm";
+import { useLocale } from "@/components/LocaleProvider";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string; currency: string };
-type Booking = { _id: string; userId: string; bookingSource?: "online" | "walk_in" | "phone" | "whatsapp" | "other_channel"; guestContact?: { name: string; email?: string; phone?: string }; checkIn: string; checkOut: string; guests: number; children?: number; totalPrice: number; currency?: string; status: string; paymentStatus?: string; physicalRoomId?: string | null; roomTypeId?: string; specialRequests?: string };
+type Booking = { _id: string; userId: string; groupReference?: string; bookingSource?: "online" | "walk_in" | "phone" | "whatsapp" | "other_channel"; guestContact?: { name: string; email?: string; phone?: string }; checkIn: string; checkOut: string; guests: number; children?: number; totalPrice: number; currency?: string; status: string; paymentStatus?: string; physicalRoomId?: string | null; roomTypeId?: string; specialRequests?: string };
 type Room = { _id: string; roomNumber: string; roomTypeId: string; status: string };
 type Api<T> = { data?: T; error?: { message?: string }; pagination?: { page: number; limit: number; total: number; pages: number } };
 const roles = ["tenant_owner", "property_manager", "booking_manager", "receptionist"];
@@ -19,6 +20,7 @@ const label = (value?: string) => (value || "unknown").replaceAll("_", " ");
 export default function BookingOperationsPage() {
   const { status } = useSession();
   const router = useRouter();
+  const { t } = useLocale();
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [tenantSlug, setTenantSlug] = useState("");
@@ -32,12 +34,14 @@ export default function BookingOperationsPage() {
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, pages: 0 });
   const [rooms, setRooms] = useState<Room[]>([]);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [selectedBookingIds, setSelectedBookingIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const membership = useMemo(() => memberships.find((item) => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const canOperate = roles.includes(membership?.role ?? "");
+  const canManageGroups = ["tenant_owner", "property_manager", "booking_manager"].includes(membership?.role ?? "");
 
   const loadOperationalData = useCallback(async (tenant: string, property: string) => {
     if (!tenant || !property) return;
@@ -115,6 +119,22 @@ export default function BookingOperationsPage() {
     return () => { active = false; };
   }, [tenantSlug, propertySlug, bookingPage, statusFilter, dateFrom, dateTo, bookingSearch]);
 
+  const createGroup = async () => {
+    if (selectedBookingIds.length < 2 || busy || !tenantSlug || !propertySlug) return;
+    setBusy("group"); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/booking-groups`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingIds: selectedBookingIds }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || t("bookingGroups.createError"));
+      setSelectedBookingIds([]);
+      setNotice(t("bookingGroups.created") + " " + body.data.groupReference + " · " + body.data.bookingCount + " " + t("bookingGroups.bookings"));
+      await loadOperationalData(tenantSlug, propertySlug);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t("bookingGroups.createError")); }
+    finally { setBusy(""); }
+  };
+
   const act = async (booking: Booking, action: "assign" | "unassign" | "confirm" | "check_in" | "check_out") => {
     setBusy(booking._id); setError(""); setNotice("");
     const base = `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/bookings/${booking._id}`;
@@ -149,8 +169,8 @@ export default function BookingOperationsPage() {
     {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
     {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
     <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-      <label className="text-sm font-medium text-slate-700">Tenant<select className={input+" mt-1 block w-full"} value={tenantSlug} onChange={(event) => { setProperties([]); setPropertySlug(""); setTenantSlug(event.target.value); }}><option value="">Choose tenant</option>{memberships.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name} · {item.role.replaceAll("_"," ")}</option>)}</select></label>
-      <label className="text-sm font-medium text-slate-700">Property<select className={input+" mt-1 block w-full"} value={propertySlug} onChange={(event) => setPropertySlug(event.target.value)}><option value="">Choose property</option>{properties.map((item) => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label>
+      <label className="text-sm font-medium text-slate-700">Tenant<select className={input+" mt-1 block w-full"} value={tenantSlug} onChange={(event) => { setProperties([]); setPropertySlug(""); setSelectedBookingIds([]); setTenantSlug(event.target.value); }}><option value="">Choose tenant</option>{memberships.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name} · {item.role.replaceAll("_"," ")}</option>)}</select></label>
+      <label className="text-sm font-medium text-slate-700">Property<select className={input+" mt-1 block w-full"} value={propertySlug} onChange={(event) => { setSelectedBookingIds([]); setPropertySlug(event.target.value); }}><option value="">Choose property</option>{properties.map((item) => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label>
     </section>
     {tenantSlug && propertySlug && canOperate && <ManualBookingForm tenantSlug={tenantSlug} propertySlug={propertySlug} onCreated={() => { void loadOperationalData(tenantSlug, propertySlug).catch(cause => setError(cause instanceof Error ? cause.message : "Unable to refresh bookings.")); }} />}
     {!tenantSlug || !propertySlug ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-600"><ClipboardList className="mx-auto mb-3" size={32}/>Select a tenant and property to manage bookings.</div> : <>
@@ -166,12 +186,13 @@ export default function BookingOperationsPage() {
       </section>
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between border-b border-slate-100 p-4"><div><h2 className="font-semibold text-slate-900">Reservations</h2><p className="text-xs text-slate-500">{pagination.total} matching reservations · page {pagination.page} of {Math.max(1, pagination.pages)}</p></div><CalendarDays className="text-teal-700"/></div>
-        {!bookings.length ? <p className="p-10 text-center text-sm text-slate-500">No bookings found for this property.</p> : <div className="divide-y divide-slate-100">{bookings.map((booking) => {
+        {!bookings.length ? <p className="p-10 text-center text-sm text-slate-500">No bookings found for this property.</p> : <>{canManageGroups && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-indigo-50/70 p-4"><div><p className="text-sm font-semibold text-slate-900">{t("bookingGroups.title")}</p><p className="mt-1 text-xs text-slate-600">{t("bookingGroups.helper")}</p></div><div className="flex items-center gap-3"><span className="text-xs font-semibold text-slate-600">{selectedBookingIds.length} {t("bookingGroups.selected")}</span><button type="button" onClick={() => void createGroup()} disabled={selectedBookingIds.length < 2 || Boolean(busy)} className="rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{busy === "group" ? t("bookingGroups.creating") : t("bookingGroups.create")}</button></div></div>}
+        <div className="divide-y divide-slate-100">{bookings.map((booking) => {
           const matchingRooms = rooms.filter((room) => room.roomTypeId === booking.roomTypeId && room.status === "ready" && room._id !== booking.physicalRoomId);
           const assigned = rooms.find((room) => room._id === booking.physicalRoomId);
           const allowedAssign = canOperate && ["pending","confirmed"].includes(booking.status);
           return <article key={booking._id} className="space-y-3 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-950">Booking · {booking._id.slice(-8).toUpperCase()}</p><p className="mt-1 text-xs text-slate-500">{booking.guestContact?.name || `Guest ref ${booking.userId.slice(-8)}`} · {booking.guests} adults · {booking.children ?? 0} children · {label(booking.bookingSource || "online")}</p>{booking.guestContact?.email && <p className="mt-1 text-xs text-slate-500">{booking.guestContact.email}</p>}{booking.guestContact?.phone && <p className="mt-1 text-xs text-slate-500">{booking.guestContact.phone}</p>}</div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize">{label(booking.status)}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs capitalize text-sky-800">Payment: {label(booking.paymentStatus)}</span></div></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-start gap-3">{canManageGroups && !booking.groupReference && ["pending","confirmed","checked_in"].includes(booking.status) && <input type="checkbox" aria-label={t("bookingGroups.selectBooking") + " " + booking._id.slice(-8)} checked={selectedBookingIds.includes(booking._id)} disabled={Boolean(busy)} onChange={event=>setSelectedBookingIds(current=>event.target.checked?[...current,booking._id]:current.filter(id=>id!==booking._id))} className="mt-1 h-4 w-4 rounded border-slate-300"/>}<div><p className="font-semibold text-slate-950">Booking · {booking._id.slice(-8).toUpperCase()}</p>{booking.groupReference && <p className="mt-1 text-xs font-semibold text-indigo-700">{t("bookingGroups.groupReference")}: {booking.groupReference}</p>}<p className="mt-1 text-xs text-slate-500">{booking.guestContact?.name || `Guest ref ${booking.userId.slice(-8)}`} · {booking.guests} adults · {booking.children ?? 0} children · {label(booking.bookingSource || "online")}</p>{booking.guestContact?.email && <p className="mt-1 text-xs text-slate-500">{booking.guestContact.email}</p>}{booking.guestContact?.phone && <p className="mt-1 text-xs text-slate-500">{booking.guestContact.phone}</p>}</div></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize">{label(booking.status)}</span><span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs capitalize text-sky-800">Payment: {label(booking.paymentStatus)}</span></div></div>
             <div className="grid gap-2 text-sm sm:grid-cols-3"><p className="text-slate-600">Check-in <strong className="block text-slate-900">{date(booking.checkIn)}</strong></p><p className="text-slate-600">Check-out <strong className="block text-slate-900">{date(booking.checkOut)}</strong></p><p className="text-slate-600">Total <strong className="block text-slate-900">{booking.currency ?? "PKR"} {booking.totalPrice.toLocaleString()}</strong></p></div>
             <p className="text-sm text-slate-600">Physical room: <strong className="text-slate-900">{assigned ? assigned.roomNumber : booking.physicalRoomId ? "Assigned room not in current list" : "Not assigned"}</strong></p>
             {booking.specialRequests && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Guest requests: {booking.specialRequests}</p>}
@@ -182,7 +203,7 @@ export default function BookingOperationsPage() {
               {booking.status === "checked_in" && <button onClick={() => void act(booking,"check_out")} disabled={Boolean(busy)} className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><LogOut size={15}/>Check out</button>}
             </div>}
           </article>;
-        })}</div>}
+        })}</div></>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
           <p className="text-xs text-slate-500">Showing {pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total}</p>
           <div className="flex gap-2"><button onClick={() => setBookingPage((value) => Math.max(1, value - 1))} disabled={bookingPage <= 1 || Boolean(busy)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Previous</button><button onClick={() => setBookingPage((value) => Math.min(pagination.pages, value + 1))} disabled={bookingPage >= pagination.pages || Boolean(busy)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40">Next</button></div>

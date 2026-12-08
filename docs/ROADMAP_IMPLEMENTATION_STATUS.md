@@ -65,6 +65,13 @@ This register distinguishes implemented code from work that still requires imple
 - Tenant/property-scoped persistence, private no-store responses and audit logging on guide changes.
 - English and Urdu editor labels; guest passport displays the configured guide in the booking locale.
 
+### Group reservation management (PR #49)
+- Create a parent group record from 2–20 existing property bookings for the same guest, exact stay dates and currency.
+- Enforce tenant/property scope, eligible booking statuses and ungrouped-only selection.
+- Atomically create the group, assign the shared group reference to every child booking and write the audit event in one MongoDB transaction.
+- Aggregate group totals with currency minor-unit arithmetic; no cross-currency summing or inventory mutation.
+- Workspace selection persists across booking pages and displays the group reference on each child booking.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
