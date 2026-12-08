@@ -23,7 +23,7 @@ export default async function PlatformUsagePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id || getPlatformRole(session.user) !== "owner") redirect("/platform");
   await dbConnect();
-  const since = new Date(Date.now() - 30 * 86400000);
+  const since = new Date(new Date().getTime() - 30 * 86400000);
   const tenants = await Tenant.find({ status: { $ne: "archived" } })
     .select("name slug status createdAt").sort({ createdAt: -1 }).limit(200).lean();
   const ids = tenants.map(tenant => tenant._id);
