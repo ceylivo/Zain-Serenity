@@ -9,8 +9,8 @@ import PlatformIncident from "@/models/PlatformIncident";
 
 export const runtime = "nodejs";
 const fail = (message: string, status: number) => NextResponse.json({ error: { message } }, { status });
-const severities = ["low", "medium", "high", "critical"];
-const statuses = ["investigating", "identified", "monitoring", "resolved"];
+const severities = ["low", "medium", "high", "critical"] as const;
+const statuses = ["investigating", "identified", "monitoring", "resolved"] as const;
 
 async function actor() {
   const session = await getServerSession(authOptions);
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const description = typeof body.description === "string" ? body.description.trim() : "";
   const affectedService = typeof body.affectedService === "string" ? body.affectedService.trim() : "";
-  const severity = String(body.severity || "");
+  const severity = String(body.severity || "") as (typeof severities)[number];
   if (title.length < 4 || title.length > 120 || description.length < 10 || description.length > 3000 ||
       affectedService.length < 2 || affectedService.length > 80 || !severities.includes(severity)) {
     return fail("Provide a valid title, description, affected service and severity.", 422);
@@ -63,7 +63,7 @@ export async function PATCH(request: Request) {
   }
   const note = typeof body.note === "string" ? body.note.trim() : "";
   if (note.length > 1000) return fail("Incident update notes cannot exceed 1,000 characters.", 422);
-  const status = String(body.status);
+  const status = String(body.status) as (typeof statuses)[number];
   const updateNote = note || "Status changed to " + status + ".";
   const now = new Date();
   const updated = await PlatformIncident.findOneAndUpdate(
