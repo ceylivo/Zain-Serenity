@@ -60,7 +60,7 @@ export default function GuestRequestsPage() {
     finally { setLoading(false); }
   }, [tenantSlug, propertySlug]);
   useEffect(() => {
-    if (!tenantSlug || !propertySlug) { setRequests([]); return; }
+    if (!tenantSlug || !propertySlug) return;
     let active = true;
     void (async () => {
       setLoading(true); setError("");
