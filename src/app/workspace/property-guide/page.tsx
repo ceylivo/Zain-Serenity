@@ -65,7 +65,7 @@ export default function PropertyGuideWorkspacePage() {
         setLoadedBase(base);
       }
     }).catch(cause => {
-      if (active) { setError(cause instanceof Error ? cause.message : "Unable to load property guide."); setLoadedBase(base); }
+      if (active) { setGuide(blank); setError(cause instanceof Error ? cause.message : "Unable to load property guide."); setLoadedBase(base); }
     });
     return () => { active = false; };
   }, [base]);
