@@ -78,11 +78,11 @@ This register distinguishes implemented code from work that still requires imple
 - Staff can update request status and add a response note that the guest sees in Stay Companion.
 - Requests do not silently alter dates, rates, room allocation, payments or inventory. Staff must verify availability, reprice and use the existing authorized booking lifecycle before making a change.
 
-### Room turnover least-loaded assignment (this delivery)
-- New housekeeping tasks without a manual assignee are assigned to an active housekeeping member explicitly scoped to the property, using the lowest current open/in-progress task count.
-- Post-checkout turnover tasks use the same deterministic least-loaded assignment inside the existing booking transaction.
-- If no eligible housekeeping member exists, tasks remain visibly unassigned; owner/property-manager accounts are not silently treated as housekeeping staff.
-- Assignment choice and source are recorded in the existing audit event.
+### Downloadable offline Stay Passport (this delivery)
+- Confirmed booking owners can explicitly download a standalone HTML passport that works without a network connection once saved to their device.
+- Export includes only essential booking reference, confirmed property address, room type, stay dates/times, timezone and guest counts.
+- Private Wi-Fi credentials, property-guide secrets, payment records and account contact data are deliberately excluded from the offline file.
+- The export is owner-scoped, available only for confirmed/checked-in/checked-out bookings, HTML-escaped, attachment-only, private/no-store and protected by a restrictive content security policy.
 
 ## Still required from the source roadmap
 
@@ -91,9 +91,9 @@ The following work is not represented as complete by this delivery:
 - Advanced price/accommodation-type filters, global (cross-page) sorting, cheapest-total-stay flexible-date ranking and shareable collections remain outstanding. Exact published amenity filters, verified-rating filters, current-page sort modes, nearby-date availability suggestions and 2–4 property comparison are implemented in PR #46.
 - Full pricing breakdown, rate-plan policy display and property conversion redesign.
 - Staff-mediated booking change/cancellation requests are implemented; automated transactional date/occupancy/room changes with re-pricing, group guest checkout/payment/child lifecycle, quotes, vouchers and signed QR validation remain outstanding. Printable reservation statements are implemented.
-- Offline-safe passport, arrival/checkout timeline automation and verified review reminders. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
+- User-initiated offline Stay Passport export is implemented; service-worker/IndexedDB offline sync, signed QR voucher validation, arrival/checkout timeline automation and verified review reminders remain outstanding. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
-- Least-loaded housekeeping auto-assignment is implemented; inspection checklist/approval workflow, workload forecasting and delayed-room escalation alerts remain outstanding.
+- Housekeeping auto-assignment, workload balancing, inspection approvals and delayed-room alerts.
 - Maintenance categories, before/after media, cost records, repeat-issue tracking and resolution approvals.
 - Statutory/tax-compliant invoice configuration, payment receipt exports, financial period filters, advanced financial statements and accounting integrations. Printable reservation statements are implemented in this branch. Cashbook, cashier close, expense records and bounded CSV ledger export are implemented in this branch.
 - Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
