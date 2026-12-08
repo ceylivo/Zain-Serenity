@@ -184,7 +184,7 @@ export const localeMessages = {
     "myBookings.unpaid": "Unpaid",
     "myBookings.failed": "Failed",
     "myBookings.pendingVerification": "Pending verification",
-    "myBookings.confirmCancel": "Cancel this booking? Any submitted or settled payment may require property staff review.",
+    "myBookings.confirmCancel": "Send a cancellation request? Your booking will remain active until the property reviews it.",
     "myBookings.cancelledNotice": "Booking cancellation recorded.",
     "myBookings.cancellationRequestedNotice": "Cancellation request sent. Your booking remains active until the property reviews it.",
 
@@ -531,7 +531,7 @@ export const localeMessages = {
     "myBookings.unpaid": "غیر ادا شدہ",
     "myBookings.failed": "ناکام",
     "myBookings.pendingVerification": "تصدیق زیرِ التوا",
-    "myBookings.confirmCancel": "کیا آپ یہ بکنگ منسوخ کرنا چاہتے ہیں؟ جمع شدہ یا مکمل ادائیگی کے لیے پراپرٹی کی ٹیم کی جانچ درکار ہو سکتی ہے۔",
+    "myBookings.confirmCancel": "کیا آپ منسوخی کی درخواست بھیجنا چاہتے ہیں؟ پراپرٹی کے جائزے تک آپ کی بکنگ فعال رہے گی۔",
     "myBookings.cancelledNotice": "بکنگ کی منسوخی درج کر لی گئی ہے۔",
     "myBookings.cancellationRequestedNotice": "منسوخی کی درخواست بھیج دی گئی ہے۔ پراپرٹی کے جائزے تک بکنگ فعال رہے گی۔",
 
