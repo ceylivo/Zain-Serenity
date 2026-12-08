@@ -1,0 +1,79 @@
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { resolveTenantAccess } from "@/lib/tenantAccess";
+import { isRecord } from "@/lib/inputValidation";
+import dbConnect from "@/lib/dbConnect";
+import ShiftHandover from "@/models/ShiftHandover";
+
+export const runtime = "nodejs";
+type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
+const fail = (message: string, status: number) => NextResponse.json({ error: { message } }, { status });
+async function resolve(context: Context) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return { response: fail("Authentication required.", 401) } as const;
+  const { tenantSlug, propertySlug } = await context.params;
+  const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "booking:read" });
+  if (!access.ok) return { response: fail("You do not have access to this property's shift handovers.", access.reason === "tenant_not_found" || access.reason === "property_not_found" ? 404 : 403) } as const;
+  await dbConnect();
+  return { session, access } as const;
+}
+export async function GET(_request: Request, context: Context) {
+  const auth = await resolve(context);
+  if ("response" in auth) return auth.response;
+  const items = await ShiftHandover.find({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId })
+    .select("shiftLabel shiftDate summary outstandingItems status createdBy acknowledgedBy acknowledgedAt closedBy closedAt createdAt updatedAt")
+    .sort({ shiftDate: -1, createdAt: -1 }).limit(60).lean();
+  return NextResponse.json({ data: items }, { headers: { "Cache-Control": "private, no-store" } });
+}
+export async function POST(request: Request, context: Context) {
+  const auth = await resolve(context);
+  if ("response" in auth) return auth.response;
+  let body: unknown;
+  try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
+  if (!isRecord(body)) return fail("A JSON object is required.", 422);
+  const shiftLabel = typeof body.shiftLabel === "string" ? body.shiftLabel.trim() : "";
+  const shiftDate = typeof body.shiftDate === "string" ? body.shiftDate : "";
+  const summary = typeof body.summary === "string" ? body.summary.trim() : "";
+  const rawItems = Array.isArray(body.outstandingItems) ? body.outstandingItems : [];
+  if (shiftLabel.length < 2 || shiftLabel.length > 60 || !/^\d{4}-\d{2}-\d{2}$/.test(shiftDate) ||
+      !Number.isFinite(Date.parse(shiftDate + "T00:00:00Z")) || summary.length < 2 || summary.length > 2000 || rawItems.length > 50) {
+    return fail("Provide a shift label, valid date, summary and at most 50 outstanding items.", 422);
+  }
+  const outstandingItems = [];
+  for (const item of rawItems) {
+    if (!isRecord(item) || typeof item.title !== "string" || item.title.trim().length < 2 || item.title.length > 120 ||
+        (item.detail !== undefined && (typeof item.detail !== "string" || item.detail.length > 500)) ||
+        (item.priority !== undefined && !["low", "normal", "high", "urgent"].includes(String(item.priority)))) {
+      return fail("Each handover item must have a valid title, detail and priority.", 422);
+    }
+    outstandingItems.push({ title: item.title.trim(), detail: typeof item.detail === "string" ? item.detail.trim() : "", priority: item.priority ?? "normal", completed: false });
+  }
+  const handover = await ShiftHandover.create({
+    tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, shiftLabel, shiftDate, summary,
+    outstandingItems, createdBy: new mongoose.Types.ObjectId(auth.session.user.id),
+  });
+  return NextResponse.json({ data: handover }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+}
+export async function PATCH(request: Request, context: Context) {
+  const auth = await resolve(context);
+  if ("response" in auth) return auth.response;
+  let body: unknown;
+  try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
+  if (!isRecord(body) || typeof body.id !== "string" || !mongoose.isValidObjectId(body.id) ||
+      !["acknowledged", "closed"].includes(String(body.status)) || typeof body.updatedAt !== "string") {
+    return fail("Provide a handover id, next status and the version timestamp.", 422);
+  }
+  const filter: Record<string, unknown> = {
+    _id: new mongoose.Types.ObjectId(body.id), tenantId: auth.access.tenantId, propertyId: auth.access.propertyId,
+    updatedAt: new Date(body.updatedAt), status: body.status === "acknowledged" ? "open" : "acknowledged",
+  };
+  const now = new Date();
+  const update = body.status === "acknowledged"
+    ? { $set: { status: "acknowledged", acknowledgedBy: new mongoose.Types.ObjectId(auth.session.user.id), acknowledgedAt: now } }
+    : { $set: { status: "closed", closedBy: new mongoose.Types.ObjectId(auth.session.user.id), closedAt: now } };
+  const updated = await ShiftHandover.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+  if (!updated) return fail("Handover changed or is no longer eligible for this transition. Refresh and try again.", 409);
+  return NextResponse.json({ data: updated }, { headers: { "Cache-Control": "private, no-store" } });
+}

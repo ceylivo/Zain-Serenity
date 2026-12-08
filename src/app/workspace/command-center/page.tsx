@@ -1,0 +1,111 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { Activity, AlertTriangle, ArrowUpRight, ClipboardList, Loader2, Plus, RefreshCw, Wallet } from "lucide-react";
+
+type Tenant = { id: string; role: string; tenant: { name: string; slug: string } };
+type Property = { _id: string; name: string; slug: string };
+type Intelligence = { periodDays: number; bookingValues: { _id: string; bookingValue: number; bookings: number }[]; paymentStates: { _id: { currency: string; status: string }; amount: number; count: number }[]; expenses: { _id: string; amount: number; entries: number }[]; leakage: { code: string; severity: string; count: number; title: string; action: string }[]; recommendations: { code: string; title: string; detail: string }[]; operations: Record<string, number> };
+type Entry = { _id: string; entryType: string; category: string; description: string; amount: number; currency: string; occurredAt: string };
+type Handover = { _id: string; shiftLabel: string; shiftDate: string; summary: string; status: string; outstandingItems: { title: string; priority: string; completed: boolean }[]; updatedAt: string };
+
+export default function WorkspaceCommandCenterPage() {
+  const { status } = useSession();
+  const router = useRouter();
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [tenantSlug, setTenantSlug] = useState("");
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [propertySlug, setPropertySlug] = useState("");
+  const [intelligence, setIntelligence] = useState<Intelligence | null>(null);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [handovers, setHandovers] = useState<Handover[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [entryType, setEntryType] = useState("expense");
+  const [category, setCategory] = useState("Operations");
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("PKR");
+  const [shiftLabel, setShiftLabel] = useState("Evening shift");
+  const [shiftSummary, setShiftSummary] = useState("");
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login?callbackUrl=/workspace/command-center");
+    if (status !== "authenticated") return;
+    void fetch("/api/tenants", { cache: "no-store" }).then(async response => {
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "Workspaces could not be loaded.");
+      const items = (body.data || []) as Tenant[];
+      setTenants(items);
+      if (items[0]) setTenantSlug(items[0].tenant.slug);
+    }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load workspaces."));
+  }, [status, router]);
+
+  useEffect(() => {
+    if (!tenantSlug) return;
+    setProperties([]);
+    setPropertySlug("");
+    void fetch("/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties", { cache: "no-store" }).then(async response => {
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "Properties could not be loaded.");
+      const items = (body.data || []) as Property[];
+      setProperties(items);
+      if (items[0]) setPropertySlug(items[0].slug);
+    }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load properties."));
+  }, [tenantSlug]);
+
+  const base = useMemo(() => tenantSlug && propertySlug ? "/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties/" + encodeURIComponent(propertySlug) : "", [tenantSlug, propertySlug]);
+  const refresh = async () => {
+    if (!base) return;
+    setBusy(true); setError("");
+    try {
+      const [i, f, h] = await Promise.all([fetch(base + "/intelligence", { cache: "no-store" }), fetch(base + "/finance", { cache: "no-store" }), fetch(base + "/handovers", { cache: "no-store" })]);
+      const [ib, fb, hb] = await Promise.all([i.json(), f.json(), h.json()]);
+      for (const response of [i, f, h]) if (!response.ok) throw new Error("This account may not have permission to view every command-centre module.");
+      setIntelligence(ib.data as Intelligence); setEntries((fb.data?.entries || []) as Entry[]); setHandovers((hb.data || []) as Handover[]);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The command centre could not be loaded."); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => { void refresh(); }, [base]);
+
+  const submitEntry = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!base) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(base + "/finance", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ entryType, category, description, amount: Number(amount), currency }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "The entry could not be recorded.");
+      setDescription(""); setAmount(""); await refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The entry could not be recorded."); }
+    finally { setBusy(false); }
+  };
+  const submitHandover = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!base) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(base + "/handovers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shiftLabel, shiftDate: new Date().toISOString().slice(0, 10), summary: shiftSummary, outstandingItems: [] }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "The handover could not be saved.");
+      setShiftSummary(""); await refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "The handover could not be saved."); }
+    finally { setBusy(false); }
+  };
+
+  return <div className="mx-auto max-w-[1500px] space-y-8" data-workspace-canvas>
+    <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Owner operating intelligence</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Property command centre</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--muted)]">A practical daily view of revenue signals, operational blockers, manual cashbook records and shift continuity. Booking value and collected payments remain separate and currency-specific.</p></div><button type="button" onClick={() => void refresh()} disabled={busy || !base} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold disabled:opacity-50"><RefreshCw size={16} className={busy ? "animate-spin" : ""}/> Refresh data</button></header>
+    <section className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-[var(--muted)]">Workspace<select value={tenantSlug} onChange={event => setTenantSlug(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm text-[var(--foreground)]">{tenants.map(item => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label><label className="text-xs font-semibold text-[var(--muted)]">Property<select value={propertySlug} onChange={event => setPropertySlug(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm text-[var(--foreground)]">{properties.map(item => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label></section>
+    {error && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-3 text-sm text-red-600">{error}</p>}
+    {busy && !intelligence ? <div className="flex items-center gap-2 py-16 text-sm text-[var(--muted)]"><Loader2 className="animate-spin" size={18}/>Loading property intelligence…</div> : intelligence && <>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{Object.entries(intelligence.operations).map(([key, value]) => <article key={key} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><p className="text-xs capitalize text-[var(--muted)]">{key.replace(/[A-Z]/g, letter => " " + letter.toLowerCase())}</p><p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p></article>)}</section>
+      <section className="grid gap-5 xl:grid-cols-2"><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7"><div className="flex items-center gap-2"><AlertTriangle size={18}/><h2 className="font-semibold">Profit leakage radar</h2></div><p className="mt-1 text-xs text-[var(--muted)]">Actionable exceptions from recorded property data · not an accounting statement</p><div className="mt-5 space-y-3">{intelligence.leakage.length ? intelligence.leakage.map(item => <div key={item.code} className="rounded-xl border border-[var(--border)] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{item.title}</p><span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-bold uppercase">{item.severity} · {item.count}</span></div><p className="mt-2 text-xs leading-6 text-[var(--muted)]">{item.action}</p></div>) : <p className="rounded-xl bg-[var(--surface-muted)] p-4 text-sm">No current exceptions detected by the available checks.</p>}</div></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7"><div className="flex items-center gap-2"><Activity size={18}/><h2 className="font-semibold">Revenue coach</h2></div><p className="mt-1 text-xs text-[var(--muted)]">Rule-based suggestions from your own data · no paid AI or market-data dependency</p><div className="mt-5 space-y-3">{intelligence.recommendations.map(item => <div key={item.code} className="rounded-xl bg-[var(--surface-muted)] p-4"><p className="text-sm font-semibold">{item.title}</p><p className="mt-2 text-xs leading-6 text-[var(--muted)]">{item.detail}</p></div>)}</div></article></section>
+      <section className="grid gap-5 xl:grid-cols-2"><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7"><div className="flex items-center gap-2"><Wallet size={18}/><h2 className="font-semibold">Cashbook & expense ledger</h2></div><p className="mt-1 text-xs text-[var(--muted)]">Manual records only. These entries do not mutate bookings or payment records.</p><form onSubmit={submitEntry} className="mt-5 grid gap-3 sm:grid-cols-2"><select value={entryType} onChange={event => setEntryType(event.target.value)} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm"><option value="expense">Expense</option><option value="income">Other income</option><option value="cash_in">Cash received</option><option value="cash_out">Cash paid out</option></select><input value={category} onChange={event => setCategory(event.target.value)} required minLength={2} maxLength={60} aria-label="Category" placeholder="Category" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm"/><input value={description} onChange={event => setDescription(event.target.value)} required minLength={2} maxLength={500} aria-label="Description" placeholder="What was this for?" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm sm:col-span-2"/><input type="number" value={amount} onChange={event => setAmount(event.target.value)} required min="0.01" max="1000000000" step="0.01" aria-label="Amount" placeholder="Amount" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm"/><select value={currency} onChange={event => setCurrency(event.target.value)} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm"><option>PKR</option><option>USD</option><option>JPY</option><option>KWD</option></select><button disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-3 text-sm font-semibold text-[var(--action-fg)] disabled:opacity-50 sm:col-span-2"><Plus size={16}/> Record entry</button></form><div className="mt-5 space-y-2">{entries.slice(0,8).map(entry => <div key={entry._id} className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-sm"><div className="min-w-0"><p className="truncate font-medium">{entry.category} · {entry.description}</p><p className="text-xs text-[var(--muted)]">{entry.entryType} · {new Date(entry.occurredAt).toLocaleDateString()}</p></div><p className="shrink-0 font-semibold tabular-nums">{entry.currency} {entry.amount.toLocaleString()}</p></div>)}</div></article>
+      <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7"><div className="flex items-center gap-2"><ClipboardList size={18}/><h2 className="font-semibold">Shift handover</h2></div><p className="mt-1 text-xs text-[var(--muted)]">Keep unresolved guest, room, payment and maintenance work visible between shifts.</p><form onSubmit={submitHandover} className="mt-5 space-y-3"><input value={shiftLabel} onChange={event => setShiftLabel(event.target.value)} required minLength={2} maxLength={60} aria-label="Shift label" className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm"/><textarea value={shiftSummary} onChange={event => setShiftSummary(event.target.value)} required minLength={2} maxLength={2000} aria-label="Handover summary" placeholder="What does the next shift need to know?" rows={4} className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-sm"/><button disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-3 text-sm font-semibold text-[var(--action-fg)] disabled:opacity-50"><Plus size={16}/> Save handover</button></form><div className="mt-5 space-y-3">{handovers.slice(0,8).map(item => <div key={item._id} className="rounded-xl border border-[var(--border)] p-4"><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold">{item.shiftLabel} · {item.shiftDate}</p><span className="text-[10px] font-bold uppercase text-[var(--muted)]">{item.status}</span></div><p className="mt-2 text-sm leading-6">{item.summary}</p><p className="mt-2 text-xs text-[var(--muted)]">{item.outstandingItems.length} outstanding items</p></div>)}</div></article></section>
+      <p className="text-xs leading-6 text-[var(--muted)]">Financial ledger records are immutable and currency-separated. For formal accounting, reconciliation and daily cashier closing, verify source records and retain supporting documents. No cash balance is inferred from booking value.</p>
+    </>}
+    {!intelligence && !busy && <div className="rounded-2xl border border-dashed border-[var(--border)] p-10 text-center text-sm text-[var(--muted)]">Choose a workspace and property with reporting access to load the command centre.</div>}
+  </div>;
+}

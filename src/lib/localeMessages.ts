@@ -59,6 +59,8 @@ export const localeMessages = {
     "workspace.guideDesc": "Learn the workspace step by step",
     "workspace.insights": "Performance & insights",
     "workspace.insightsDesc": "Guest demand and booking activity",
+    "workspace.commandCenter": "Command centre",
+    "workspace.commandCenterDesc": "Revenue signals and shift handover",
     "workspace.reviews": "Reviews & reputation",
     "workspace.reviewsDesc": "Moderate verified guest feedback",
     "workspace.messages": "Guest messages",
