@@ -110,7 +110,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **63 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **64 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
@@ -169,6 +169,7 @@ There are **63 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/command-center` | Owner/manager revenue signals, profit-leakage exceptions and shift handover |
 | `/workspace/finance` | Manual cashbook, expenses, cashier closing and CSV export |
 | `/workspace/guests` | Property-scoped guest CRM, repeat stays, conversation/review summary and internal notes |
+| `/workspace/property-guide` | Owner/manager editor for Wi-Fi, arrival details, house rules, facilities and local recommendations |
 
 ### Platform operator pages
 
@@ -219,7 +220,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
 - Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.
 - Platform listing operations include an address-based property map explorer. Map precision depends on the property address; live visitor GPS locations are not collected.
-- Customer booking history, private owner-scoped Stay Passport, Stay Companion service requests and server-side pricing.
+- Customer booking history, private owner-scoped Stay Passport, Stay Companion service requests, confirmed-guest property guide (Wi-Fi, arrival, rules, facilities and local recommendations) and server-side pricing.
 - Booking-owner-only service request submission, tenant/property-scoped staff inbox, in-app status notifications and audited request transitions.
 - Platform-owner feature flag management with disabled-by-default flags, deterministic tenant cohorts and audited rollout changes.
 - Booking search/status/date filtering and operational workflows.

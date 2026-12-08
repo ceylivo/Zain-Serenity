@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent, Bell, Headset, Gauge, UserRound } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent, Bell, Headset, Gauge, UserRound, MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -18,6 +18,7 @@ const navigation = [
   { href: "/workspace/finance", labelKey: "workspace.finance", descriptionKey: "workspace.financeDesc", icon: CreditCard, roles: ["tenant_owner","property_manager"] },
   { href: "/workspace/reviews", labelKey: "workspace.reviews", descriptionKey: "workspace.reviewsDesc", icon: Star, roles: ["tenant_owner","property_manager"] },
   { href: "/workspace/guests", labelKey: "workspace.guests", descriptionKey: "workspace.guestsDesc", icon: UserRound, roles: ["tenant_owner","property_manager"] },
+  { href: "/workspace/property-guide", labelKey: "workspace.propertyGuide", descriptionKey: "workspace.propertyGuideDesc", icon: MapPin, roles: ["tenant_owner","property_manager"] },
   { href: "/workspace/messages", labelKey: "workspace.messages", descriptionKey: "workspace.messagesDesc", icon: MessageSquare, roles: ["tenant_owner","property_manager","booking_manager","receptionist"] },
   { href: "/workspace/guest-requests", labelKey: "workspace.guestRequests", descriptionKey: "workspace.guestRequestsDesc", icon: Headset, roles: ["tenant_owner","property_manager","booking_manager","receptionist"] },
   { href: "/workspace/setup", labelKey: "workspace.setup", descriptionKey: "workspace.setupDesc", icon: Settings2, roles: ["tenant_owner","property_manager"] },

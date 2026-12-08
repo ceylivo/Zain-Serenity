@@ -7,6 +7,7 @@ import Booking from "@/models/Booking";
 import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
+import PropertyGuide from "@/models/PropertyGuide";
 import StayCompanionRequests from "@/components/StayCompanionRequests";
 
 export const metadata = { title: "Stay Passport", robots: { index: false, follow: false } };
@@ -42,7 +43,8 @@ export default async function StayPassportPage({ params }: PageProps) {
   }).lean();
   if (!booking) notFound();
 
-  const [tenant, property, room] = await Promise.all([
+  const guideAccess = ["confirmed", "checked_in"].includes(booking.status);
+  const [tenant, property, room, guide] = await Promise.all([
     booking.tenantId ? Tenant.findById(booking.tenantId).select("name slug").lean() : null,
     booking.propertyId
       ? Property.findOne({ _id: booking.propertyId, tenantId: booking.tenantId }).select("name slug address timezone locale checkInTime checkOutTime currency").lean()
@@ -50,6 +52,9 @@ export default async function StayPassportPage({ params }: PageProps) {
     booking.roomTypeId && booking.propertyId && booking.tenantId
       ? RoomType.findOne({ _id: booking.roomTypeId, propertyId: booking.propertyId, tenantId: booking.tenantId }).select("name").lean()
       : null,
+    guideAccess && booking.tenantId && booking.propertyId
+      ? PropertyGuide.findOne({ tenantId: booking.tenantId, propertyId: booking.propertyId }).select("wifi arrivalInstructions houseRules checkoutInstructions emergencyContact facilities localRecommendations").lean()
+      : Promise.resolve(null),
   ]);
 
   const timezone = property?.timezone || "UTC";
@@ -108,6 +113,16 @@ export default async function StayPassportPage({ params }: PageProps) {
 
           {booking.specialRequests && <section><h2 className="font-semibold text-[var(--foreground)]">Your special requests</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--muted)]">{booking.specialRequests}</p></section>}
 
+          {guideAccess && guide && <section className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-5">
+            <div><p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-strong)]">{locale === "ur" ? "آپ کے قیام کی رہنمائی" : "Your stay guide"}</p><h2 className="mt-1 text-xl font-semibold text-[var(--foreground)]">{locale === "ur" ? "پراپرٹی کی ضروری معلومات" : "Property essentials"}</h2></div>
+            {(guide.wifi?.networkName || guide.wifi?.password) && <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"><h3 className="font-semibold">{locale === "ur" ? "وائی فائی" : "Wi-Fi"}</h3><p className="mt-2 text-sm text-[var(--muted)]">{locale === "ur" ? "نیٹ ورک" : "Network"}: <strong className="text-[var(--foreground)]">{guide.wifi.networkName}</strong></p><p className="text-sm text-[var(--muted)]">{locale === "ur" ? "پاس ورڈ" : "Password"}: <code className="rounded bg-[var(--surface-muted)] px-2 py-1 text-[var(--foreground)]">{guide.wifi.password}</code></p>{guide.wifi.instructions && <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{guide.wifi.instructions}</p>}</div>}
+            {guide.arrivalInstructions && <div><h3 className="font-semibold">{locale === "ur" ? "آمد کی ہدایات" : "Arrival instructions"}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--muted)]">{guide.arrivalInstructions}</p></div>}
+            {guide.houseRules && <div><h3 className="font-semibold">{locale === "ur" ? "گھر کے اصول" : "House rules"}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--muted)]">{guide.houseRules}</p></div>}
+            {guide.checkoutInstructions && <div><h3 className="font-semibold">{locale === "ur" ? "روانگی کی ہدایات" : "Checkout instructions"}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--muted)]">{guide.checkoutInstructions}</p></div>}
+            {(guide.emergencyContact?.label || guide.emergencyContact?.phone) && <div><h3 className="font-semibold">{locale === "ur" ? "ضروری رابطہ" : "Emergency contact"}</h3><p className="mt-1 text-sm text-[var(--muted)]">{guide.emergencyContact.label} {guide.emergencyContact.phone}</p></div>}
+            {!!guide.facilities?.length && <div><h3 className="font-semibold">{locale === "ur" ? "سہولیات کے اوقات" : "Facilities and hours"}</h3><ul className="mt-2 space-y-2">{guide.facilities.map((item,index)=><li key={index} className="rounded-xl bg-[var(--surface)] p-3"><p className="font-medium text-[var(--foreground)]">{item.name}{item.hours ? " · "+item.hours : ""}</p>{item.details && <p className="mt-1 text-sm text-[var(--muted)]">{item.details}</p>}</li>)}</ul></div>}
+            {!!guide.localRecommendations?.length && <div><h3 className="font-semibold">{locale === "ur" ? "قریبی مقامات کی تجاویز" : "Local recommendations"}</h3><div className="mt-2 grid gap-2 sm:grid-cols-2">{guide.localRecommendations.map((item,index)=><article key={index} className="rounded-xl bg-[var(--surface)] p-3"><p className="font-medium text-[var(--foreground)]">{item.name}</p><p className="text-xs text-[var(--accent-strong)]">{[item.category,item.location].filter(Boolean).join(" · ")}</p>{item.description && <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{item.description}</p>}</article>)}</div></div>}
+          </section>}
           {booking.status !== "cancelled" && booking.status !== "no_show" && <StayCompanionRequests bookingId={booking._id.toString()} />}
 
           <section className="rounded-2xl bg-[var(--surface-muted)] p-5">
