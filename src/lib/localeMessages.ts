@@ -320,6 +320,8 @@ export const localeMessages = {
     "workspace.guideDesc": "ورک اسپیس کو مرحلہ وار سیکھیں",
     "workspace.insights": "کارکردگی اور تجزیات",
     "workspace.insightsDesc": "مہمانوں کی طلب اور بکنگ کی سرگرمیاں",
+    "workspace.commandCenter": "آپریشنز کمانڈ سینٹر",
+    "workspace.commandCenterDesc": "آمدنی کے اشارے اور شفٹ ہینڈ اوور",
     "workspace.reviews": "جائزے اور ساکھ",
     "workspace.reviewsDesc": "تصدیق شدہ مہمانوں کے جائزوں کا انتظام",
     "workspace.messages": "مہمانوں کے پیغامات",

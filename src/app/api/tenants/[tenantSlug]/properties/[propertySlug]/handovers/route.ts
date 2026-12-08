@@ -42,14 +42,15 @@ export async function POST(request: Request, context: Context) {
       !Number.isFinite(Date.parse(shiftDate + "T00:00:00Z")) || summary.length < 2 || summary.length > 2000 || rawItems.length > 50) {
     return fail("Provide a shift label, valid date, summary and at most 50 outstanding items.", 422);
   }
-  const outstandingItems = [];
+  const outstandingItems: { title: string; detail: string; priority: "low" | "normal" | "high" | "urgent"; completed: boolean }[] = [];
   for (const item of rawItems) {
     if (!isRecord(item) || typeof item.title !== "string" || item.title.trim().length < 2 || item.title.length > 120 ||
         (item.detail !== undefined && (typeof item.detail !== "string" || item.detail.length > 500)) ||
         (item.priority !== undefined && !["low", "normal", "high", "urgent"].includes(String(item.priority)))) {
       return fail("Each handover item must have a valid title, detail and priority.", 422);
     }
-    outstandingItems.push({ title: item.title.trim(), detail: typeof item.detail === "string" ? item.detail.trim() : "", priority: item.priority ?? "normal", completed: false });
+    const priority = item.priority === "low" || item.priority === "high" || item.priority === "urgent" ? item.priority : "normal";
+    outstandingItems.push({ title: item.title.trim(), detail: typeof item.detail === "string" ? item.detail.trim() : "", priority, completed: false });
   }
   const handover = await ShiftHandover.create({
     tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, shiftLabel, shiftDate, summary,
