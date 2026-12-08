@@ -63,6 +63,8 @@ export const localeMessages = {
     "workspace.reviewsDesc": "Moderate verified guest feedback",
     "workspace.messages": "Guest messages",
     "workspace.messagesDesc": "Talk with travellers and guests",
+    "workspace.guestRequests": "Guest service desk",
+    "workspace.guestRequestsDesc": "Track and resolve guest requests",
     "workspace.setup": "Workspace setup",
     "workspace.setupDesc": "Organization and property",
     "workspace.staff": "Team & access",
