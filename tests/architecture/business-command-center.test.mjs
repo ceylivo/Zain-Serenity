@@ -11,7 +11,7 @@ test("financial entries are append-only, tenant scoped and idempotent", () => {
   assert.match(model, /immutable: true/);
   assert.match(model, /tenantId: 1, propertyId: 1, idempotencyKey: 1/);
   assert.match(route, /resolveTenantAccess/);
-  assert.match(route, /payment:manage/);
+  assert.match(route, /finance:manage/);
   assert.match(route, /Idempotency-Key/);
   assert.match(route, /Cache-Control.*private, no-store/);
 });
