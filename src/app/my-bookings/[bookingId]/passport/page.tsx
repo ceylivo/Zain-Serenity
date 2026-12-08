@@ -7,6 +7,7 @@ import Booking from "@/models/Booking";
 import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
 import RoomType from "@/models/RoomType";
+import StayCompanionRequests from "@/components/StayCompanionRequests";
 
 export const metadata = { title: "Stay Passport", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -106,6 +107,8 @@ export default async function StayPassportPage({ params }: PageProps) {
           </section>
 
           {booking.specialRequests && <section><h2 className="font-semibold text-[var(--foreground)]">Your special requests</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--muted)]">{booking.specialRequests}</p></section>}
+
+          {booking.status !== "cancelled" && booking.status !== "no_show" && <StayCompanionRequests bookingId={booking._id.toString()} />}
 
           <section className="rounded-2xl bg-[var(--surface-muted)] p-5">
             <h2 className="font-semibold text-[var(--foreground)]">Before you travel</h2>
