@@ -60,9 +60,9 @@ export default async function BookingInvoicePage({ params }: PageProps) {
     property: { name: property?.name || tenant?.name || "Accommodation property", address },
     guest: { name: booking.guestContact?.name || session.user.name || "Guest", email: booking.guestContact?.email || session.user.email || "" },
     roomName: room?.name || "Accommodation",
-    checkInLabel: date(new Date(booking.checkIn), timezone, locale),
-    checkOutLabel: date(new Date(booking.checkOut), timezone, locale),
-    nights: booking.pricing?.nights || Math.max(1, Math.round((new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86_400_000)),
+    checkInLabel: date(booking.checkIn, timezone, locale),
+    checkOutLabel: date(booking.checkOut, timezone, locale),
+    nights: booking.pricing?.nights || Math.max(1, Math.round((booking.checkOut.getTime() - booking.checkIn.getTime()) / 86_400_000)),
     guests: booking.guests,
     children: booking.children || 0,
     currency,
@@ -73,7 +73,7 @@ export default async function BookingInvoicePage({ params }: PageProps) {
     paidLabel: money(fromMinorUnits(paidNetMinor, currency), currency, locale),
     refundedLabel: money(fromMinorUnits(refundedMinor, currency), currency, locale),
     balanceLabel: money(fromMinorUnits(Math.max(0, totalMinor - paidNetMinor), currency), currency, locale),
-    payments: payments.map(item => ({ method: item.method, status: item.status, amountLabel: money(item.amount, item.currency, locale), currency: item.currency, reference: item.reference || "", createdAtLabel: date(new Date(item.createdAt), timezone, locale) })),
+    payments: payments.map(item => ({ method: item.method, status: item.status, amountLabel: money(item.amount, item.currency, locale), currency: item.currency, reference: item.reference || "", createdAtLabel: date(item.createdAt, timezone, locale) })),
   };
   return <InvoicePrintView data={data}/>;
 }
