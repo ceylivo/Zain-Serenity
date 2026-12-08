@@ -59,6 +59,12 @@ This register distinguishes implemented code from work that still requires imple
 - Verified-rating filters, current-page best-fit/rating/review sorting and ±1/±2-day availability suggestions are included. Stay-fit is a disclosed heuristic; flexible dates are suggestions only and are rechecked after selection.
 - Cross-currency price conversion or ranking is intentionally not performed.
 
+### Property guide and local stay information (PR #48)
+- Owner/property-manager-only property guide editor with bounded Wi-Fi credentials, arrival instructions, house rules, checkout steps, emergency contact, facility hours and owner-curated local recommendations.
+- Guide is served only to the authenticated booking owner when the reservation is confirmed or checked in; cancelled, pending and unrelated bookings cannot read it.
+- Tenant/property-scoped persistence, private no-store responses and audit logging on guide changes.
+- English and Urdu editor labels; guest passport displays the configured guide in the booking locale.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
@@ -66,7 +72,7 @@ The following work is not represented as complete by this delivery:
 - Advanced price/accommodation-type filters, global (cross-page) sorting, cheapest-total-stay flexible-date ranking and shareable collections remain outstanding. Exact published amenity filters, verified-rating filters, current-page sort modes, nearby-date availability suggestions and 2–4 property comparison are implemented in PR #46.
 - Full pricing breakdown, rate-plan policy display and property conversion redesign.
 - Booking change requests, group booking parent/child lifecycle, quotes, vouchers, signed QR validation and printable invoices.
-- Complete property guide, local guide, arrival/checkout timeline, offline-safe passport and verified review reminders.
+- Offline-safe passport, arrival/checkout timeline automation and verified review reminders. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
 - Housekeeping auto-assignment, workload balancing, inspection approvals and delayed-room alerts.
 - Maintenance categories, before/after media, cost records, repeat-issue tracking and resolution approvals.
