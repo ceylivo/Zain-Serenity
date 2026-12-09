@@ -40,7 +40,7 @@ type PaymentSettings = {
 type CreatedBooking = { _id: string; totalPrice: number; currency: string; status: string; paymentStatus: string; pricing?: { subtotal: number; taxes: number; discount: number; total: number; nightlyRates?: { date: string; amount: number }[] }; promotionCode?: string };
 type CreatedPayment = { _id: string; method: PaymentMethod; status: string; amount: number; currency: string };
 type Availability = { roomTypeId: string; available: boolean; minimumAvailable: number; nights: { date: string; availableRooms: number }[] };
-type RateEstimate = { ratePlanId: string; currency: string; taxRatePercent: number; nightlyRates: { date: string; amount: number; isOverride: boolean }[]; subtotal: number; taxes: number; total: number };
+type RateEstimate = { ratePlanId: string; from: string; to: string; currency: string; taxRatePercent: number; nightlyRates: { date: string; amount: number; isOverride: boolean }[]; subtotal: number; taxes: number; total: number };
 
 const methodLabelKeys: Record<PaymentMethod, LocaleMessageKey> = {
   bank_transfer: "payment.bank",
@@ -74,7 +74,6 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const [promotionCode, setPromotionCode] = useState("");
   const [availabilityState, setAvailabilityState] = useState<{ key: string; roomTypes: Availability[]; error: string }>({ key: "", roomTypes: [], error: "" });
   const [rateEstimate, setRateEstimate] = useState<RateEstimate | null>(null);
-  const [rateEstimateLoading, setRateEstimateLoading] = useState(false);
   const [rateEstimateError, setRateEstimateError] = useState("");
   const [booking, setBooking] = useState<CreatedBooking | null>(null);
   const [payment, setPayment] = useState<CreatedPayment | null>(null);
@@ -91,9 +90,8 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const selectedRate = availableRates.find((item) => item._id === ratePlanId);
 
   useEffect(() => {
-    if (!selectedRate || !checkIn || !checkOut || checkIn >= checkOut) { setRateEstimate(null); setRateEstimateError(""); return; }
+    if (!selectedRate || !checkIn || !checkOut || checkIn >= checkOut) return;
     const controller = new AbortController();
-    setRateEstimateLoading(true); setRateEstimateError("");
     const query = new URLSearchParams({ ratePlanId: selectedRate._id, from: checkIn, to: checkOut });
     void (async () => {
       try {
@@ -102,9 +100,10 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
         const body = await response.json() as { data?: RateEstimate; error?: { message?: string } };
         if (!response.ok) throw new Error(body.error?.message || "Unable to calculate date-specific rates.");
         setRateEstimate(body.data ?? null);
+        setRateEstimateError("");
       } catch (cause) {
         if (!controller.signal.aborted) { setRateEstimate(null); setRateEstimateError(cause instanceof Error ? cause.message : "Unable to calculate date-specific rates."); }
-      } finally { if (!controller.signal.aborted) setRateEstimateLoading(false); }
+      }
     })();
     return () => controller.abort();
   }, [selectedRate?._id, checkIn, checkOut, tenantSlug, propertySlug]);
@@ -327,9 +326,9 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
           </div>}
           <label className="block text-sm font-semibold text-slate-700">{t("booking.ratePlan")}<select value={ratePlanId} onChange={(event) => setRatePlanId(event.target.value)} required className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3">{availableRates.map((rate) => <option key={rate._id} value={rate._id}>{rate.name} · {money(rate.nightlyRate, rate.currency, locale)} / night · tax {rate.taxRatePercent}%</option>)}</select></label>
           {selectedRate && checkIn && checkOut && checkIn < checkOut && <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-900">{t("booking.estimatedTotal")}</h3>{rateEstimateLoading ? <Loader2 size={15} className="animate-spin"/> : null}</div>
-            {rateEstimateError ? <p role="alert" className="mt-2 text-xs text-rose-700">{rateEstimateError}</p> : null}
-            {rateEstimate ? <><div className="mt-3 space-y-2">{rateEstimate.nightlyRates.map(night => <div key={night.date} className="flex justify-between gap-3 text-xs"><span>{night.date}{night.isOverride ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">{t("booking.overriddenRate")}</span> : null}</span><strong>{money(night.amount, rateEstimate.currency, locale)}</strong></div>)}</div>
+            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-900">{t("booking.estimatedTotal")}</h3>{!rateEstimate || rateEstimate.ratePlanId !== selectedRate._id || rateEstimate.from !== checkIn || rateEstimate.to !== checkOut ? <Loader2 size={15} className="animate-spin"/> : null}</div>
+            {rateEstimateError && (!rateEstimate || rateEstimate.from !== checkIn || rateEstimate.to !== checkOut) ? <p role="alert" className="mt-2 text-xs text-rose-700">{rateEstimateError}</p> : null}
+            {rateEstimate && rateEstimate.ratePlanId === selectedRate._id && rateEstimate.from === checkIn && rateEstimate.to === checkOut ? <><div className="mt-3 space-y-2">{rateEstimate.nightlyRates.map(night => <div key={night.date} className="flex justify-between gap-3 text-xs"><span>{night.date}{night.isOverride ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">{t("booking.overriddenRate")}</span> : null}</span><strong>{money(night.amount, rateEstimate.currency, locale)}</strong></div>)}</div>
               <dl className="mt-3 space-y-1 border-t border-slate-200 pt-3 text-xs"><div className="flex justify-between"><dt>{t("booking.subtotal")}</dt><dd>{money(rateEstimate.subtotal, rateEstimate.currency, locale)}</dd></div><div className="flex justify-between"><dt>{t("booking.taxes")}</dt><dd>{money(rateEstimate.taxes, rateEstimate.currency, locale)}</dd></div><div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold"><dt>{t("booking.total")}</dt><dd>{money(rateEstimate.total, rateEstimate.currency, locale)}</dd></div></dl></> : null}
             <p className="mt-2 text-[10px] leading-5 text-slate-500">{t("booking.estimateNote")}</p>
           </div> : null}
