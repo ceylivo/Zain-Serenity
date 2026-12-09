@@ -80,6 +80,16 @@ test("public property directory and availability endpoints expose scoped, live M
       nightlyRate: 125, taxRatePercent: 0, isRefundable: true, isActive: true,
       minimumNights: 1,
     });
+    const inactiveRoom = await RoomType.create({
+      tenantId, propertyId: property._id, name: "Archived Room", slug: "archived-room",
+      description: "Inactive room must not affect public price sorting", baseNightlyRate: 1, currency: "PKR",
+      maxAdults: 2, maxChildren: 0, inventoryCount: 1, status: "inactive",
+    });
+    await RatePlan.create({
+      tenantId, propertyId: property._id, roomTypeId: inactiveRoom._id,
+      name: "Archived Rate", code: `ARCHIVE-${suffix.toUpperCase()}`, currency: "PKR",
+      nightlyRate: 1, taxRatePercent: 0, isRefundable: true, isActive: true, minimumNights: 1,
+    });
     const resort = await Property.create({
       tenantId, name: "Resort Test Property", slug: `resort-${suffix}`, description: "A higher priced resort fixture",
       accommodationType: "resort", status: "active", timezone: "UTC", locale: "en", currency: "PKR",
