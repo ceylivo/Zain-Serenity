@@ -145,6 +145,7 @@ export async function POST(request: Request, context: Context) {
       } else {
         conversation.lastMessageAt = new Date();
         conversation.lastMessagePreview = text.slice(0, 180);
+        if (isStaff) conversation.lastRespondedAt = new Date();
         await conversation.save({ session: dbSession });
       }
 
@@ -254,7 +255,10 @@ export async function PATCH(request: Request, context: Context) {
       }).select("_id").lean();
       if (!member) return fail("Assignee must be active staff with access to this property.", 422);
     }
-    const updated = await MessageConversation.findOneAndUpdate(scope, { $set: { assignedTo: assigneeId ? new mongoose.Types.ObjectId(assigneeId) : undefined } }, { new: true }).select("_id assignedTo").lean();
+    const assignmentUpdate = assigneeId
+      ? { $set: { assignedTo: new mongoose.Types.ObjectId(assigneeId) } }
+      : { $unset: { assignedTo: 1 } };
+    const updated = await MessageConversation.findOneAndUpdate(scope, assignmentUpdate, { new: true }).select("_id assignedTo").lean();
     if (!updated) return fail("This conversation could not be found.", 404);
     await writeAuditLog({ tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, actorUserId: new mongoose.Types.ObjectId(userId), action: "message.conversation_assigned", resourceType: "message_conversation", resourceId: updated._id.toString(), outcome: "success", metadata: { assignedTo: updated.assignedTo?.toString() ?? null } }, { required: true });
     return NextResponse.json({ data: { conversationId: updated._id.toString(), assignedTo: updated.assignedTo?.toString() ?? null } }, { headers: { "Cache-Control": "no-store" } });
