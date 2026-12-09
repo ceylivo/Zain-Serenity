@@ -161,13 +161,18 @@ export default function AdminGallery() {
   };
 
   const handleCategoryChange = async (id: string, newCategory: string) => {
-    const res = await fetch(`/api/admin/gallery/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ category: newCategory }),
-    });
-    if (res.ok) await fetchImages();
-    else setError("The image category could not be updated.");
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/gallery/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: newCategory }),
+      });
+      if (!res.ok) throw new Error("The image category could not be updated.");
+      await fetchImages();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The image category could not be updated.");
+    }
   };
 
   const startEditingCaption = (img: GalleryImage) => {
@@ -176,7 +181,7 @@ export default function AdminGallery() {
   };
 
   const saveCaption = async (id: string) => {
-    if (editCaption.trim() === "") return;
+    setError("");
     try {
       const res = await fetch(`/api/admin/gallery/${id}`, {
         method: "PATCH",
