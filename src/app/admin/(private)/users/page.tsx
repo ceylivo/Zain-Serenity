@@ -640,7 +640,7 @@ export default function AdminUsers() {
                     <td className="py-4 px-5">
                       <select
                         value={user.role}
-                        onChange={(e) => toggleRole(user._id, e.target.value)}
+                        onChange={(e) => toggleRole(user._id, e.target.value as UserType["role"])}
                         className="bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-2 py-1.5 focus:ring-2 focus:ring-cyan-200 outline-none cursor-pointer active:bg-cyan-50"
                       >
                         <option value="customer">Customer</option>
