@@ -63,7 +63,9 @@ test("maintenance work orders capture category and currency-safe cost estimates"
   assert.ok(model.includes("MAINTENANCE_CATEGORIES"));
   assert.ok(createRoute.includes("toMinorUnits"));
   assert.ok(createRoute.includes("estimatedCostMinor"));
+  assert.ok(createRoute.includes("costCurrency"));
   assert.ok(updateRoute.includes("resolutionApprovedBy"));
+  assert.ok(updateRoute.includes("order.costCurrency"));
   assert.ok(updateRoute.includes("RESOLUTION_APPROVAL_REQUIRED"));
   assert.ok(page.includes("Maintenance category"));
   assert.ok(page.includes("Actual cost (PKR)"));
