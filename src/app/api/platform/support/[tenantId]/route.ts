@@ -41,7 +41,7 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
     Property.find({ tenantId }).select("name slug status accommodationType address.city").sort({ createdAt: -1 }).limit(100).lean(),
     Booking.countDocuments({ tenantId }),
     GuestServiceRequest.countDocuments({ tenantId, status: { $nin: ["resolved", "closed"] } }),
-    HousekeepingTask.countDocuments({ tenantId, status: { $in: ["pending", "in_progress"] } }),
+    HousekeepingTask.countDocuments({ tenantId, status: { $in: ["open", "in_progress"] } }),
     MaintenanceWorkOrder.countDocuments({ tenantId, status: { $nin: ["completed", "cancelled"] } }),
     MessageConversation.countDocuments({ tenantId, status: "open" }),
   ]);
