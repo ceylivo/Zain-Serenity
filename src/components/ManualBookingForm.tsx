@@ -60,9 +60,7 @@ export default function ManualBookingForm({ tenantSlug, propertySlug, onCreated 
   }, [base]);
 
   const roomRates = useMemo(() => rates.filter(rate => rate.roomTypeId === roomTypeId), [rates, roomTypeId]);
-  useEffect(() => {
-    if (roomRates.length && !roomRates.some(rate => rate._id === ratePlanId)) setRatePlanId(roomRates[0]._id);
-  }, [roomRates, ratePlanId]);
+  const selectedRatePlanId = roomRates.some(rate => rate._id === ratePlanId) ? ratePlanId : roomRates[0]?._id ?? "";
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setNotice("");
@@ -72,7 +70,7 @@ export default function ManualBookingForm({ tenantSlug, propertySlug, onCreated 
     try {
       const response = await fetch(`${base}/bookings/manual`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guestName, guestEmail, guestPhone, bookingSource: source, roomTypeId, ratePlanId, checkIn, checkOut, guests: Number(guests), children: Number(children), specialRequests: requests }),
+        body: JSON.stringify({ guestName, guestEmail, guestPhone, bookingSource: source, roomTypeId, ratePlanId: selectedRatePlanId, checkIn, checkOut, guests: Number(guests), children: Number(children), specialRequests: requests }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Reservation could not be recorded.");
@@ -93,7 +91,7 @@ export default function ManualBookingForm({ tenantSlug, propertySlug, onCreated 
       <label className="text-sm font-medium">Guest phone<input type="tel" maxLength={40} value={guestPhone} onChange={event=>setGuestPhone(event.target.value)} className={field} placeholder="+92…"/></label>
       <label className="text-sm font-medium">Reservation source<select value={source} onChange={event=>setSource(event.target.value)} className={field}><option value="walk_in">Walk-in</option><option value="phone">Phone call</option><option value="whatsapp">WhatsApp</option><option value="other_channel">Another booking platform</option></select></label>
       <label className="text-sm font-medium">Room type<select required value={roomTypeId} onChange={event=>setRoomTypeId(event.target.value)} className={field}><option value="">Choose room type</option>{rooms.map(room=><option key={room._id} value={room._id}>{room.name}</option>)}</select></label>
-      <label className="text-sm font-medium">Rate plan<select required value={ratePlanId} onChange={event=>setRatePlanId(event.target.value)} className={field}><option value="">Choose rate plan</option>{roomRates.map(rate=><option key={rate._id} value={rate._id}>{rate.name} · {rate.currency} {rate.nightlyRate.toLocaleString()}/night</option>)}</select></label>
+      <label className="text-sm font-medium">Rate plan<select required value={selectedRatePlanId} onChange={event=>setRatePlanId(event.target.value)} className={field}><option value="">Choose rate plan</option>{roomRates.map(rate=><option key={rate._id} value={rate._id}>{rate.name} · {rate.currency} {rate.nightlyRate.toLocaleString()}/night</option>)}</select></label>
       <label className="text-sm font-medium">Check-in<input required type="date" min={localDate(new Date())} value={checkIn} onChange={event=>setCheckIn(event.target.value)} className={field}/></label>
       <label className="text-sm font-medium">Check-out<input required type="date" min={checkIn || localDate(new Date())} value={checkOut} onChange={event=>setCheckOut(event.target.value)} className={field}/></label>
       <label className="text-sm font-medium">Adults<input required type="number" min={1} max={30} value={guests} onChange={event=>setGuests(event.target.value)} className={field}/></label>
