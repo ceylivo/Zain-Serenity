@@ -40,6 +40,7 @@ type PaymentSettings = {
 type CreatedBooking = { _id: string; totalPrice: number; currency: string; status: string; paymentStatus: string; pricing?: { subtotal: number; taxes: number; discount: number; total: number; nightlyRates?: { date: string; amount: number }[] }; promotionCode?: string };
 type CreatedPayment = { _id: string; method: PaymentMethod; status: string; amount: number; currency: string };
 type Availability = { roomTypeId: string; available: boolean; minimumAvailable: number; nights: { date: string; availableRooms: number }[] };
+type RateEstimate = { ratePlanId: string; currency: string; taxRatePercent: number; nightlyRates: { date: string; amount: number; isOverride: boolean }[]; subtotal: number; taxes: number; total: number };
 
 const methodLabelKeys: Record<PaymentMethod, LocaleMessageKey> = {
   bank_transfer: "payment.bank",
@@ -72,6 +73,9 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const [specialRequests, setSpecialRequests] = useState("");
   const [promotionCode, setPromotionCode] = useState("");
   const [availabilityState, setAvailabilityState] = useState<{ key: string; roomTypes: Availability[]; error: string }>({ key: "", roomTypes: [], error: "" });
+  const [rateEstimate, setRateEstimate] = useState<RateEstimate | null>(null);
+  const [rateEstimateLoading, setRateEstimateLoading] = useState(false);
+  const [rateEstimateError, setRateEstimateError] = useState("");
   const [booking, setBooking] = useState<CreatedBooking | null>(null);
   const [payment, setPayment] = useState<CreatedPayment | null>(null);
   const [method, setMethod] = useState<PaymentMethod | "">("");
@@ -86,6 +90,24 @@ export default function BookingFlow({ tenantSlug, propertySlug }: { tenantSlug: 
   const availableRates = rates.filter((item) => item.roomTypeId === roomTypeId);
   const selectedRate = availableRates.find((item) => item._id === ratePlanId);
 
+  useEffect(() => {
+    if (!selectedRate || !checkIn || !checkOut || checkIn >= checkOut) { setRateEstimate(null); setRateEstimateError(""); return; }
+    const controller = new AbortController();
+    setRateEstimateLoading(true); setRateEstimateError("");
+    const query = new URLSearchParams({ ratePlanId: selectedRate._id, from: checkIn, to: checkOut });
+    void (async () => {
+      try {
+        const endpoint = "/api/public/tenants/" + encodeURIComponent(tenantSlug) + "/properties/" + encodeURIComponent(propertySlug) + "/rate-calendar?" + query.toString();
+        const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
+        const body = await response.json() as { data?: RateEstimate; error?: { message?: string } };
+        if (!response.ok) throw new Error(body.error?.message || "Unable to calculate date-specific rates.");
+        setRateEstimate(body.data ?? null);
+      } catch (cause) {
+        if (!controller.signal.aborted) { setRateEstimate(null); setRateEstimateError(cause instanceof Error ? cause.message : "Unable to calculate date-specific rates."); }
+      } finally { if (!controller.signal.aborted) setRateEstimateLoading(false); }
+    })();
+    return () => controller.abort();
+  }, [selectedRate?._id, checkIn, checkOut, tenantSlug, propertySlug]);
   useEffect(() => {
     let active = true;
     const load = async () => {
