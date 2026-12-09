@@ -155,57 +155,49 @@ const storyChapters = [
 /* ────────────────────────────────────
    Ambient orbs & particles (neutral colors – no green glow)
    ──────────────────────────────────── */
+const ambientOrbs = [
+  { size: 148, left: "8%", top: "14%", duration: 18, delay: 1, color: "bg-gray-200/20" },
+  { size: 112, left: "28%", top: "62%", duration: 22, delay: 4, color: "bg-gray-300/15" },
+  { size: 176, left: "54%", top: "20%", duration: 26, delay: 2, color: "bg-gray-200/20" },
+  { size: 96, left: "76%", top: "54%", duration: 16, delay: 7, color: "bg-gray-300/15" },
+  { size: 132, left: "91%", top: "12%", duration: 24, delay: 5, color: "bg-gray-200/20" },
+  { size: 104, left: "42%", top: "82%", duration: 20, delay: 3, color: "bg-gray-300/15" },
+];
+
 function AmbientOrbs() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  const orbs = useMemo(() => {
-    if (!ready) return [];
-    return Array.from({ length: 6 }).map(() => ({
-      size: 80 + Math.random() * 120,
-      left: `${Math.random() * 100}%`,
-      top: `${Math.random() * 100}%`,
-      duration: 12 + Math.random() * 18,
-      delay: Math.random() * 10,
-      color: Math.random() > 0.5 ? "bg-gray-200/20" : "bg-gray-300/15", // neutral
-    }));
-  }, [ready]);
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      {orbs.map((o, i) => (
+      {ambientOrbs.map((orb, index) => (
         <motion.div
-          key={i}
-          className={`absolute rounded-full blur-3xl ${o.color}`}
-          style={{ width: o.size, height: o.size, left: o.left, top: o.top }}
+          key={index}
+          className={`absolute rounded-full blur-3xl ${orb.color}`}
+          style={{ width: orb.size, height: orb.size, left: orb.left, top: orb.top }}
           animate={{ scale: [1, 1.4, 1], x: [0, 30, -20, 0], y: [0, -20, 30, 0], rotate: [0, 15, -10, 0] }}
-          transition={{ duration: o.duration, repeat: Infinity, delay: o.delay, ease: "easeInOut" }}
+          transition={{ duration: orb.duration, repeat: Infinity, delay: orb.delay, ease: "easeInOut" }}
         />
       ))}
     </div>
   );
 }
 
+const floatingParticles = Array.from({ length: 25 }, (_, index) => ({
+  left: `${(index * 37) % 100}%`,
+  size: 2 + (index % 5),
+  duration: 6 + (index % 7) * 2,
+  delay: (index % 10) * 1.5,
+  yDrift: -(250 + (index % 6) * 110),
+}));
+
 function FloatingParticles() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  const particles = useMemo(() => {
-    if (!ready) return [];
-    return Array.from({ length: 25 }).map(() => ({
-      left: `${Math.random() * 100}%`,
-      size: 2 + Math.random() * 6,
-      duration: 6 + Math.random() * 12,
-      delay: Math.random() * 15,
-      yDrift: -(window.innerHeight * (0.5 + Math.random())),
-    }));
-  }, [ready]);
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      {particles.map((p, i) => (
+      {floatingParticles.map((particle, index) => (
         <motion.div
-          key={i}
-          className="absolute rounded-full bg-gray-400/40" // neutral
-          style={{ left: p.left, bottom: "-5%", width: p.size, height: p.size }}
-          animate={{ y: [0, p.yDrift], opacity: [0.6, 0.2], scale: [0.8, 1.6] }}
-          transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: "linear" }}
+          key={index}
+          className="absolute rounded-full bg-gray-400/40"
+          style={{ left: particle.left, bottom: "-5%", width: particle.size, height: particle.size }}
+          animate={{ y: [0, particle.yDrift], opacity: [0.6, 0.2], scale: [0.8, 1.6] }}
+          transition={{ duration: particle.duration, repeat: Infinity, delay: particle.delay, ease: "linear" }}
         />
       ))}
     </div>
