@@ -51,6 +51,8 @@ Configure secrets through the Cloudflare dashboard or `wrangler secret put`, nev
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (only while Cloudinary remains the chosen media provider)
 - `CRON_SECRET` (only if a trusted scheduler is configured to invoke protected maintenance/review reminder jobs)
 
+The current Vinext compatibility scan reports `next-auth` as incompatible because it relies on Next.js API route internals. Do not treat a successful Worker bundle as proof that authentication works: migrate the auth/session layer to a Workerd-compatible implementation (the scanner recommends Better Auth), then run login, callback, session refresh, logout, password reset, verification, tenant-role and authorization tests on Workerd before deployment.
+
 Test Nodemailer SMTP and Cloudinary SDK compatibility in Workerd. If either relies on unsupported Node socket/native behavior, replace it with a signed HTTPS upload/API integration before enabling that feature.
 
 ## Deploy
