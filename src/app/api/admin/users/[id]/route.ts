@@ -31,6 +31,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (body.role !== undefined && session.user.id === id) {
     return NextResponse.json({ error: "You cannot change your own legacy account role." }, { status: 409 });
   }
+  if (body.isVerified === false && session.user.id === id) {
+    return NextResponse.json({ error: "You cannot revoke your own platform-owner account." }, { status: 409 });
+  }
   const update: Record<string, unknown> = {};
   if (body.role !== undefined) {
     if (body.role !== "admin" && body.role !== "customer") {
@@ -48,6 +51,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "No supported user fields were supplied." }, { status: 422 });
   }
   await dbConnect();
+  if (body.isVerified === false) {
+    const target = await User.findById(id).select("email platformRole isVerified").lean();
+    if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
+    if (target.isVerified && getPlatformRole(target) === "owner") {
+      const activeOwners = await User.find({ isVerified: true }).select("email platformRole").lean();
+      if (activeOwners.filter(owner => getPlatformRole(owner) === "owner").length <= 1) {
+        return NextResponse.json({ error: "The last active platform owner cannot be deactivated." }, { status: 409 });
+      }
+    }
+  }
   const updateOperation: Record<string, unknown> = { $set: update };
   if (body.isVerified === false) {
     updateOperation.$inc = { tokenVersion: 1 };
