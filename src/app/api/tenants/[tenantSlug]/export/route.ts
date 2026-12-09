@@ -48,7 +48,7 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
 
   const filter = { tenantId: tenant._id };
   const [properties, memberships, roomTypes, physicalRooms, ratePlans, inventoryDays, inventoryBlocks, bookings, payments, refunds, financialEntries, cashierCloses, guestRequests, housekeepingTasks, maintenanceOrders, conversations, messages, handovers, reviews, guestProfiles, promotions, promotionRedemptions, propertyGuides, auditLogs] = await Promise.all([
-    Property.find(filter).select("name slug description accommodationType status timezone locale currency address checkInTime checkOutTime createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
+    Property.find(filter).select("name slug description accommodationType status timezone locale currency address checkInTime checkOutTime invoiceProfile.legalName invoiceProfile.taxRegistrationLabel invoiceProfile.taxRegistrationNumber invoiceProfile.taxJurisdiction invoiceProfile.invoicePrefix invoiceProfile.footerNote createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     Membership.find(filter).select("userId role status propertyIds invitedBy acceptedAt createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     RoomType.find(filter).select("propertyId name slug description baseNightlyRate currency maxAdults maxChildren inventoryCount amenities images status createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     PhysicalRoom.find(filter).select("propertyId roomTypeId roomNumber floor status notes createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
