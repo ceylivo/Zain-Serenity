@@ -63,7 +63,7 @@ export default function WorkspaceFinancePage() {
       if (!response.ok) throw new Error(body.error?.message || "Properties could not be loaded.");
       const items = (body.data || []) as Property[];
       setProperties(items);
-      if (items[0]) setPropertySlug(items[0].slug);
+      if (items[0]) { setPropertySlug(items[0].slug); if (items[0].currency) setCurrency(items[0].currency); }
     }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load properties."); });
     return () => controller.abort();
   }, [tenantSlug]);
