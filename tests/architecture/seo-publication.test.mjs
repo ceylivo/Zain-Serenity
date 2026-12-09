@@ -33,8 +33,10 @@ test("property pages publish property-specific canonical, Open Graph and Twitter
 });
 
 test("canonical metadata follows the configured deployment origin", () => {
-  assert.match(layout, /metadataBase: new URL\(process\.env\.NEXT_PUBLIC_BASE_URL/);
-  assert.match(layout, /url: process\.env\.NEXT_PUBLIC_BASE_URL/);
+  assert.match(layout, /const canonicalOrigin = process\.env\.NEXT_PUBLIC_BASE_URL/);
+  assert.match(layout, /metadataBase: new URL\(canonicalOrigin\)/);
+  assert.match(layout, /url: canonicalOrigin/);
+  assert.doesNotMatch(layout, /vercel\.app/);
 });
 
 test("analytics is not loaded without an explicit GA4 measurement ID", () => {
