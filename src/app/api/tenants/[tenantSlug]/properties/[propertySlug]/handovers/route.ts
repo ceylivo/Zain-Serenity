@@ -24,7 +24,7 @@ export async function GET(_request: Request, context: Context) {
   const auth = await resolve(context);
   if ("response" in auth) return auth.response;
   const items = await ShiftHandover.find({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId })
-    .select("shiftLabel shiftDate summary outstandingItems status createdBy acknowledgedBy acknowledgedAt closedBy closedAt createdAt updatedAt")
+    .select("shiftLabel shiftDate summary outstandingItems attendanceNotes status createdBy acknowledgedBy acknowledgedAt closedBy closedAt createdAt updatedAt")
     .sort({ shiftDate: -1, createdAt: -1 }).limit(60).lean();
   return NextResponse.json({ data: items }, { headers: { "Cache-Control": "private, no-store" } });
 }
@@ -38,6 +38,15 @@ export async function POST(request: Request, context: Context) {
   const shiftDate = typeof body.shiftDate === "string" ? body.shiftDate : "";
   const summary = typeof body.summary === "string" ? body.summary.trim() : "";
   const rawItems = Array.isArray(body.outstandingItems) ? body.outstandingItems : [];
+  const rawAttendance = Array.isArray(body.attendanceNotes) ? body.attendanceNotes : [];
+  if (rawAttendance.length > 30) return fail("A handover can record at most 30 attendance notes.", 422);
+  const attendanceNotes: { staffName: string; status: "present" | "late" | "absent" | "leave"; note: string; recordedBy: mongoose.Types.ObjectId; recordedAt: Date }[] = [];
+  for (const item of rawAttendance) {
+    if (!isRecord(item) || typeof item.staffName !== "string" || item.staffName.trim().length < 2 || item.staffName.length > 80 ||
+        !["present", "late", "absent", "leave"].includes(String(item.status)) ||
+        (item.note !== undefined && (typeof item.note !== "string" || item.note.length > 300))) return fail("Attendance notes need a staff name, valid attendance status and a note up to 300 characters.", 422);
+    attendanceNotes.push({ staffName: item.staffName.trim(), status: item.status as "present" | "late" | "absent" | "leave", note: typeof item.note === "string" ? item.note.trim() : "", recordedBy: new mongoose.Types.ObjectId(auth.session.user.id), recordedAt: new Date() });
+  }
   if (shiftLabel.length < 2 || shiftLabel.length > 60 || !/^\d{4}-\d{2}-\d{2}$/.test(shiftDate) ||
       !Number.isFinite(Date.parse(shiftDate + "T00:00:00Z")) || summary.length < 2 || summary.length > 2000 || rawItems.length > 50) {
     return fail("Provide a shift label, valid date, summary and at most 50 outstanding items.", 422);
@@ -54,9 +63,9 @@ export async function POST(request: Request, context: Context) {
   }
   const handover = await ShiftHandover.create({
     tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, shiftLabel, shiftDate, summary,
-    outstandingItems, createdBy: new mongoose.Types.ObjectId(auth.session.user.id),
+    outstandingItems, attendanceNotes, createdBy: new mongoose.Types.ObjectId(auth.session.user.id),
   });
-  await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId: new mongoose.Types.ObjectId(auth.session.user.id), action: "operations.shift_handover.created", resourceType: "shift_handover", resourceId: handover._id.toString(), outcome: "success", metadata: { shiftLabel, shiftDate, outstandingCount: outstandingItems.length } });
+  await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId: new mongoose.Types.ObjectId(auth.session.user.id), action: "operations.shift_handover.created", resourceType: "shift_handover", resourceId: handover._id.toString(), outcome: "success", metadata: { shiftLabel, shiftDate, outstandingCount: outstandingItems.length, attendanceCount: attendanceNotes.length } });
   return NextResponse.json({ data: handover }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
 export async function PATCH(request: Request, context: Context) {
