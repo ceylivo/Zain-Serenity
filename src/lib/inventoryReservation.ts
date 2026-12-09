@@ -7,6 +7,7 @@ import Booking from "@/models/Booking";
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
 import RatePlan from "@/models/RatePlan";
+import RateCalendarOverride from "@/models/RateCalendarOverride";
 import Promotion from "@/models/Promotion";
 import PromotionRedemption from "@/models/PromotionRedemption";
 import { calculatePromotionDiscount } from "@/lib/promotionPricing";
@@ -102,11 +103,22 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
   let taxes: number;
   let discount: number;
   let total: number;
+  let nightlyRates: { date: string; amount: number }[] = [];
   try {
-    const nightlyMinor = toMinorUnits(rate.nightlyRate, rate.currency);
-    if (nightlyMinor < 0) throw new RangeError("Nightly rate cannot be negative.");
-    const subtotalMinor = nightlyMinor * nights.length;
-    if (!Number.isSafeInteger(subtotalMinor)) throw new RangeError("Stay amount exceeds the safe calculation range.");
+    const baseNightlyMinor = toMinorUnits(rate.nightlyRate, rate.currency);
+    if (baseNightlyMinor < 0) throw new RangeError("Nightly rate cannot be negative.");
+    const overrides = await RateCalendarOverride.find({
+      tenantId: input.tenantId, propertyId: input.propertyId, ratePlanId, date: { $in: nights },
+    }).select("date nightlyRateMinor currency").lean();
+    const overrideByDate = new Map(overrides.map(item => [item.date, item]));
+    const nightlyAmounts = nights.map(date => {
+      const override = overrideByDate.get(date);
+      if (override && override.currency !== rate.currency) throw new RangeError("Rate calendar currency no longer matches the rate plan.");
+      return { date, amountMinor: override?.nightlyRateMinor ?? baseNightlyMinor };
+    });
+    const subtotalMinor = nightlyAmounts.reduce((sum, item) => sum + item.amountMinor, 0);
+    if (!Number.isSafeInteger(subtotalMinor) || nightlyAmounts.some(item => !Number.isSafeInteger(item.amountMinor) || item.amountMinor < 0)) throw new RangeError("Stay amount exceeds the safe calculation range.");
+    nightlyRates = nightlyAmounts.map(item => ({ date: item.date, amount: fromMinorUnits(item.amountMinor, rate.currency) }));
     const promotionPrice = promotion
       ? calculatePromotionDiscount(subtotalMinor, {
           discountType: promotion.discountType, value: promotion.value,
@@ -203,7 +215,7 @@ export async function createInventoryBooking(input: CreateInventoryBookingInput)
         roomId: roomTypeId.toString(), roomTypeId, ratePlanId,
         checkIn: input.checkIn, checkOut: input.checkOut, guests: input.guests, children: input.children,
         specialRequests: input.specialRequests ?? "", bookingSource: input.bookingSource ?? "online", guestContact: input.guestContact, createdByUserId: input.createdByUserId ? new mongoose.Types.ObjectId(input.createdByUserId) : undefined, totalPrice: total, currency: rate.currency,
-        pricing: { nights: nights.length, subtotal, taxes, discount, total },
+        pricing: { nights: nights.length, subtotal, taxes, discount, total, nightlyRates },
         promotionId: promotion?._id,
         promotionCode: promotion?.code,
         paymentStatus: "unpaid", status: "pending",
