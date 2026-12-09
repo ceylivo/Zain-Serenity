@@ -45,12 +45,19 @@ export async function GET() {
   const auth = await platformAdmin();
   if ("response" in auth) return auth.response;
   await dbConnect();
-  const images = await GalleryImage.find({})
-    .select("_id url caption category createdAt")
-    .sort({ createdAt: -1, _id: -1 })
-    .limit(500)
-    .lean();
-  return NextResponse.json(images, { headers: { "Cache-Control": "private, no-store" } });
+  const [images, total] = await Promise.all([
+    GalleryImage.find({})
+      .select("_id url caption category createdAt")
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(500)
+      .lean(),
+    GalleryImage.countDocuments({}),
+  ]);
+  return NextResponse.json(images, { headers: {
+    "Cache-Control": "private, no-store",
+    "X-Gallery-Truncated": total > 500 ? "true" : "false",
+    "X-Gallery-Total": String(total),
+  } });
 }
 
 export async function POST(request: Request) {
