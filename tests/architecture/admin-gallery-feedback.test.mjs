@@ -22,6 +22,8 @@ test("gallery API bounds reads, validates uploads, cleans orphaned media and aud
   const mutation = await readFile(new URL("../../src/app/api/admin/gallery/[id]/route.ts", import.meta.url), "utf8");
   const model = await readFile(new URL("../../src/models/GalleryImage.ts", import.meta.url), "utf8");
   assert.match(upload, /\.limit\(500\)/);
+  assert.match(upload, /X-Gallery-Truncated/);
+  assert.match(page, /galleryTruncated/);
   assert.match(upload, /rateLimit\("platform-gallery-upload:/);
   assert.match(upload, /ALLOWED_CATEGORIES\.includes/);
   assert.match(upload, /publicId: uploaded\.publicId/);
