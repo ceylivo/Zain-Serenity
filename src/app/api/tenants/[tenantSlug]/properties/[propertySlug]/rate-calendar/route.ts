@@ -106,3 +106,44 @@ export async function POST(request: Request, context: Context) {
   } finally { await dbSession.endSession(); }
   return NextResponse.json({ data: { ratePlanId, from, to, nightsUpdated: dates.length, nightlyRate: fromMinorUnits(nightlyRateMinor, ratePlan.currency), currency: ratePlan.currency } }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
+
+export async function DELETE(request: Request, context: Context) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return fail("UNAUTHENTICATED", "Authentication required.", 401);
+  const { tenantSlug, propertySlug } = await context.params;
+  const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "inventory:manage" });
+  if (!access.ok || !access.propertyId) return fail("FORBIDDEN", "Rate calendar management access denied.", 403);
+  let body: unknown;
+  try { body = await request.json(); } catch { return fail("INVALID_JSON", "Request body must be valid JSON.", 400); }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return fail("VALIDATION_ERROR", "A JSON object is required.", 422);
+  const data = body as Record<string, unknown>;
+  const ratePlanId = readString(data.ratePlanId, { min: 24, max: 24 });
+  const from = readString(data.from, { min: 10, max: 10 });
+  const to = readString(data.to, { min: 10, max: 10 });
+  if (!ratePlanId || !mongoose.isValidObjectId(ratePlanId) || !from || !to || !isValidDateOnly(from) || !isValidDateOnly(to) || from > to) return fail("VALIDATION_ERROR", "Provide a rate plan and valid date range.", 422);
+  const dates = dateKeys(from, to);
+  if (dates.length > 90) return fail("DATE_RANGE_TOO_LARGE", "Rate calendar reset is limited to 90 nights.", 422);
+  await dbConnect();
+  const ratePlan = await RatePlan.findOne({ _id: new mongoose.Types.ObjectId(ratePlanId), tenantId: access.tenantId, propertyId: access.propertyId }).select("_id").lean();
+  if (!ratePlan) return fail("RATE_PLAN_NOT_FOUND", "Rate plan was not found in this property.", 404);
+  const dbSession = await mongoose.startSession();
+  let deletedCount = 0;
+  try {
+    await dbSession.withTransaction(async () => {
+      const result = await RateCalendarOverride.deleteMany({
+        tenantId: access.tenantId, propertyId: access.propertyId, ratePlanId: ratePlan._id, date: { $in: dates },
+      }, { session: dbSession });
+      deletedCount = result.deletedCount ?? 0;
+      await writeAuditLog({
+        tenantId: access.tenantId, propertyId: access.propertyId, actorUserId: new mongoose.Types.ObjectId(session.user.id),
+        action: "inventory.rate_calendar.overrides_removed", resourceType: "rate_calendar",
+        resourceId: ratePlan._id.toString(), outcome: "success",
+        metadata: { ratePlanId, from, to, deletedCount },
+      }, { session: dbSession, required: true });
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
+  } catch (error) {
+    console.error("Rate calendar override removal failed", error);
+    return fail("RATE_CALENDAR_DELETE_FAILED", "The rate calendar override could not be removed.", 500);
+  } finally { await dbSession.endSession(); }
+  return NextResponse.json({ data: { deletedCount, ratePlanId, from, to } }, { headers: { "Cache-Control": "private, no-store" } });
+}
