@@ -43,6 +43,7 @@ export async function PATCH(request: Request, context: Context) {
   const allowedFields = new Set(["legalName", "taxRegistrationLabel", "taxRegistrationNumber", "taxJurisdiction", "invoicePrefix", "footerNote"]);
   if (Object.keys(body).some(key => !allowedFields.has(key))) return fail("The request contains unsupported invoice profile fields.", 422);
   const fieldLimits: Record<string, number> = { legalName: 160, taxRegistrationLabel: 60, taxRegistrationNumber: 80, taxJurisdiction: 100, invoicePrefix: 12, footerNote: 500 };
+  if (Object.keys(fieldLimits).some(key => body[key] !== undefined && typeof body[key] !== "string")) return fail("Invoice profile fields must be text values.", 422);
   if (Object.entries(fieldLimits).some(([key, max]) => typeof body[key] === "string" && (body[key] as string).trim().length > max)) return fail("One or more invoice profile fields exceed their allowed length.", 422);
   const legalName = readString(body.legalName, { max: 160 }) ?? "";
   const taxRegistrationLabel = readString(body.taxRegistrationLabel, { max: 60 }) ?? "";
