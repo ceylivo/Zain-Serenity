@@ -36,9 +36,12 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
       setCurrentPage(0);
     };
 
-    handleResize();
+    const frame = window.requestAnimationFrame(handleResize);
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   // Chunk rooms into pages
@@ -54,21 +57,16 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
   const totalPages = pages.length;
   const showStatic = rooms.length <= itemsPerPage;
 
-  // Reset current page if out of range when rooms change
-  useEffect(() => {
-    if (currentPage >= totalPages) {
-      setCurrentPage(0);
-    }
-  }, [totalPages, currentPage]);
+  const safeCurrentPage = Math.max(0, Math.min(currentPage, Math.max(totalPages - 1, 0)));
 
   const goToPage = (pageIndex: number) => {
     if (pageIndex < 0 || pageIndex >= totalPages) return;
-    setDirection(pageIndex > currentPage ? 1 : -1);
+    setDirection(pageIndex > safeCurrentPage ? 1 : -1);
     setCurrentPage(pageIndex);
   };
 
-  const nextPage = () => goToPage(currentPage + 1);
-  const prevPage = () => goToPage(currentPage - 1);
+  const nextPage = () => goToPage(safeCurrentPage + 1);
+  const prevPage = () => goToPage(safeCurrentPage - 1);
 
   // Touch swipe handlers
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -165,18 +163,18 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
           <div className="flex md:hidden items-center justify-between gap-3 mb-4">
             <button
               onClick={prevPage}
-              disabled={currentPage === 0}
+              disabled={safeCurrentPage === 0}
               className="flex items-center gap-1 px-3 py-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md hover:bg-white hover:scale-105 transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
               <ChevronLeft className="w-4 h-4 text-teal-600" />
               <span className="text-xs font-medium text-gray-700">Prev</span>
             </button>
             <span className="text-xs font-medium text-gray-500 tabular-nums">
-              {currentPage + 1} / {totalPages}
+              {safeCurrentPage + 1} / {totalPages}
             </span>
             <button
               onClick={nextPage}
-              disabled={currentPage >= totalPages - 1}
+              disabled={safeCurrentPage >= totalPages - 1}
               className="flex items-center gap-1 px-3 py-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md hover:bg-white hover:scale-105 transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
               <span className="text-xs font-medium text-gray-700">Next</span>
@@ -186,7 +184,7 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
 
           <AnimatePresence initial={false} custom={direction} mode="popLayout">
             <motion.div
-              key={currentPage}
+              key={safeCurrentPage}
               custom={direction}
               variants={slideVariants}
               initial="enter"
@@ -198,14 +196,14 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
               }}
               className={`${gridClasses} w-full`}
             >
-              {pages[currentPage].map((room, idx) => (
+              {pages[safeCurrentPage].map((room, idx) => (
                 <RoomCard key={room._id} room={room} index={idx} />
               ))}
             </motion.div>
           </AnimatePresence>
 
           {/* Navigation Arrows - desktop only */}
-          {currentPage > 0 && (
+          {safeCurrentPage > 0 && (
             <button
               onClick={prevPage}
               aria-label="Previous rooms"
@@ -214,7 +212,7 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
               <ChevronLeft className="w-5 h-5 md:w-6 md:h-6 text-teal-600" />
             </button>
           )}
-          {currentPage < totalPages - 1 && (
+          {safeCurrentPage < totalPages - 1 && (
             <button
               onClick={nextPage}
               aria-label="Next rooms"
@@ -227,12 +225,12 @@ export default function FeaturedRoomsCarousel({ rooms }: { rooms: RoomData[] }) 
           {/* Modern Progress Bar + Page Indicator */}
           <div className="mt-8 flex items-center justify-center gap-4">
             <span className="hidden md:inline text-xs font-medium text-gray-500 tabular-nums">
-              {currentPage + 1} / {totalPages}
+              {safeCurrentPage + 1} / {totalPages}
             </span>
             <div className="relative w-40 md:w-56 h-1.5 bg-gray-200 rounded-full overflow-hidden">
               <motion.div
                 className="absolute left-0 top-0 h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full"
-                animate={{ width: `${((currentPage + 1) / totalPages) * 100}%` }}
+                animate={{ width: `${((safeCurrentPage + 1) / totalPages) * 100}%` }}
                 transition={{ duration: 0.3, ease: "easeOut" }}
               />
             </div>
