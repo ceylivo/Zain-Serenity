@@ -513,6 +513,7 @@ export default function AdminBookings() {
               <Calendar size={16} className="text-cyan-600 shrink-0" />
               <input
                 type="date"
+                max={endDate || undefined}
                 value={startDate}
                 onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
@@ -524,6 +525,7 @@ export default function AdminBookings() {
               <Calendar size={16} className="text-cyan-600 shrink-0" />
               <input
                 type="date"
+                min={startDate || undefined}
                 value={endDate}
                 onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
