@@ -12,6 +12,7 @@ type Grant = {
   expiresAt: string;
   revokedAt?: string | null;
   createdAt: string;
+  active: boolean;
 };
 
 export default function PlatformSupportConsole({ tenants, maintainers, initialGrants }: { tenants: Option[]; maintainers: Option[]; initialGrants: Grant[] }) {
@@ -34,9 +35,10 @@ export default function PlatformSupportConsole({ tenants, maintainers, initialGr
       });
       const body = await response.json();
       if (!response.ok || !body.data) throw new Error(body.error?.message ?? body.error ?? "Support grant could not be created.");
+      const created = body.data as { id: string; tenant: Option; grantedTo: Option; expiresAt: string; createdAt: string };
+      setGrants(current => [{ id: created.id, tenant: created.tenant, grantedTo: created.grantedTo, reason, expiresAt: created.expiresAt, createdAt: created.createdAt, active: true }, ...current].slice(0, 50));
       setNotice("Read-only support access granted. The maintainer's access expires automatically.");
       setReason("");
-      window.location.reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Support grant could not be created.");
     } finally { setBusy(false); }
@@ -49,7 +51,7 @@ export default function PlatformSupportConsole({ tenants, maintainers, initialGr
       const response = await fetch("/api/platform/support-grants/" + grantId, { method: "PATCH" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Support grant could not be revoked.");
-      setGrants(current => current.map(grant => grant.id === grantId ? { ...grant, revokedAt: new Date().toISOString() } : grant));
+      setGrants(current => current.map(grant => grant.id === grantId ? { ...grant, active: false, revokedAt: new Date().toISOString() } : grant));
       setNotice("Support access revoked immediately.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Support grant could not be revoked.");
@@ -72,7 +74,7 @@ export default function PlatformSupportConsole({ tenants, maintainers, initialGr
     <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
       <div className="border-b border-[var(--border)] px-5 py-4"><h2 className="font-semibold">Recent support grants</h2><p className="mt-1 text-xs text-[var(--muted)]">The latest 50 grants, including expired and revoked records.</p></div>
       <div className="divide-y divide-[var(--border)]">{grants.length ? grants.map(grant => {
-        const active = !grant.revokedAt && new Date(grant.expiresAt).getTime() > Date.now();
+        const active = grant.active && !grant.revokedAt;
         return <div key={grant.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0"><p className="font-semibold">{grant.tenant?.name ?? "Workspace"} <span className="font-normal text-[var(--muted)]">→</span> {grant.grantedTo?.name ?? "Maintainer"}</p><p className="mt-1 text-xs text-[var(--muted)]">{grant.grantedTo?.email} · {grant.reason}</p><p className="mt-1 text-xs text-[var(--muted)]">Expires {new Date(grant.expiresAt).toLocaleString()} · Granted {new Date(grant.createdAt).toLocaleString()}</p></div>
           <div className="flex items-center gap-3"><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold">{active ? "Active · read only" : grant.revokedAt ? "Revoked" : "Expired"}</span>{active ? <button type="button" disabled={busy} onClick={() => void revoke(grant.id)} className="rounded-full border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">Revoke now</button> : null}</div>
