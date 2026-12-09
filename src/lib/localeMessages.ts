@@ -149,6 +149,8 @@ export const localeMessages = {
     "workspace.paymentSettingsDesc": "Property payment methods",
     "workspace.dataExport": "Data & privacy",
     "workspace.dataExportDesc": "Export or request workspace archival",
+    "workspace.invoiceSettings": "Invoice settings",
+    "workspace.invoiceSettingsDesc": "Configure legal identity on booking statements",
     "workspace.publicDirectory": "Public property directory",
     "workspace.publicSite": "Public site",
 
@@ -540,6 +542,8 @@ export const localeMessages = {
     "workspace.paymentSettingsDesc": "پراپرٹی کے ادائیگی کے طریقے",
     "workspace.dataExport": "ڈیٹا ایکسپورٹ",
     "workspace.dataExportDesc": "اپنے ورک اسپیس کا ریکارڈ ڈاؤن لوڈ کریں",
+    "workspace.invoiceSettings": "انوائس کی ترتیبات",
+    "workspace.invoiceSettingsDesc": "بکنگ اسٹیٹمنٹس پر قانونی کاروباری معلومات ترتیب دیں",
     "workspace.publicDirectory": "عوامی پراپرٹی ڈائریکٹری",
     "workspace.publicSite": "عوامی ویب سائٹ",
 
