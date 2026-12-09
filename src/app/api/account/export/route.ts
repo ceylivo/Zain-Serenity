@@ -14,6 +14,7 @@ import GuestServiceRequest from "@/models/GuestServiceRequest";
 import PropertyReview from "@/models/PropertyReview";
 import GuestWishlistEntry from "@/models/GuestWishlistEntry";
 import Notification from "@/models/Notification";
+import GuestCRMProfile from "@/models/GuestCRMProfile";
 
 export const runtime = "nodejs";
 
@@ -29,7 +30,7 @@ export async function GET() {
   }
   await dbConnect();
   const userObjectId = new mongoose.Types.ObjectId(userId);
-  const [user, bookings, conversations, reviews, wishlist, notifications, serviceRequests] = await Promise.all([
+  const [user, bookings, conversations, reviews, wishlist, notifications, serviceRequests, guestPreferences] = await Promise.all([
     User.findById(userObjectId).select("name email isVerified createdAt").lean(),
     Booking.find({ userId }).select("tenantId propertyId roomTypeId ratePlanId checkIn checkOut guests children totalPrice currency pricing paymentStatus status specialRequests bookingSource guestContact promotionCode groupReference createdAt updatedAt").sort({ createdAt: -1 }).limit(5000).lean(),
     MessageConversation.find({ guestUserId: userObjectId }).select("_id tenantId propertyId subject status bookingId createdAt lastMessageAt lastMessagePreview").sort({ lastMessageAt: -1 }).limit(1000).lean(),
@@ -37,6 +38,7 @@ export async function GET() {
     GuestWishlistEntry.find({ userId: userObjectId }).select("tenantId propertyId createdAt").sort({ createdAt: -1 }).limit(2000).lean(),
     Notification.find({ recipientUserId: userObjectId }).select("tenantId propertyId type title body href readAt createdAt").sort({ createdAt: -1 }).limit(5000).lean(),
     GuestServiceRequest.find({ guestUserId: userId }).select("tenantId propertyId bookingId category title description requestedChanges status createdAt updatedAt").sort({ createdAt: -1 }).limit(2000).lean(),
+    GuestCRMProfile.find({ guestUserId: userObjectId }).select("tenantId propertyId preferences marketingConsent marketingConsentAt marketingConsentSource updatedAt").lean(),
   ]);
   if (!user) return NextResponse.json({ error: { code: "USER_NOT_FOUND", message: "Account profile could not be found." } }, { status: 404 });
   const bookingIds = bookings.map(booking => booking._id);
@@ -69,6 +71,7 @@ export async function GET() {
       })),
     })),
     serviceRequests,
+    guestPreferences,
     reviews,
     wishlist,
     notifications,
