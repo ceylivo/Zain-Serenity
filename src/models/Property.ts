@@ -1,12 +1,14 @@
 import mongoose, { Schema, type Model } from "mongoose";
 
 export type PropertyStatus = "active" | "inactive" | "maintenance";
+export type AccommodationType = "hotel" | "resort" | "guesthouse" | "hostel" | "apartment" | "villa" | "other";
 
 export interface IProperty {
   tenantId: mongoose.Types.ObjectId;
   name: string;
   slug: string;
   description: string;
+  accommodationType: AccommodationType;
   status: PropertyStatus;
   timezone: string;
   locale: "en" | "ur";
@@ -45,6 +47,7 @@ const PropertySchema = new Schema<IProperty>(
       match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
     },
     description: { type: String, default: "", maxlength: 5000 },
+    accommodationType: { type: String, enum: ["hotel", "resort", "guesthouse", "hostel", "apartment", "villa", "other"], default: "guesthouse", index: true },
     status: {
       type: String,
       enum: ["active", "inactive", "maintenance"],
