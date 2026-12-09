@@ -20,7 +20,8 @@ test("tenant data export is restricted to active tenant owners and bounded downl
 
 test("tenant export excludes credentials, receipt files and private Wi-Fi passwords", async () => {
   const route = await read("../../src/app/api/tenants/[tenantSlug]/export/route.ts");
-  assert.match(route, /Passwords, authentication tokens, session secrets, payment provider credentials, private payment receipt files\/URLs and property Wi-Fi passwords are intentionally excluded/);
+  assert.match(route, /audit IP addresses, user agents and free-form audit metadata are intentionally excluded/);
+  assert.match(route, /AuditLog\.find\(filter\)/);
   assert.match(route, /Payment\.find\(filter\)\.select\("propertyId bookingId userId method status isActive amount refundReservedAmount currency reference submittedAt verifiedAt verifiedBy failureReason createdAt updatedAt"\)/);
   assert.match(route, /PropertyGuide\.find\(filter\)\.select\("propertyId wifiName arrivalInstructions/);
   assert.doesNotMatch(route, /passwordHash|wifiPassword|receiptUrl|providerPaymentId|idempotencyKey/);
