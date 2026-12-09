@@ -14,7 +14,7 @@ export async function GET(request: Request, context: Context) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return fail("UNAUTHENTICATED", "Authentication required.", 401);
   const { tenantSlug, propertySlug } = await context.params;
-  const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "messages:read" });
+  const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "message:read" });
   if (!access.ok || !access.propertyId) return fail("FORBIDDEN", "Property message reporting access denied.", 403);
   const url = new URL(request.url);
   const daysRaw = Number(url.searchParams.get("days") ?? "30");
