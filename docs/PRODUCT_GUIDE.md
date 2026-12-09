@@ -171,6 +171,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/finance` | Manual cashbook, expenses, cashier closing and CSV export |
 | `/workspace/guests` | Property-scoped guest CRM, repeat stays, conversation/review summary and internal notes |
 | `/workspace/property-guide` | Owner/manager editor for Wi-Fi, arrival details, house rules, facilities and local recommendations |
+| `/workspace/data` | Tenant-owner-only bounded JSON data export with audit trail and explicit secret/credential exclusions |
 
 ### Platform operator pages
 
