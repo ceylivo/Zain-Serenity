@@ -102,6 +102,8 @@ test("published property details lead into the seeded live booking journey", asy
   const expectedBookingPath = `/book/${encodeURIComponent(tenantSlug!)}/${encodeURIComponent(propertySlug!)}`;
   await expect(page).toHaveURL((url) => url.pathname === expectedBookingPath);
   await expect(page.getByRole("heading", { name: "Make room for a better stay." })).toBeVisible();
+  await expect(page.getByText("Refundable rate")).toBeVisible();
+  await expect(page.getByText("Minimum nights: 1")).toBeVisible();
 });
 
 
@@ -145,6 +147,11 @@ test("verified guest completes a booking and starts a bank-transfer payment", as
 
   await page.getByRole("button", { name: "Reserve room" }).click();
   await expect(page.getByText("Booking reference")).toBeVisible();
+  await expect(page.getByText("Price breakdown")).toBeVisible();
+  await expect(page.getByText("Room subtotal")).toBeVisible();
+  await expect(page.getByText("Taxes")).toBeVisible();
+  await expect(page.getByText("Discount")).toBeVisible();
+  await expect(page.getByText("Total due")).toBeVisible();
   await expect(page.getByRole("radio", { name: "Bank transfer" })).toBeVisible();
   await page.getByRole("radio", { name: "Bank transfer" }).check();
   await page.getByRole("button", { name: "Continue to payment" }).click();
@@ -152,3 +159,15 @@ test("verified guest completes a booking and starts a bank-transfer payment", as
   await expect(page.getByText("Playwright Test Bank")).toBeVisible();
   await expect(page.getByText("000123456789")).toBeVisible();
 });
+
+test("guest privacy controls require authentication and protected review jobs reject anonymous calls", async ({ page, request }) => {
+  const exportResponse = await request.get("/api/account/export");
+  expect(exportResponse.status()).toBe(401);
+  const preferenceResponse = await request.get("/api/tenants/demo/properties/demo/guest-preferences");
+  expect(preferenceResponse.status()).toBe(401);
+  const reminderResponse = await request.get("/api/cron/review-reminders");
+  expect(reminderResponse.status()).toBe(401);
+  await page.goto("/my-preferences/demo/demo");
+  await expect(page).toHaveURL((url) => url.pathname === "/login");
+});
+
