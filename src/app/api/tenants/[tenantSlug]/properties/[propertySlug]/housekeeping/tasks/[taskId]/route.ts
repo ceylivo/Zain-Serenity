@@ -46,10 +46,11 @@ export async function PATCH(request: Request, context: Context) {
     }
     const item = task.inspectionChecklist[Number(body.itemIndex)];
     if (!item) return fail("CHECKLIST_ITEM_NOT_FOUND", "Inspection checklist item was not found", 404);
-    if (task.inspectionApprovedAt) return fail("INSPECTION_ALREADY_APPROVED", "An approved inspection is locked. Reopen the task before editing it.", 409);
+    if (task.status === "completed") return fail("INSPECTION_ALREADY_COMPLETED", "Completed inspections are immutable.", 409);
     item.checked = body.checked;
     item.checkedBy = body.checked ? new mongoose.Types.ObjectId(session.user.id) : undefined;
     item.checkedAt = body.checked ? new Date() : undefined;
+    task.inspectionNotes = "";
     task.inspectionApprovedAt = undefined;
     task.inspectionApprovedBy = undefined;
     await task.save();
