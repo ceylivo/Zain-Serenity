@@ -77,20 +77,23 @@ export default function AdminRooms() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [stats, setStats] = useState<RoomStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const [roomsRes, statsRes] = await Promise.all([
         fetch("/api/admin/rooms"),
         fetch("/api/admin/rooms/stats"),
       ]);
-      const roomsData = await roomsRes.json();
-      const statsData = await statsRes.json();
+      const [roomsData, statsData] = await Promise.all([roomsRes.json(), statsRes.json()]);
+      if (!roomsRes.ok || !statsRes.ok) throw new Error("Room records or availability statistics could not be loaded.");
       setRooms(Array.isArray(roomsData) ? roomsData : []);
-      setStats(statsData);
-    } catch (error) {
-      console.error("Failed to fetch rooms data", error);
+      setStats(statsData as RoomStats);
+    } catch (cause) {
+      console.error("Failed to fetch rooms data", cause);
+      setError(cause instanceof Error ? cause.message : "Room data could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -102,24 +105,34 @@ export default function AdminRooms() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this room permanently?")) return;
-    await fetch(`/api/admin/rooms/${id}`, { method: "DELETE" });
-    fetchData();
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/rooms/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("The room could not be deleted. Check its active bookings and try again.");
+      await fetchData();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The room could not be deleted.");
+    }
   };
 
   const toggleStatus = async (id: string, field: "status" | "isFeatured" | "isNewRoom", value: Room["status"] | boolean) => {
-    const res = await fetch(`/api/admin/rooms/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ [field]: value }),
-    });
-    if (res.ok) {
+    setError("");
+    try {
+      const res = await fetch(`/api/admin/rooms/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: value }),
+      });
+      if (!res.ok) throw new Error("The room update was rejected. Refresh and try again.");
       const update: Partial<Room> = field === "status"
         ? { status: value as Room["status"] }
         : field === "isFeatured"
           ? { isFeatured: Boolean(value) }
           : { isNewRoom: Boolean(value) };
       setRooms((prev) => prev.map((room) => room._id === id ? { ...room, ...update } : room));
-      void fetchData();
+      await fetchData();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The room update could not be saved.");
     }
   };
 
@@ -424,6 +437,8 @@ export default function AdminRooms() {
             <PlusCircle size={18} /> Add New Room
           </motion.button>
         </motion.div>
+
+        {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
 
         {/* ---------- Room Cards ---------- */}
         {rooms.length === 0 ? (
