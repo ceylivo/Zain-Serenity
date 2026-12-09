@@ -71,5 +71,5 @@ export async function POST(request: Request) {
     resourceId: grant._id.toString(), outcome: "success",
     metadata: { grantedToUserId, durationMinutes, reason },
   });
-  return NextResponse.json({ data: { id: grant._id.toString(), tenant: { name: tenant.name, slug: tenant.slug }, grantedTo: { name: target.name, email: target.email }, expiresAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ data: { id: grant._id.toString(), tenant: { name: tenant.name, slug: tenant.slug }, grantedTo: { id: target._id.toString(), name: target.name, email: target.email }, expiresAt, createdAt: grant.createdAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
