@@ -10,7 +10,7 @@ import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user || !canManagePlatform(session.user)) {
+  if (!session?.user || !canManagePlatform(session.user) || !session.user.id || !mongoose.isValidObjectId(session.user.id)) {
     return NextResponse.json({ error: "Platform owner permission required." }, { status: 403 });
   }
   const { id } = await params;
