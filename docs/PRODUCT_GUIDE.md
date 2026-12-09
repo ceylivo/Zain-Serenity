@@ -184,6 +184,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/platform/incidents` | Owner-managed incident register with maintainer read access |
 | `/platform/usage` | Platform-owner-only tenant workload guardrails and advisory thresholds |
 | `/platform/support` | Owner-only temporary read-only workspace support grants for named maintainers; 15–240 minute expiry, immediate revocation and audit trail |
+| `/platform/trust` | Platform-only workspace review, guest/payment dispute and abuse-report case queue with internal notes and audited status/assignment updates |
 | `/platform/team` | Platform team management |
 
 ### Legacy administration pages
@@ -198,6 +199,8 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/admin/rooms/new` | Create a legacy room record |
 | `/admin/rooms/:id/edit` | Edit a legacy room record |
 | `/admin/users` | Legacy user administration |
+
+Platform trust cases are internal platform records, not guest-facing dispute submissions or automatic payment reversals. Case updates use optimistic revisions and are audited.
 
 Temporary platform support is deliberately not impersonation: an owner grants a named maintainer time-limited read-only access to a single workspace summary, and every access is audited. It does not grant booking, payment, guest-message or inventory mutation rights.
 
