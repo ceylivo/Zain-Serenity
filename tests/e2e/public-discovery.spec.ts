@@ -144,6 +144,8 @@ test("verified guest completes a booking and starts a bank-transfer payment", as
   await page.getByLabel("Check-in").fill(dateOnly(checkInDate));
   await page.getByLabel("Check-out").fill(dateOnly(checkOutDate));
   await expect(page.getByText(/Available for all selected nights/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your stay price estimate" })).toBeVisible();
+  await expect(page.getByText("Night-by-night room rate")).toBeVisible();
 
   await page.getByRole("button", { name: "Reserve room" }).click();
   await expect(page.getByText("Booking reference")).toBeVisible();
