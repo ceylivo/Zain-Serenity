@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { resolvePublicProperty } from "@/lib/publicProperty";
 import { isValidDateOnly, parseDateOnly } from "@/lib/inputValidation";
-import { fromMinorUnits, toMinorUnits } from "@/lib/money";
+import { fromMinorUnits, percentageOfMinorUnits, toMinorUnits } from "@/lib/money";
 import dbConnect from "@/lib/dbConnect";
 import RatePlan from "@/models/RatePlan";
 import RateCalendarOverride from "@/models/RateCalendarOverride";
@@ -53,7 +53,9 @@ export async function GET(request: Request, context: Context) {
     return { date, amount: fromMinorUnits(amountMinor, ratePlan.currency), isOverride: Boolean(override) };
   });
   const subtotalMinor = nightlyRates.reduce((sum, item) => sum + toMinorUnits(item.amount, ratePlan.currency), 0);
+  const taxesMinor = percentageOfMinorUnits(subtotalMinor, ratePlan.taxRatePercent);
+  const totalMinor = subtotalMinor + taxesMinor;
   return NextResponse.json({
-    data: { ratePlanId, currency: ratePlan.currency, taxRatePercent: ratePlan.taxRatePercent, nightlyRates, subtotal: fromMinorUnits(subtotalMinor, ratePlan.currency) },
+    data: { ratePlanId, currency: ratePlan.currency, taxRatePercent: ratePlan.taxRatePercent, nightlyRates, subtotal: fromMinorUnits(subtotalMinor, ratePlan.currency), taxes: fromMinorUnits(taxesMinor, ratePlan.currency), total: fromMinorUnits(totalMinor, ratePlan.currency) },
   }, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
 }
