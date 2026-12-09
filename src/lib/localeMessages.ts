@@ -704,7 +704,7 @@ export const localeMessages = {
     "wishlist.creatingShare": "لنک بنایا جا رہا ہے…",
     "wishlist.copyLink": "لنک کاپی کریں",
     "wishlist.shareError": "شیئر لنک نہیں بن سکا۔",
-    "wishlist.copyUnavailable": "اس براؤزر میں کاپی دستیاب نہیں۔ نیچے دکھایا گیا لنک منتخب کرکے کاپی کریں۔"
+    "wishlist.copyUnavailable": "اس براؤزر میں کاپی دستیاب نہیں۔ نیچے دکھایا گیا لنک منتخب کرکے کاپی کریں۔",
     "wishlist.explore": "رہائش تلاش کریں",
     "footer.explore": "دریافت کریں",
     "footer.findStay": "رہائش تلاش کریں",
