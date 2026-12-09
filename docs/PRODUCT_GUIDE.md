@@ -111,7 +111,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **67 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **75 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
