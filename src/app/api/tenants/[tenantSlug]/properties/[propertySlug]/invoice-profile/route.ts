@@ -7,7 +7,7 @@ import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import { rateLimit } from "@/lib/rateLimiter";
 import Property from "@/models/Property";
-import AuditLog from "@/models/AuditLog";
+import { writeAuditLog } from "@/lib/writeAuditLog";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
@@ -23,7 +23,7 @@ async function ownerAccess(context: Context) {
   await dbConnect();
   const limited = await rateLimit("property-invoice-profile:" + session.user.id, 30, 60_000);
   if (!limited.ok) return { response: fail("Invoice profile rate limit reached.", 429) } as const;
-  const property = await Property.findOne({ tenantId: access.tenantId, slug: propertySlug }).select("_id name slug invoiceProfile").lean();
+  const property = await Property.findOne({ tenantId: access.tenantId, slug: propertySlug, status: "active" }).select("_id name slug invoiceProfile").lean();
   if (!property) return { response: fail("Property not found.", 404) } as const;
   return { userId: new mongoose.Types.ObjectId(session.user.id), tenantId: access.tenantId, property } as const;
 }
@@ -40,6 +40,9 @@ export async function PATCH(request: Request, context: Context) {
   let body: unknown;
   try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
   if (!isRecord(body)) return fail("A JSON object is required.", 422);
+  const allowedFields = new Set(["legalName", "taxRegistrationLabel", "taxRegistrationNumber", "taxJurisdiction", "invoicePrefix", "footerNote"]);
+  if (Object.keys(body).some(key => !allowedFields.has(key))) return fail("The request contains unsupported invoice profile fields.", 422);
+  if ([ "legalName", "taxRegistrationLabel", "taxRegistrationNumber", "taxJurisdiction", "invoicePrefix", "footerNote" ].some(key => body[key] !== undefined && typeof body[key] !== "string")) return fail("Invoice profile fields must be text values.", 422);
   const legalName = readString(body.legalName, { max: 160 }) ?? "";
   const taxRegistrationLabel = readString(body.taxRegistrationLabel, { max: 60 }) ?? "";
   const taxRegistrationNumber = readString(body.taxRegistrationNumber, { max: 80 }) ?? "";
@@ -62,7 +65,7 @@ export async function PATCH(request: Request, context: Context) {
     { new: true, runValidators: true },
   ).select("invoiceProfile").lean();
   if (!property) return fail("Property not found.", 404);
-  await AuditLog.create({
+  await writeAuditLog({
     actorUserId: auth.userId, tenantId: auth.tenantId, propertyId: auth.property._id,
     action: "property.invoice_profile.updated", resourceType: "property_invoice_profile",
     resourceId: auth.property._id.toString(), outcome: "success",
