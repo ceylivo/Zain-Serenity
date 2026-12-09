@@ -8,7 +8,7 @@ test("tenant data export is restricted to active tenant owners and bounded downl
   const page = await read("../../src/app/workspace/data/page.tsx");
   const shell = await read("../../src/components/WorkspaceShell.tsx");
   assert.match(route, /role: "tenant_owner"/);
-  assert.match(route, /membership\.role/);
+  assert.match(route, /status: "active", role: "tenant_owner"/);
   assert.match(route, /2, 24 \* 60 \* 60_000/);
   assert.match(route, /MAX_RECORDS_PER_COLLECTION = 5000/);
   assert.match(route, /MAX_EXPORT_BYTES = 20 \* 1024 \* 1024/);
