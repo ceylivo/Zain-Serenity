@@ -178,7 +178,7 @@ test("public property directory and availability endpoints expose scoped, live M
     const blockedRoom = await RoomType.create({
       tenantId, propertyId: blockedProperty._id, name: "Blocked Room", slug: `blocked-room-${suffix}`,
       description: "No inventory on the requested dates", baseNightlyRate: 90, currency: "PKR",
-      maxAdults: 2, maxChildren: 0, inventoryCount: 1, status: "active",
+      maxAdults: 3, maxChildren: 0, inventoryCount: 1, status: "active",
     });
     await RatePlan.create({
       tenantId, propertyId: blockedProperty._id, roomTypeId: blockedRoom._id,
@@ -190,7 +190,7 @@ test("public property directory and availability endpoints expose scoped, live M
       { tenantId, propertyId: blockedProperty._id, roomTypeId: blockedRoom._id, date: "2026-12-11", totalRooms: 1, availableRooms: 0, reservedRooms: 0, blockedRooms: 1 },
     ]);
 
-    const filteredAvailability = await listProperties(new Request("http://localhost/api/public/properties?checkIn=2026-12-10&checkOut=2026-12-12&guests=1&limit=1&page=1"));
+    const filteredAvailability = await listProperties(new Request("http://localhost/api/public/properties?checkIn=2026-12-10&checkOut=2026-12-12&guests=3&limit=1&page=1"));
     const filteredAvailabilityBody = await filteredAvailability.json();
     assert.equal(filteredAvailability.status, 200);
     assert.equal(filteredAvailabilityBody.data[0]?.slug, resort.slug);
