@@ -45,6 +45,7 @@ export async function GET(request: Request) {
   const propertyMap = new Map(properties.map(property => [property._id.toString(), property]));
   const tenantMap = new Map(tenants.map(tenant => [tenant._id.toString(), tenant]));
   const eligibleCandidates = candidates.filter(booking => propertyMap.has(booking.propertyId!.toString()) && tenantMap.has(booking.tenantId!.toString()));
+  if (!eligibleCandidates.length) return NextResponse.json({ data: { scanned: bookings.length, eligible: 0, created: 0 } }, { headers: { "Cache-Control": "no-store" } });
   const operations = eligibleCandidates.map(booking => ({
     updateOne: {
       filter: { tenantId: booking.tenantId, propertyId: booking.propertyId, recipientUserId: new mongoose.Types.ObjectId(booking.userId), dedupeKey: `review-reminder:${booking._id.toString()}` },
