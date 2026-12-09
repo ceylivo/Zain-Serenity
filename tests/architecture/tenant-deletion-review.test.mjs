@@ -8,7 +8,7 @@ test("tenant deletion requests require active owner membership and exact slug co
   const route = await read("../../src/app/api/tenants/[tenantSlug]/deletion-request/route.ts");
   const cancel = await read("../../src/app/api/tenants/[tenantSlug]/deletion-request/[requestId]/route.ts");
   const panel = await read("../../src/components/TenantDeletionRequestPanel.tsx");
-  assert.match(model, /status: \{ type: String, enum: \["requested","approved","rejected","cancelled"\]/);
+  assert.match(model, /status: \{ type: String, enum: \["requested", "approved", "rejected", "cancelled"\]/);
   assert.match(route, /role: "tenant_owner"/);
   assert.match(route, /confirmationSlug !== tenant\.slug/);
   assert.match(route, /reason\.length < 20 \|\| reason\.length > 1000/);
