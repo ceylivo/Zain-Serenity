@@ -7,11 +7,12 @@ test("finance filters use property-local calendar boundaries and validate all qu
   const route = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/finance/route.ts");
   const page = await read("../../src/app/workspace/finance/page.tsx");
   assert.match(route, /isValidDateOnly/);
-  assert.match(route, /getZonedDayBounds\(from, timeZone\)/);
-  assert.match(route, /getZonedDayBounds\(to, timeZone\)/);
-  assert.match(route, /to < from/);
+  assert.match(route, /getZonedDayBounds\(effectiveFrom, timeZone\)/);
+  assert.match(route, /getZonedDayBounds\(effectiveTo, timeZone\)/);
+  assert.match(route, /effectiveTo < effectiveFrom/);
   assert.match(route, /effectiveFrom = from \|\| \(to \? shiftDateOnly\(to, -366\)/);
   assert.match(route, /effectiveTo = to \|\| \(from \? todayInProperty/);
+  assert.match(route, /getDateKeyInTimeZone\(new Date\(\), timeZone\)/);
   assert.match(route, /entryType && !FINANCIAL_ENTRY_TYPES\.includes/);
   assert.match(route, /currency && !\/\^\[A-Z\]\{3\}\$\//);
   assert.match(route, /pagination: \{ page, limit, total, pages/);
