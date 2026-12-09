@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import dbConnect from "@/lib/dbConnect";
 import RateLimitBucket from "@/models/RateLimitBucket";
+import PlatformAbuseSignal from "@/models/PlatformAbuseSignal";
 
 let indexesReady: Promise<unknown[]> | undefined;
 
@@ -54,8 +55,19 @@ export async function rateLimit(
   }
 
   if (!bucket) throw new Error("Rate limiter storage did not return a counter.");
-  return {
-    ok: bucket.count <= limit,
-    remaining: Math.max(0, limit - bucket.count),
-  };
+  const ok = bucket.count <= limit;
+  if (!ok) {
+    const separator = key.indexOf(":");
+    const scope = (separator >= 0 ? key.slice(0, separator) : key).slice(0, 64);
+    const subject = separator >= 0 ? key.slice(separator + 1) : key;
+    const subjectHash = createHash("sha256").update(subject).digest("hex");
+    const signalKey = createHash("sha256").update(scope + ":" + subjectHash).digest("hex");
+    const signalTime = new Date(now);
+    await PlatformAbuseSignal.findOneAndUpdate(
+      { key: signalKey },
+      { $inc: { blockedCount: 1 }, $set: { lastSeen: signalTime, expiresAt: new Date(now + 30 * 24 * 60 * 60_000) }, $setOnInsert: { scope, subjectHash, firstSeen: signalTime } },
+      { upsert: true, returnDocument: "after" },
+    ).catch(() => null);
+  }
+  return { ok, remaining: Math.max(0, limit - bucket.count) };
 }
