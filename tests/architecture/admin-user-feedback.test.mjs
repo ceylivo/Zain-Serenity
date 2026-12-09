@@ -10,3 +10,14 @@ test("admin user management checks API responses before mutating the displayed u
   assert.match(page, /finally \{\s*setDeleteLoading\(false\)/);
   assert.match(page, /role="alert"/);
 });
+
+test("platform user mutations audit changes, revoke credentials and protect the last owner", async () => {
+  const route = await readFile(new URL("../../src/app/api/admin/users/[id]/route.ts", import.meta.url), "utf8");
+  assert.match(route, /Only legacy role and verification status can be updated/);
+  assert.match(route, /You cannot change your own legacy account role/);
+  assert.match(route, /tokenVersion: 1/);
+  assert.match(route, /resetTokenExpiry: 1/);
+  assert.match(route, /The last active platform owner cannot be deactivated/);
+  assert.match(route, /platform\.user\.updated/);
+  assert.match(route, /platform\.user\.deactivated/);
+});
