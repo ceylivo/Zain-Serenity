@@ -9,7 +9,8 @@ import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loade
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string };
 type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string; body: string; createdAt: string; readAtGuest?: string | null; readAtStaff?: string | null };
-type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[] };
+type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[]; assignedTo?: string | null; internalNotes?: { body: string; createdBy: string; createdAt: string }[]; lastRespondedAt?: string | null };
+type Assignee = { id: string; name: string; email: string; role: string };
 type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: boolean; canReply: boolean } };
 
 function WorkspaceMessagesContent() {
@@ -22,6 +23,8 @@ function WorkspaceMessagesContent() {
   const requestedConversationId = searchParams.get("conversationId") ?? "";
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
+  const [assignees, setAssignees] = useState<Assignee[]>([]);
+  const [internalNoteDraft, setInternalNoteDraft] = useState("");
   const [tenantSlug, setTenantSlug] = useState("");
   const [propertySlug, setPropertySlug] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -87,6 +90,20 @@ function WorkspaceMessagesContent() {
   }, [tenantSlug, requestedPropertySlug]);
 
   useEffect(() => {
+    if (!tenantSlug || !propertySlug) return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/operations/assignees`, { cache: "no-store" });
+        const body = await response.json() as Api<Assignee[]>;
+        if (!response.ok) throw new Error(body.error?.message || "Unable to load staff assignments.");
+        if (active) setAssignees(Array.isArray(body.data) ? body.data : []);
+      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load staff assignments."); }
+    })();
+    return () => { active = false; };
+  }, [tenantSlug, propertySlug]);
+
+  useEffect(() => {
     if (!endpoint) return;
     let active = true;
     void (async () => {
@@ -139,6 +156,33 @@ function WorkspaceMessagesContent() {
     finally { setSending(false); }
   }
 
+  async function assignConversation(assignedTo: string) {
+    if (!selected || !endpoint) return;
+    setStatusBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(endpoint, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: selected.id, action: "assign", assignedTo: assignedTo || null }) });
+      const body = await response.json() as Api<{ assignedTo: string | null }>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to assign conversation.");
+      setConversations(current => current.map(item => item.id === selected.id ? { ...item, assignedTo: body.data?.assignedTo ?? null } : item));
+      setNotice("Conversation assignment updated.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to assign conversation."); }
+    finally { setStatusBusy(false); }
+  }
+
+  async function addInternalNote() {
+    if (!selected || !internalNoteDraft.trim() || !endpoint) return;
+    setStatusBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(endpoint, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: selected.id, action: "internal_note", note: internalNoteDraft.trim() }) });
+      const body = await response.json() as Api<unknown>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to save internal note.");
+      setInternalNoteDraft("");
+      setNotice("Internal note saved for staff.");
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save internal note."); }
+    finally { setStatusBusy(false); }
+  }
+
   async function changeConversationStatus() {
     if (!selected || statusBusy) return;
     setStatusBusy(true); setError(""); setNotice("");
@@ -178,8 +222,21 @@ function WorkspaceMessagesContent() {
       <section className="zs-glass flex min-h-[620px] flex-col overflow-hidden rounded-3xl">
         {selected ? <>
           <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-[var(--surface-muted)] p-2.5 text-[var(--accent-strong)]"><UserRound size={18}/></span><div className="min-w-0"><h2 className="truncate font-semibold">{selected.guestName}</h2><p className="text-xs text-[var(--muted)]">{selected.subject} · {selected.bookingId ? "Booking linked" : "Pre-booking"}</p></div></div><div className="flex items-center gap-2"><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide">{selected.status}</span><button type="button" onClick={() => void changeConversationStatus()} disabled={statusBusy} className="rounded-xl border border-[var(--border)] px-3 py-2 text-[10px] font-semibold text-[var(--accent-strong)] disabled:opacity-50">{statusBusy ? "Saving…" : selected.status === "open" ? "Close thread" : "Reopen thread"}</button></div></div>
+          <div className="grid gap-3 border-b border-[var(--border)] p-4 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-[var(--muted)]">Assigned staff
+              <select aria-label="Assigned staff" disabled={statusBusy} value={selected.assignedTo ?? ""} onChange={event => void assignConversation(event.target.value)} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--foreground)]">
+                <option value="">Unassigned inbox</option>{assignees.map(member => <option key={member.id} value={member.id}>{member.name} · {member.role.replaceAll("_"," ")}</option>)}
+              </select>
+            </label>
+            <div className="text-xs text-[var(--muted)]"><p className="font-semibold">Response tracking</p><p className="mt-2">{selected.lastRespondedAt ? `Last staff response: ${new Date(selected.lastRespondedAt).toLocaleString(locale === "ur" ? "ur-PK" : "en-US")}` : "No staff response recorded yet."}</p></div>
+          </div>
           <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
             {selected.messages.map(message => <div key={message.id} className={`flex ${message.senderRole === "staff" ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${message.senderRole === "staff" ? "bg-[var(--accent-strong)] text-white" : "bg-[var(--surface-muted)] text-[var(--foreground)]"}`}><p className="whitespace-pre-wrap text-sm leading-6">{message.body}</p><p className={`mt-2 text-[10px] ${message.senderRole === "staff" ? "text-white/70" : "text-[var(--muted)]"}`}>{message.senderRole === "staff" ? "Your team" : selected.guestName} · {new Date(message.createdAt).toLocaleString(locale === "ur" ? "ur-PK" : "en-US")} {message.senderRole === "staff" && message.readAtGuest ? `· ${t("messages.seenByGuest")}` : ""}</p></div></div>)}
+          </div>
+          <div className="border-t border-[var(--border)] bg-[var(--surface-muted)]/50 p-4">
+            <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">Staff-only internal notes</h3><span className="text-[10px] text-[var(--muted)]">{selected.internalNotes?.length ?? 0} notes</span></div>
+            <div className="mb-3 space-y-2">{(selected.internalNotes ?? []).slice(-3).map((note,index) => <div key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><p className="whitespace-pre-wrap text-xs">{note.body}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{new Date(note.createdAt).toLocaleString(locale === "ur" ? "ur-PK" : "en-US")}</p></div>)}</div>
+            <div className="flex gap-2"><input value={internalNoteDraft} onChange={event => setInternalNoteDraft(event.target.value)} maxLength={1000} placeholder="Add a private staff note…" className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"/><button type="button" onClick={() => void addInternalNote()} disabled={!internalNoteDraft.trim() || statusBusy} className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">Save note</button></div>
           </div>
           <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-[var(--border)] p-4 sm:p-5"><div className="flex items-end gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2"><textarea value={draft} onChange={event => setDraft(event.target.value)} rows={2} maxLength={2000} placeholder={selected.status === "closed" ? "Reopen this conversation to reply…" : "Write a helpful reply…"} className="max-h-36 min-h-12 flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm outline-none"/><button type="submit" disabled={!draft.trim() || sending || selected.status === "closed"} className="zs-interactive mb-1 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent-strong)] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">{sending ? <Loader2 className="animate-spin" size={15}/> : <Send size={15}/>}Send</button></div><p className="mt-2 text-[10px] text-[var(--muted)]">Keep guest communication on-platform. Never request card details or passwords in messages.</p></form>
         </> : <div className="flex flex-1 flex-col items-center justify-center p-8 text-center"><MessageCircle size={34} className="text-[var(--accent-strong)]"/><h2 className="mt-4 text-lg font-semibold">Your guest conversations</h2><p className="mt-2 max-w-sm text-sm text-[var(--muted)]">New enquiries and guest replies for this property will appear here.</p></div>}
