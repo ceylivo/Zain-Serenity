@@ -23,6 +23,14 @@ export interface IProperty {
   };
   checkInTime: string;
   checkOutTime: string;
+  invoiceProfile?: {
+    legalName?: string;
+    taxRegistrationLabel?: string;
+    taxRegistrationNumber?: string;
+    taxJurisdiction?: string;
+    invoicePrefix?: string;
+    footerNote?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -86,6 +94,14 @@ const PropertySchema = new Schema<IProperty>(
       type: String,
       default: "11:00",
       match: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
+    },
+    invoiceProfile: {
+      legalName: { type: String, trim: true, maxlength: 160 },
+      taxRegistrationLabel: { type: String, trim: true, maxlength: 60 },
+      taxRegistrationNumber: { type: String, trim: true, maxlength: 80 },
+      taxJurisdiction: { type: String, trim: true, maxlength: 100 },
+      invoicePrefix: { type: String, trim: true, uppercase: true, maxlength: 12, default: "ZS" },
+      footerNote: { type: String, trim: true, maxlength: 500 },
     },
   },
   { timestamps: true, versionKey: false }
