@@ -94,7 +94,7 @@ export default function PropertyDirectory() {
   useEffect(() => {
     const controller = new AbortController();
     const debounce = setTimeout(() => {
-      setLoading(true); setError("");
+      setLoading(true); setError(""); setAvailabilitySearchCapped(false);
       void (async () => {
         try {
           const params = new URLSearchParams({ q: query, page: String(page), limit: "12" });
