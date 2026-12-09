@@ -87,7 +87,7 @@ export default function AdminGallery() {
   };
 
   useEffect(() => {
-    fetchImages();
+    void Promise.resolve().then(fetchImages);
   }, []);
 
   useEffect(() => {
