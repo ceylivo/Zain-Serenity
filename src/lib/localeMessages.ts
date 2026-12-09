@@ -351,6 +351,8 @@ export const localeMessages = {
     "notifications.paymentBody": "Your payment status has changed. Open your booking to review the latest details.",
     "notifications.paymentProofTitle": "Payment proof submitted",
     "notifications.paymentProofBody": "A guest submitted payment proof. Review the payment in your workspace.",
+    "notifications.reviewReminderTitle": "How was your stay?",
+    "notifications.reviewReminderBody": "Share a verified review to help future guests choose their stay.",
     "messages.seenByGuest": "Seen by guest",
     "messages.seenByTeam": "Seen by property team",
     "messages.unread": "unread",
@@ -707,6 +709,8 @@ export const localeMessages = {
     "notifications.paymentBody": "آپ کی ادائیگی کی صورتحال تبدیل ہوئی ہے۔ تازہ تفصیلات دیکھنے کے لیے اپنی بکنگ کھولیں۔",
     "notifications.paymentProofTitle": "ادائیگی کا ثبوت جمع ہو گیا",
     "notifications.paymentProofBody": "مہمان نے ادائیگی کا ثبوت جمع کرایا ہے۔ ورک اسپیس میں اس کی جانچ کریں۔",
+    "notifications.reviewReminderTitle": "آپ کا قیام کیسا رہا؟",
+    "notifications.reviewReminderBody": "آنے والے مہمانوں کی رہنمائی کے لیے تصدیق شدہ جائزہ شیئر کریں۔"
     "messages.seenByGuest": "مہمان نے دیکھ لیا",
     "messages.seenByTeam": "پراپرٹی ٹیم نے دیکھ لیا",
     "messages.unread": "غیر پڑھے ہوئے",
