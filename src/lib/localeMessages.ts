@@ -260,7 +260,7 @@ export const localeMessages = {
     "directory.priceCurrency": "Price currency",
     "directory.globalSortNote": "Price, rating, review and newest sorts are global; recommended ranking is page-level.",
     "directory.cheapestTotalStay": "Cheapest total stay",
-    "directory.cheapestTotalStayNote": "Estimated with configured taxes; excludes promotion codes and date-specific overrides. Confirm the final amount at booking.",
+    "directory.cheapestTotalStayNote": "Lowest estimate among the returned matching properties, with configured taxes; excludes promotion codes and date-specific overrides. Confirm the final amount at booking.",
     "directory.type.hotel": "Hotel",
     "directory.type.resort": "Resort",
     "directory.type.guesthouse": "Guesthouse",
@@ -654,7 +654,7 @@ export const localeMessages = {
     "directory.priceCurrency": "قیمت کی کرنسی",
     "directory.globalSortNote": "قیمت، درجہ بندی، جائزوں اور نئی فہرستوں کی ترتیب تمام نتائج پر لاگو ہوتی ہے؛ تجویز کردہ ترتیب صفحہ کی سطح پر ہے۔",
     "directory.cheapestTotalStay": "پورے قیام کی کم ترین قیمت",
-    "directory.cheapestTotalStayNote": "یہ تخمینہ مقررہ ٹیکس کے ساتھ ہے؛ پروموشن کوڈ اور تاریخ کے مخصوص نرخ شامل نہیں۔ حتمی قیمت بکنگ کے وقت تصدیق ہوگی۔"
+    "directory.cheapestTotalStayNote": "یہ دکھائے گئے مماثل قیاموں میں کم ترین تخمینہ ہے، مقررہ ٹیکس شامل ہیں؛ پروموشن کوڈ اور تاریخ کے مخصوص نرخ شامل نہیں۔ حتمی قیمت بکنگ کے وقت تصدیق ہوگی۔"
     "directory.type.hotel": "ہوٹل",
     "directory.type.resort": "ریزورٹ",
     "directory.type.guesthouse": "گیسٹ ہاؤس",
