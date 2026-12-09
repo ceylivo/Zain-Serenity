@@ -43,7 +43,7 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
   estimatedCostMinor: { type: Number, min: 0, validate: Number.isSafeInteger },
   actualCostMinor: { type: Number, min: 0, validate: Number.isSafeInteger },
   costCurrency: { type: String, uppercase: true, trim: true, minlength: 3, maxlength: 3, default: "PKR", required: true },
-  issueFingerprint: { type: String, trim: true, maxlength: 220, required: true },
+  issueFingerprint: { type: String, trim: true, maxlength: 220, default: "" },
   repeatIssueCount: { type: Number, min: 0, default: 0, required: true },
   relatedWorkOrderIds: [{ type: Schema.Types.ObjectId, ref: "MaintenanceWorkOrder" }],
   resolutionNotes: { type: String, trim: true, maxlength: 1000 },
