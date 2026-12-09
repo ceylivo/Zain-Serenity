@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import dbConnect from "@/lib/dbConnect";
 import RateLimitBucket from "@/models/RateLimitBucket";
 import PlatformAbuseSignal from "@/models/PlatformAbuseSignal";
@@ -62,14 +62,17 @@ export async function rateLimit(
     const separator = key.indexOf(":");
     const scope = (separator >= 0 ? key.slice(0, separator) : key).slice(0, 64);
     const subject = separator >= 0 ? key.slice(separator + 1) : key;
-    const subjectHash = createHash("sha256").update(subject).digest("hex");
-    const signalKey = createHash("sha256").update(scope + ":" + subjectHash).digest("hex");
-    const signalTime = new Date(now);
-    await PlatformAbuseSignal.findOneAndUpdate(
-      { key: signalKey },
-      { $inc: { blockedCount: 1 }, $set: { lastSeen: signalTime, expiresAt: new Date(now + 30 * 24 * 60 * 60_000) }, $setOnInsert: { scope, subjectHash, firstSeen: signalTime } },
-      { upsert: true, returnDocument: "after" },
-    ).catch(() => null);
+    const privacySecret = process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET;
+    if (privacySecret) {
+      const subjectHash = createHmac("sha256", privacySecret).update(subject).digest("hex");
+      const signalKey = createHmac("sha256", privacySecret).update(scope + ":" + subjectHash).digest("hex");
+      const signalTime = new Date(now);
+      await PlatformAbuseSignal.findOneAndUpdate(
+        { key: signalKey },
+        { $inc: { blockedCount: 1 }, $set: { lastSeen: signalTime, expiresAt: new Date(now + 30 * 24 * 60 * 60_000) }, $setOnInsert: { scope, subjectHash, firstSeen: signalTime } },
+        { upsert: true, returnDocument: "after" },
+      ).catch(() => null);
+    }
   }
   return { ok, remaining: Math.max(0, limit - bucket.count) };
 }
