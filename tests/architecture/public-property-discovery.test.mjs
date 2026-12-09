@@ -11,7 +11,7 @@ test("property accommodation type is captured at onboarding and filters are serv
   const propertyApi = await readFile(new URL("../../src/app/api/tenants/[tenantSlug]/properties/route.ts", import.meta.url), "utf8");
   const setupPage = await readFile(new URL("../../src/app/workspace/setup/page.tsx", import.meta.url), "utf8");
   const locales = await readFile(new URL("../../src/lib/localeMessages.ts", import.meta.url), "utf8");
-  assert.match(propertyModel,/accommodationType: \{ type: String, enum: \["hotel","resort","guesthouse","hostel","apartment","villa","other"\]/);
+  assert.match(propertyModel,/accommodationType: \{ type: String, enum: \["hotel", "resort", "guesthouse", "hostel", "apartment", "villa", "other"\]/);
   assert.ok(propertyApi.includes("Choose a supported accommodation type"));
   assert.ok(propertyApi.includes("accommodationType,"));
   assert.ok(setupPage.includes("Accommodation type"));
