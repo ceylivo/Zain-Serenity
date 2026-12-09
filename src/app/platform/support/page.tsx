@@ -28,6 +28,7 @@ export default async function PlatformSupportPage() {
     reason: item.reason,
     expiresAt: item.expiresAt.toISOString(),
     revokedAt: item.revokedAt?.toISOString() ?? null,
+    revocationReason: item.revocationReason ?? null,
     createdAt: item.createdAt.toISOString(),
     active: !item.revokedAt && item.expiresAt.getTime() > new Date().getTime(),
   }));
