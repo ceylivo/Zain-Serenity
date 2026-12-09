@@ -170,7 +170,7 @@ function WorkspaceMessagesContent() {
       const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: selected.id, message: draft.trim() }) });
       const body = await response.json() as Api<unknown>;
       if (!response.ok) throw new Error(body.error?.message || "Message could not be sent.");
-      setDraft(""); setNotice("Reply sent."); await load();
+      setDraft(""); setNotice("Reply sent."); await load(); await loadMetrics();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Message could not be sent."); }
     finally { setSending(false); }
   }
