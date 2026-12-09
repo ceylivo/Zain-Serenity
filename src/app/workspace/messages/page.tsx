@@ -59,7 +59,10 @@ function WorkspaceMessagesContent() {
     } catch { setMetrics(null); }
   }, [endpoint]);
 
-  useEffect(() => { void loadMetrics(); }, [loadMetrics]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadMetrics(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadMetrics]);
 
   const load = useCallback(async () => {
     if (!endpoint) return;
