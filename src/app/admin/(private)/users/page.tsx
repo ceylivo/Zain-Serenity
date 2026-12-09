@@ -62,6 +62,7 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<UserType[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
 
   // Filters
   const [search, setSearch] = useState("");
@@ -76,13 +77,17 @@ export default function AdminUsers() {
   // Fetch users
   const fetchUsers = useCallback(async () => {
     setRefreshing(true);
+    setError("");
     try {
-      const res = await fetch("/api/admin/users");
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
       const data = await res.json();
-      setUsers(data);
+      if (!res.ok) throw new Error(data.error || "Users could not be loaded.");
+      if (!Array.isArray(data)) throw new Error("The user service returned an invalid response.");
+      setUsers(data as UserType[]);
       setLoading(false);
-    } catch (err) {
-      console.error(err);
+    } catch (cause) {
+      console.error(cause);
+      setError(cause instanceof Error ? cause.message : "Users could not be loaded.");
       setLoading(false);
     } finally {
       setRefreshing(false);
@@ -126,28 +131,36 @@ export default function AdminUsers() {
 
   // Role toggle
   const toggleRole = async (id: string, newRole: UserType["role"]) => {
-    await fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: newRole }),
-    });
-    setUsers((prev) =>
-      prev.map((u) => (u._id === id ? { ...u, role: newRole } : u))
-    );
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: newRole }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "The user role could not be updated.");
+      setUsers((prev) => prev.map((user) => user._id === id ? { ...user, role: newRole } : user));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The user role could not be updated.");
+    }
   };
 
   // Verify toggle
   const toggleVerify = async (id: string, verified: boolean) => {
-    await fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isVerified: !verified }),
-    });
-    setUsers((prev) =>
-      prev.map((u) =>
-        u._id === id ? { ...u, isVerified: !verified } : u
-      )
-    );
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isVerified: !verified }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "The verification status could not be updated.");
+      setUsers((prev) => prev.map((user) => user._id === id ? { ...user, isVerified: !verified } : user));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The verification status could not be updated.");
+    }
   };
 
   // Delete user (after modal confirmation)
@@ -158,11 +171,19 @@ export default function AdminUsers() {
       return;
     }
     setDeleteLoading(true);
-    await fetch(`/api/admin/users/${deleteModal.user._id}`, { method: "DELETE" });
-    setUsers((prev) => prev.filter((u) => u._id !== deleteModal.user._id));
-    setDeleteModal(null);
-    setConfirmEmail("");
-    setDeleteLoading(false);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${deleteModal.user._id}`, { method: "DELETE" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || "The user could not be deleted.");
+      setUsers((prev) => prev.filter((user) => user._id !== deleteModal.user._id));
+      setDeleteModal(null);
+      setConfirmEmail("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The user could not be deleted.");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   const isFiltersActive =
@@ -606,7 +627,9 @@ export default function AdminUsers() {
           </motion.div>
         </div>
 
-        {/* Users Table */}
+        {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
+
+            {/* Users Table */}
         <div className="overflow-x-auto rounded-3xl border border-slate-200/60 bg-white/80 backdrop-blur-xl shadow-md shadow-slate-200/50">
           <table className="min-w-full text-sm">
             <thead className="bg-gradient-to-r from-cyan-50 to-sky-50 text-slate-600 uppercase text-xs tracking-wider">
