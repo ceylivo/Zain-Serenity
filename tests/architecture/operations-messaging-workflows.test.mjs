@@ -23,14 +23,18 @@ test("staff messaging supports tenant-scoped assignment and private notes", asyn
   const page = await read("../../src/app/workspace/messages/page.tsx");
   assert.ok(model.includes("assignedTo"));
   assert.ok(model.includes("internalNotes"));
+  assert.ok(model.includes("firstStaffResponseAt"));
   assert.ok(route.includes('body.action === "assign"'));
   assert.ok(route.includes('body.action === "internal_note"'));
   assert.ok(route.includes('action: "message.conversation_assigned"'));
   assert.ok(route.includes('action: "message.internal_note_added"'));
+  assert.ok(route.includes("firstResponseMinutes"));
   assert.ok(route.includes('propertyIds: resolved.property.propertyId'));
   assert.ok(page.includes("assignConversation"));
   assert.ok(page.includes("addInternalNote"));
   assert.ok(page.includes("Staff-only internal notes"));
+  assert.ok(page.includes("Quick reply templates"));
+  assert.ok(page.includes("Average first response"));
 });
 
 test("staff replies update response tracking while guests cannot read internal notes", async () => {
