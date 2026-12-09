@@ -15,6 +15,8 @@ test("flexible date suggestions only run after exact-date zero results and prese
   assert.match(page, /sort: "total_low", currency: priceCurrency/);
   assert.match(page, /alternativeBody\.pagination\?\.total/);
   assert.match(page, /availabilitySearchCapped/);
+  assert.match(page, /searchCapped: Boolean\(alternativeBody\.pagination\?\.searchCapped\)/);
+  assert.match(page, /suggestions\.some\(item => item\.searchCapped\)/);
 });
 
 test("recommended stay-fit scoring is disclosed while rating and sort filters are server-side", () => {
