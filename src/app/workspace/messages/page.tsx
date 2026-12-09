@@ -9,6 +9,7 @@ import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loade
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string };
 type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string; body: string; createdAt: string; readAtGuest?: string | null; readAtStaff?: string | null };
+type MessageMetrics = { days: number; sampleSize: number; averageMinutes: number | null; medianMinutes: number | null; withinOneHourPercent: number | null; daily: { date: string; count: number; averageMinutes: number }[] };
 type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[]; assignedTo?: string | null; internalNotes?: { body: string; createdBy: string; createdAt: string }[]; lastRespondedAt?: string | null; firstResponseMinutes?: number | null };
 type Assignee = { id: string; name: string; email: string; role: string };
 type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: boolean; canReply: boolean } };
