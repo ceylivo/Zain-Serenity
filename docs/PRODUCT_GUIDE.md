@@ -126,7 +126,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
 | `/my-bookings/:bookingId/passport` | Private, booking-owner-only Stay Passport with arrival and reservation details |
-| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement (not a statutory tax invoice) |
+| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement with property-configured legal identity and tax registration fields (not a statutory compliance certification) |
 | `/my-wishlist` | Saved properties |
 | `/notifications` | Guest notification inbox |
 | `/login` | Customer sign-in |
@@ -161,6 +161,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/reconciliation` | Payment/refund totals and outstanding balances |
 | `/workspace/refunds` | Refund approvals and external settlement evidence |
 | `/workspace/payment-settings` | Property payment configuration |
+| `/workspace/invoice-settings` | Owner-only property legal name, tax registration details, jurisdiction, invoice prefix and statement footer configuration; not a compliance certification |
 | `/workspace/messages` | Guest/property-team conversations |
 | `/workspace/guest-requests` | Property-scoped guest service desk and request status management |
 | `/workspace/notifications` | Property-team notification inbox |
