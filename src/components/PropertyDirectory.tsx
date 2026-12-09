@@ -21,7 +21,7 @@ type Property = {
   capacity?: { maxAdults: number; maxChildren: number };
 };
 type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number; searchCapped?: boolean; candidateLimit?: number } };
-type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number; cheapestTotal?: number; currency?: string };
+type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number; cheapestTotal?: number; currency?: string; searchCapped?: boolean };
 function shiftDate(value: string, offset: number) { const date = new Date(value + "T00:00:00.000Z"); date.setUTCDate(date.getUTCDate() + offset); return date.toISOString().slice(0, 10); }
 function formatMoney(amount: number, currency: string, locale: "en" | "ur") { try { return new Intl.NumberFormat(locale === "ur" ? "ur-PK" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
 
@@ -138,11 +138,12 @@ export default function PropertyDirectory() {
                 const priced = alternativesData.map(item => item.startingStayTotal).filter((item): item is { amount: number; currency: string } => Boolean(item));
                 const currencies = new Set(priced.map(item => item.currency));
                 const cheapest = currencies.size === 1 ? priced.reduce<{ amount: number; currency: string } | null>((best,item) => !best || item.amount < best.amount ? item : best, null) : null;
-                return count ? { checkIn: alternativeIn, checkOut: alternativeOut, availableProperties: count, ...(cheapest ? { cheapestTotal: cheapest.amount, currency: cheapest.currency } : {}) } : null;
+                return count ? { checkIn: alternativeIn, checkOut: alternativeOut, availableProperties: count, searchCapped: Boolean(alternativeBody.pagination?.searchCapped), ...(cheapest ? { cheapestTotal: cheapest.amount, currency: cheapest.currency } : {}) } : null;
               } catch { return null; }
             }));
             if (!controller.signal.aborted) {
               const suggestions = alternatives.filter((item): item is FlexibleSuggestion => item !== null);
+              if (suggestions.some(item => item.searchCapped)) setAvailabilitySearchCapped(true);
               const currencies = new Set(suggestions.map(item => item.currency).filter((value): value is string => Boolean(value)));
               setFlexibleSuggestions(currencies.size === 1 ? [...suggestions].sort((a,b) => (a.cheapestTotal ?? Number.POSITIVE_INFINITY) - (b.cheapestTotal ?? Number.POSITIVE_INFINITY)) : suggestions);
             }
