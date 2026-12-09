@@ -78,6 +78,10 @@ export default function GuestRequestsPage() {
   }, [tenantSlug, propertySlug]);
 
   async function changeStatus(item: GuestRequest, next: string) {
+    if (["resolved", "closed"].includes(next) && (noteDrafts[item.id] ?? "").trim().length < 2) {
+      setError("Add a response note of at least 2 characters before resolving or closing this request.");
+      return;
+    }
     setBusy(item.id); setError("");
     try {
       const url = "/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties/" + encodeURIComponent(propertySlug) + "/guest-requests";
