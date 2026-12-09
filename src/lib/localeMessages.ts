@@ -257,6 +257,7 @@ export const localeMessages = {
     "directory.sortPriceLow": "Lowest nightly price",
     "directory.sortPriceHigh": "Highest nightly price",
     "directory.sortTotalLow": "Lowest estimated total stay",
+    "directory.estimatedStayTotal": "Estimated stay total · configured taxes included",
     "directory.sortNewest": "Newest listings",
     "directory.accommodationType": "Accommodation type",
     "directory.allAccommodationTypes": "All accommodation types",
