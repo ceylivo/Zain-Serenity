@@ -77,13 +77,12 @@ export default function PropertyDirectory() {
               const alternativeIn = shiftDate(checkIn, offset);
               const alternativeOut = shiftDate(checkOut, offset);
               if (alternativeIn < new Date().toISOString().slice(0, 10)) return null;
-              const alternativeParams = new URLSearchParams({ q: query, page: "1", limit: "24", checkIn: alternativeIn, checkOut: alternativeOut, guests });
+              const alternativeParams = new URLSearchParams({ q: query, page: "1", limit: "24", checkIn: alternativeIn, checkOut: alternativeOut, guests, sort: "price_low", currency: priceCurrency });
               if (amenity) alternativeParams.set("amenity", amenity);
               if (accommodationType) alternativeParams.set("accommodationType", accommodationType);
-              if (sortBy) alternativeParams.set("sort", sortBy);
               if (minimumRating !== "0") alternativeParams.set("minimumRating", minimumRating);
-              if (minPrice || maxPrice) { if (minPrice) alternativeParams.set("minPrice", minPrice); if (maxPrice) alternativeParams.set("maxPrice", maxPrice); alternativeParams.set("currency", priceCurrency); }
-              else if (sortBy === "price_low" || sortBy === "price_high") alternativeParams.set("currency", priceCurrency);
+              if (minPrice) alternativeParams.set("minPrice", minPrice);
+              if (maxPrice) alternativeParams.set("maxPrice", maxPrice);
               try {
                 const alternativeResponse = await fetch("/api/public/properties?" + alternativeParams, { cache: "no-store", signal: controller.signal });
                 if (!alternativeResponse.ok) return null;
