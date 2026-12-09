@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import type { LucideIcon } from "lucide-react";
 import {
   Pencil,
   Trash2,
@@ -50,7 +51,7 @@ const statusConfig = {
 };
 
 // ---------- Stat Card (Bright neutral shadow) ----------
-const StatCard = ({ title, value, icon: Icon, color, bg }: any) => (
+const StatCard = ({ title, value, icon: Icon, color, bg }: { title: string; value: number; icon: LucideIcon; color: string; bg: string }) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
@@ -96,7 +97,7 @@ export default function AdminRooms() {
   };
 
   useEffect(() => {
-    fetchData();
+    void Promise.resolve().then(fetchData);
   }, []);
 
   const handleDelete = async (id: string) => {
@@ -105,7 +106,7 @@ export default function AdminRooms() {
     fetchData();
   };
 
-  const toggleStatus = async (id: string, field: string, value: any) => {
+  const toggleStatus = async (id: string, field: "status" | "isFeatured" | "isNewRoom", value: Room["status"] | boolean) => {
     const res = await fetch(`/api/admin/rooms/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
