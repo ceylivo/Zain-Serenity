@@ -29,14 +29,14 @@ export async function PATCH(request: Request, context: Context) {
   const priority = body.priority === undefined ? undefined : readString(body.priority, { min: 3, max: 10 });
   const category = body.category === undefined ? undefined : readString(body.category, { min: 3, max: 20 });
   const resolutionNotes = body.resolutionNotes === undefined ? undefined : readString(body.resolutionNotes, { max: 1000 });
+  const estimatedCostInput = body.estimatedCost;
+  const actualCostInput = body.actualCost;
+  if ((estimatedCostInput !== undefined && estimatedCostInput !== null && estimatedCostInput !== "" && typeof estimatedCostInput !== "string" && typeof estimatedCostInput !== "number") ||
+      (actualCostInput !== undefined && actualCostInput !== null && actualCostInput !== "" && typeof actualCostInput !== "string" && typeof actualCostInput !== "number")) {
+    return fail("VALIDATION_ERROR", "Maintenance costs must be decimal amounts.", 422);
+  }
   let estimatedCostMinor: number | null | undefined;
   let actualCostMinor: number | null | undefined;
-  try {
-    if (body.estimatedCost !== undefined) estimatedCostMinor = body.estimatedCost === null || body.estimatedCost === "" ? null : toMinorUnits(String(body.estimatedCost), "PKR");
-    if (body.actualCost !== undefined) actualCostMinor = body.actualCost === null || body.actualCost === "" ? null : toMinorUnits(String(body.actualCost), "PKR");
-    if ((estimatedCostMinor !== undefined && estimatedCostMinor !== null && estimatedCostMinor < 0) ||
-        (actualCostMinor !== undefined && actualCostMinor !== null && actualCostMinor < 0)) throw new RangeError("Costs cannot be negative.");
-  } catch { return fail("VALIDATION_ERROR", "Maintenance costs must be valid non-negative PKR amounts.", 422); }
   const assignedTo = body.assignedTo === undefined ? undefined : body.assignedTo === "" || body.assignedTo === null ? null : readString(body.assignedTo, { min: 24, max: 24 });
   const dueAt = body.dueAt === undefined ? undefined : body.dueAt === "" || body.dueAt === null ? null : typeof body.dueAt === "string" ? new Date(body.dueAt) : undefined;
   const note = body.note === undefined ? "" : readString(body.note, { max: 500 });
@@ -47,7 +47,7 @@ export async function PATCH(request: Request, context: Context) {
       (body.dueAt !== undefined && dueAt !== null && (!dueAt || Number.isNaN(dueAt.getTime()))) || note === null) {
     return fail("VALIDATION_ERROR", "Provide valid work order status, priority, assignee, deadline and note", 422);
   }
-  if (status === undefined && priority === undefined && category === undefined && estimatedCostMinor === undefined && actualCostMinor === undefined && resolutionNotes === undefined && body.assignedTo === undefined && body.dueAt === undefined) return fail("EMPTY_UPDATE", "At least one work order field must be updated", 422);
+  if (status === undefined && priority === undefined && category === undefined && estimatedCostInput === undefined && actualCostInput === undefined && resolutionNotes === undefined && body.assignedTo === undefined && body.dueAt === undefined) return fail("EMPTY_UPDATE", "At least one work order field must be updated", 422);
   if (status === "completed") {
     const approval = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "property:update" });
     if (!approval.ok || !approval.propertyId?.equals(access.propertyId)) return fail("RESOLUTION_APPROVAL_REQUIRED", "Only a property owner or manager can approve maintenance resolution.", 403);
@@ -56,6 +56,13 @@ export async function PATCH(request: Request, context: Context) {
   await dbConnect();
   const order = await MaintenanceWorkOrder.findOne({ _id: workOrderId, tenantId: access.tenantId, propertyId: access.propertyId });
   if (!order) return fail("WORK_ORDER_NOT_FOUND", "Work order was not found in this property", 404);
+  try {
+    const currency = order.costCurrency ?? "PKR";
+    if (estimatedCostInput !== undefined) estimatedCostMinor = estimatedCostInput === null || estimatedCostInput === "" ? null : toMinorUnits(String(estimatedCostInput), currency);
+    if (actualCostInput !== undefined) actualCostMinor = actualCostInput === null || actualCostInput === "" ? null : toMinorUnits(String(actualCostInput), currency);
+    if ((estimatedCostMinor !== undefined && estimatedCostMinor !== null && estimatedCostMinor < 0) ||
+        (actualCostMinor !== undefined && actualCostMinor !== null && actualCostMinor < 0)) throw new RangeError("Costs cannot be negative.");
+  } catch { return fail("VALIDATION_ERROR", `Maintenance costs must be valid non-negative amounts in ${order.costCurrency ?? "PKR"}.`, 422); }
   if (assignedTo) {
     const member = await Membership.findOne({
       tenantId: access.tenantId, userId: new mongoose.Types.ObjectId(assignedTo), status: "active",
