@@ -39,7 +39,7 @@ test("booking prices use currency-aware minor-unit and percentage calculations",
   assert.match(inventory, /percentageOfMinorUnits\(promotionPrice\.taxableSubtotalMinor, rate\.taxRatePercent\)/);
   assert.match(inventory, /Number\.isSafeInteger\(subtotalMinor\)/);
   assert.match(inventory, /calculatePromotionDiscount\(subtotalMinor/);
-  assert.match(inventory, /pricing: \{ nights: nights\.length, subtotal, taxes, discount, total \}/);
+  assert.match(inventory, /pricing: \{ nights: nights\.length, subtotal, taxes, discount, total, nightlyRates \}/);
   assert.match(inventory, /fromMinorUnits\(promotionPrice\.taxableSubtotalMinor \+ taxMinor, rate\.currency\)/);
 });
 
