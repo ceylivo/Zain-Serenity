@@ -10,6 +10,8 @@ test("finance filters use property-local calendar boundaries and validate all qu
   assert.match(route, /getZonedDayBounds\(from, timeZone\)/);
   assert.match(route, /getZonedDayBounds\(to, timeZone\)/);
   assert.match(route, /to < from/);
+  assert.match(route, /effectiveFrom = from \|\| \(to \? shiftDateOnly\(to, -366\)/);
+  assert.match(route, /effectiveTo = to \|\| \(from \? todayInProperty/);
   assert.match(route, /entryType && !FINANCIAL_ENTRY_TYPES\.includes/);
   assert.match(route, /currency && !\/\^\[A-Z\]\{3\}\$\//);
   assert.match(route, /pagination: \{ page, limit, total, pages/);
@@ -19,6 +21,8 @@ test("finance filters use property-local calendar boundaries and validate all qu
   assert.match(page, /All currencies/);
   assert.match(page, /Previous/);
   assert.match(page, /Next/);
+  assert.match(page, /setEntries\(\[\]\)/);
+  assert.match(page, /new AbortController\(\)/);
 });
 
 test("finance CSV export respects filters, refuses truncation and prevents spreadsheet formula injection", async () => {
