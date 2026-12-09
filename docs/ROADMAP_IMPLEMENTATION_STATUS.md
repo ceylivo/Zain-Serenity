@@ -91,7 +91,7 @@ This register distinguishes implemented code from work that still requires imple
 
 ### Operations workflow completion (roadmap finalization batch)
 - Shift handover checklists can be created with priority-tagged tasks and completed/reopened individually using property-scoped optimistic version checks and audit records. Closed handovers are immutable.
-- Property messaging now supports scoped staff assignment, staff-only internal notes (never returned to guest callers), and last staff-response timestamps. Assignment and note changes are audited.
+- Property messaging now supports scoped staff assignment, staff-only internal notes (never returned to guest callers), first/last staff-response timestamps, loaded-thread average first-response reporting and quick-reply templates. Assignment and note changes are audited.
 - Maintenance work orders now include a controlled category, PKR cost estimates and actual cost tracking, resolution notes, and owner/property-manager approval before completion. Costs are persisted as integer minor units.
 - Housekeeping tasks are created with a standard room inspection checklist. Each checklist item records the completing staff member and timestamp; a property owner/manager must approve a fully checked inspection before the task can be completed. The approval gate is enforced server-side.
 
@@ -108,7 +108,7 @@ The following work is not represented as complete by this delivery:
 - Maintenance categories, PKR cost estimates/actuals, resolution notes and owner/manager approval are implemented; before/after media and repeat-issue tracking remain outstanding.
 - Statutory/tax-compliant invoice configuration, payment receipt exports, financial period filters, advanced financial statements and accounting integrations. Printable reservation statements are implemented in this branch. Cashbook, cashier close, expense records and bounded CSV ledger export are implemented in this branch.
 - Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
-- Conversation assignment, staff-only internal notes, closure/reopen and last-response timestamps are implemented; canned templates and aggregate response-time reporting remain outstanding.
+- Conversation assignment, staff-only internal notes, closure/reopen, quick-reply templates, first/last response timestamps and loaded-thread average first-response reporting are implemented; persistent editable template management and historical SLA analytics remain outstanding.
 - Shift handover records, priority-tagged checklist creation and individual task completion/reopening are implemented; daily property checklists and manual attendance/shift notes remain outstanding.
 - Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; the daily operations exception checklist and read-only 30-day revenue scenario simulation are implemented in PR #45; advanced coaching, forecasting and automated copilot remain outstanding.
 - Platform usage guardrails and incident register are implemented; tenant onboarding/moderation, trust/disputes, support access grants, abuse detection, provider-level quota telemetry, data export/deletion and release status centre remain outstanding.
