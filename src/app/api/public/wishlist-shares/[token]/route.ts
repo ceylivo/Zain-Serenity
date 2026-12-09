@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import GuestWishlistShare from "@/models/GuestWishlistShare";
 import Property from "@/models/Property";
