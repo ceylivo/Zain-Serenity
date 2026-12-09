@@ -48,7 +48,8 @@ export default function PlatformTrustConsole({ tenants, staff, initialCases, can
       const response = await fetch("/api/platform/trust-cases/" + record.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: record.revision, ...patch }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? body.error ?? "Trust case could not be updated.");
-      setCases(current => current.map(item => item.id === record.id ? { ...item, revision: body.data.revision, status: body.data.status, severity: body.data.severity, assignedTo: patch.assignedToUserId !== undefined ? staff.find(person => person.id === patch.assignedToUserId) ?? null : item.assignedTo, internalNotes: typeof patch.note === "string" ? [...item.internalNotes, { body: patch.note, createdAt: new Date().toISOString(), actorName: "You" }] : item.internalNotes } : item));
+      const noteCreatedAt = typeof patch.note === "string" ? new Date().toISOString() : null;
+      setCases(current => current.map(item => item.id === record.id ? { ...item, revision: body.data.revision, status: body.data.status, severity: body.data.severity, assignedTo: patch.assignedToUserId !== undefined ? staff.find(person => person.id === patch.assignedToUserId) ?? null : item.assignedTo, internalNotes: typeof patch.note === "string" ? [...item.internalNotes, { body: patch.note, createdAt: noteCreatedAt ?? "", actorName: "You" }] : item.internalNotes } : item));
       setNotice("Trust case updated and audited.");
       if (patch.note) setNoteByCase(current => ({ ...current, [record.id]: "" }));
       router.refresh();
