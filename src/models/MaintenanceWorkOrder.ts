@@ -2,6 +2,7 @@ import mongoose, { Schema, type Model } from "mongoose";
 
 export const MAINTENANCE_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export const MAINTENANCE_STATUSES = ["open", "in_progress", "blocked", "completed", "cancelled"] as const;
+export const MAINTENANCE_CATEGORIES = ["plumbing", "electrical", "hvac", "appliance", "furniture", "safety", "cleaning", "other"] as const;
 export type MaintenancePriority = (typeof MAINTENANCE_PRIORITIES)[number];
 export type MaintenanceStatus = (typeof MAINTENANCE_STATUSES)[number];
 
@@ -11,6 +12,13 @@ export interface IMaintenanceWorkOrder {
   physicalRoomId?: mongoose.Types.ObjectId;
   title: string;
   description: string;
+  category: (typeof MAINTENANCE_CATEGORIES)[number];
+  estimatedCostMinor?: number;
+  actualCostMinor?: number;
+  costCurrency: string;
+  resolutionNotes?: string;
+  resolutionApprovedAt?: Date;
+  resolutionApprovedBy?: mongoose.Types.ObjectId;
   priority: MaintenancePriority;
   status: MaintenanceStatus;
   dueAt?: Date;
@@ -28,6 +36,13 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
   physicalRoomId: { type: Schema.Types.ObjectId, ref: "PhysicalRoom" },
   title: { type: String, required: true, trim: true, minlength: 3, maxlength: 120 },
   description: { type: String, default: "", trim: true, maxlength: 2000 },
+  category: { type: String, enum: MAINTENANCE_CATEGORIES, default: "other", required: true, index: true },
+  estimatedCostMinor: { type: Number, min: 0, validate: Number.isSafeInteger },
+  actualCostMinor: { type: Number, min: 0, validate: Number.isSafeInteger },
+  costCurrency: { type: String, uppercase: true, trim: true, minlength: 3, maxlength: 3, default: "PKR", required: true },
+  resolutionNotes: { type: String, trim: true, maxlength: 1000 },
+  resolutionApprovedAt: { type: Date },
+  resolutionApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
   priority: { type: String, enum: MAINTENANCE_PRIORITIES, default: "normal", required: true },
   status: { type: String, enum: MAINTENANCE_STATUSES, default: "open", required: true, index: true },
   dueAt: { type: Date },
