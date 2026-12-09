@@ -8,3 +8,7 @@ export function getRollingWindowStart(days: number, now = new Date()): Date {
 export function getCurrentMonthStart(now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), 1);
 }
+
+export function getCurrentUtcDateKey(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
