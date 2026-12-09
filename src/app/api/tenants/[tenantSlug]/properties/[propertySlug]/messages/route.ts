@@ -143,6 +143,7 @@ export async function POST(request: Request, context: Context) {
           status: "open",
           lastMessageAt: new Date(),
           lastMessagePreview: text.slice(0, 180),
+          internalNotes: [],
         }], { session: dbSession });
         conversation = created;
       } else {
