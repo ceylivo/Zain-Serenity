@@ -21,5 +21,14 @@ test("public property discovery counts and paginates before loading related inve
   assert.match(route, /\$limit:limit/);
   assert.match(route, /from:Tenant\.collection\.name/);
   assert.doesNotMatch(route, /Tenant\.find\(\{status:"active"\}\)/);
-  assert.match(route, /scope:"current_page_candidates"/);
+  assert.match(route, /scope:sortBy==="recommended"\?"current_page_candidates":"global_before_pagination"/);
+});
+test("tenant moderation requires a reason and records it in the platform audit trail", async () => {
+  const route = await read("../../src/app/api/platform/tenants/[tenantId]/status/route.ts");
+  const controls = await read("../../src/components/platform/PlatformListingControls.tsx");
+  assert.match(route, /canManagePlatform\(session\.user\)/);
+  assert.match(route, /reason\.length<10\|\|reason\.length>500/);
+  assert.match(route, /metadata:\{reason\}/);
+  assert.match(controls, /aria-label="Moderation reason"/);
+  assert.match(controls, /reason\.trim\(\)\.length<10/);
 });
