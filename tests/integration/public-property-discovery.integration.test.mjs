@@ -90,6 +90,11 @@ test("public property directory and availability endpoints expose scoped, live M
       name: "Archived Rate", code: `ARCHIVE-${suffix.toUpperCase()}`, currency: "PKR",
       nightlyRate: 1, taxRatePercent: 0, isRefundable: true, isActive: true, minimumNights: 1,
     });
+    const noRateProperty = await Property.create({
+      tenantId, name: "No Rate Test Property", slug: `no-rate-${suffix}`, description: "An active listing without an active rate",
+      accommodationType: "hotel", status: "active", timezone: "UTC", locale: "en", currency: "PKR",
+      address: { city: "Discovery City", region: "Coast", countryCode: "PK" },
+    });
     const resort = await Property.create({
       tenantId, name: "Resort Test Property", slug: `resort-${suffix}`, description: "A higher priced resort fixture",
       accommodationType: "resort", status: "active", timezone: "UTC", locale: "en", currency: "PKR",
@@ -129,15 +134,17 @@ test("public property directory and availability endpoints expose scoped, live M
 
     const cheapestFirstPage = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=PKR&limit=1&page=1"));
     const cheapestSecondPage = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=PKR&limit=1&page=2"));
+    const cheapestThirdPage = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=PKR&limit=1&page=3"));
     const mostExpensive = await listProperties(new Request("http://localhost/api/public/properties?sort=price_high&currency=PKR&limit=1"));
     const highestRated = await listProperties(new Request("http://localhost/api/public/properties?sort=rating&limit=1"));
     const resortOnly = await listProperties(new Request("http://localhost/api/public/properties?accommodationType=resort&minPrice=200&maxPrice=300&currency=PKR"));
     const minimumRating = await listProperties(new Request("http://localhost/api/public/properties?minimumRating=4.5"));
-    const [cheapOne, cheapTwo, expensiveOne, ratedOne, resortBody, ratingBody] = await Promise.all([
-      cheapestFirstPage.json(), cheapestSecondPage.json(), mostExpensive.json(), highestRated.json(), resortOnly.json(), minimumRating.json(),
+    const [cheapOne, cheapTwo, cheapThree, expensiveOne, ratedOne, resortBody, ratingBody] = await Promise.all([
+      cheapestFirstPage.json(), cheapestSecondPage.json(), cheapestThirdPage.json(), mostExpensive.json(), highestRated.json(), resortOnly.json(), minimumRating.json(),
     ]);
     assert.equal(cheapOne.data[0].slug, propertySlug);
     assert.equal(cheapTwo.data[0].slug, resort.slug);
+    assert.equal(cheapThree.data[0].slug, noRateProperty.slug);
     assert.equal(expensiveOne.data[0].slug, resort.slug);
     assert.equal(ratedOne.data[0].slug, resort.slug);
     assert.deepEqual(resortBody.data.map((item) => item.slug), [resort.slug]);
