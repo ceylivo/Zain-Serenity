@@ -42,26 +42,30 @@ export default function WorkspaceFinancePage() {
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
-    if (status === "unauthenticated") router.replace("/login?callbackUrl=/workspace/finance");
+    if (status === "unauthenticated") { router.replace("/login?callbackUrl=/workspace/finance"); return; }
     if (status !== "authenticated") return;
-    void fetch("/api/tenants", { cache: "no-store" }).then(async response => {
+    const controller = new AbortController();
+    void fetch("/api/tenants", { cache: "no-store", signal: controller.signal }).then(async response => {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Workspaces could not be loaded.");
       const items = (body.data || []) as Tenant[];
       setTenants(items);
       if (items[0]) setTenantSlug(items[0].tenant.slug);
-    }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load workspaces."));
+    }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load workspaces."); });
+    return () => controller.abort();
   }, [status, router]);
 
   useEffect(() => {
     if (!tenantSlug) return;
-    void fetch("/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties", { cache: "no-store" }).then(async response => {
+    const controller = new AbortController();
+    void fetch("/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties", { cache: "no-store", signal: controller.signal }).then(async response => {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Properties could not be loaded.");
       const items = (body.data || []) as Property[];
       setProperties(items);
       if (items[0]) setPropertySlug(items[0].slug);
-    }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load properties."));
+    }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load properties."); });
+    return () => controller.abort();
   }, [tenantSlug]);
 
   const base = useMemo(() => tenantSlug && propertySlug ? "/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties/" + encodeURIComponent(propertySlug) : "", [tenantSlug, propertySlug]);
@@ -100,19 +104,22 @@ export default function WorkspaceFinancePage() {
   };
   useEffect(() => {
     if (!financeUrl) return;
-    let active = true;
+    const controller = new AbortController();
     void Promise.resolve().then(async () => {
-      if (!active) return;
+      if (controller.signal.aborted) return;
       setBusy(true); setError("");
       try {
-        const [f, c] = await Promise.all([fetch(financeUrl, { cache: "no-store" }), fetch(base + "/cashier-close", { cache: "no-store" })]);
+        const [f, c] = await Promise.all([
+          fetch(financeUrl, { cache: "no-store", signal: controller.signal }),
+          fetch(base + "/cashier-close", { cache: "no-store", signal: controller.signal }),
+        ]);
         const [fb, cb] = await Promise.all([f.json(), c.json()]);
         if (!f.ok || !c.ok) throw new Error("Financial records are unavailable for this property.");
-        if (active) { setEntries((fb.data?.entries || []) as Entry[]); setFinanceTotals((fb.data?.totals || []) as FinanceTotal[]); setFinanceTotalCount(Number(fb.data?.pagination?.total ?? 0)); setFinancePages(Number(fb.data?.pagination?.pages ?? 0)); setCloses((cb.data || []) as Close[]); }
-      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Financial data could not be loaded."); }
-      finally { if (active) setBusy(false); }
+        if (!controller.signal.aborted) { setEntries((fb.data?.entries || []) as Entry[]); setFinanceTotals((fb.data?.totals || []) as FinanceTotal[]); setFinanceTotalCount(Number(fb.data?.pagination?.total ?? 0)); setFinancePages(Number(fb.data?.pagination?.pages ?? 0)); setCloses((cb.data || []) as Close[]); }
+      } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Financial data could not be loaded."); }
+      finally { if (!controller.signal.aborted) setBusy(false); }
     });
-    return () => { active = false; };
+    return () => controller.abort();
   }, [base, financeUrl]);
 
   const submitEntry = async (event: React.FormEvent) => {
