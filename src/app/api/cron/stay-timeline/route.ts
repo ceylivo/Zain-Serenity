@@ -30,7 +30,9 @@ export async function GET(request: Request) {
     Booking.find({ bookingSource: "online", status: "checked_in", checkOut: { $gt: now, $lte: checkoutTo } }).select("_id tenantId propertyId userId checkIn checkOut").limit(2000).lean(),
   ]);
   const candidates = [...arrivals.map(item => ({ ...item, reminderType: "stay_arrival_reminder" as const, dedupeKey: `stay-arrival:${item._id.toString()}` })), ...departures.map(item => ({ ...item, reminderType: "stay_checkout_reminder" as const, dedupeKey: `stay-checkout:${item._id.toString()}` }))];
-  const eligible = candidates.filter(item => mongoose.isValidObjectId(item.userId));
+  const eligible = candidates.filter((item): item is (typeof candidates)[number] & { tenantId: mongoose.Types.ObjectId; propertyId: mongoose.Types.ObjectId } =>
+    mongoose.isValidObjectId(item.userId) && Boolean(item.tenantId && item.propertyId)
+  );
   const propertyIds = [...new Set(eligible.map(item => item.propertyId.toString()))].map(id => new mongoose.Types.ObjectId(id));
   const tenantIds = [...new Set(eligible.map(item => item.tenantId.toString()))].map(id => new mongoose.Types.ObjectId(id));
   const [properties, tenants] = await Promise.all([
