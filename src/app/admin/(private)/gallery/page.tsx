@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useCallback, useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Upload,
@@ -73,7 +73,7 @@ export default function AdminGallery() {
     return images.filter((i) => i.category === filterCategory);
   }, [images, filterCategory]);
 
-  const fetchImages = async () => {
+  const fetchImages = useCallback(async () => {
     setRefreshing(true);
     try {
       const res = await fetch("/api/admin/gallery");
@@ -84,11 +84,11 @@ export default function AdminGallery() {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(fetchImages);
-  }, []);
+  }, [fetchImages]);
 
   useEffect(() => {
     if (editingId && editInputRef.current) {
