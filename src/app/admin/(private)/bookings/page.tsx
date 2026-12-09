@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -47,7 +47,7 @@ export default function AdminBookings() {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Fetch bookings
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     setRefreshing(true);
     try {
       const res = await fetch("/api/bookings");
@@ -60,11 +60,11 @@ export default function AdminBookings() {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(fetchBookings);
-  }, []);
+  }, [fetchBookings]);
 
   // Extract unique room names
   const roomNames = useMemo(() => {
