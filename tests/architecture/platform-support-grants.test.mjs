@@ -35,6 +35,7 @@ test("maintainer support summary requires a live grant and exposes read-only agg
 
 test("support access UI is owner-only and discloses scope, duration and revocation", async () => {
   const page = await read("../../src/app/platform/support/page.tsx");
+  const scopedView = await read("../../src/app/platform/support/[tenantId]/page.tsx");
   const ui = await read("../../src/components/platform/PlatformSupportConsole.tsx");
   const layout = await read("../../src/app/platform/layout.tsx");
   assert.match(page, /getPlatformRole\(session\.user\) !== "owner"/);
@@ -42,4 +43,7 @@ test("support access UI is owner-only and discloses scope, duration and revocati
   assert.match(ui, /240/);
   assert.match(ui, /Revoke now/);
   assert.match(layout, /href:"\/platform\/support"/);
+  assert.match(scopedView, /PlatformSupportGrant\.findOne/);
+  assert.match(scopedView, /mode: "read_only"/);
+  assert.match(scopedView, /platform\.support_access\.read/);
 });
