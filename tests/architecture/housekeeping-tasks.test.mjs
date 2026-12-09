@@ -75,3 +75,12 @@ test("housekeeping tasks require completed checklist and owner approval before c
   assert.ok(page.includes("Room inspection checklist"));
   assert.ok(page.includes("approveInspection"));
 });
+
+test("housekeeping workspace surfaces overdue, due-soon, unassigned and per-staff workload alerts", async () => {
+  const page = await read("../../src/app/workspace/housekeeping/page.tsx");
+  assert.ok(page.includes("Room readiness escalation alerts"));
+  assert.ok(page.includes("dueSoonTasks"));
+  assert.ok(page.includes("unassignedTasks"));
+  assert.ok(page.includes("Housekeeping team workload"));
+  assert.ok(page.includes("not a predictive forecast"));
+});
