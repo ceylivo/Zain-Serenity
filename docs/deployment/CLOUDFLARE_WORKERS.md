@@ -46,6 +46,7 @@ Configure secrets through the Cloudflare dashboard or `wrangler secret put`, nev
 - `NEXTAUTH_SECRET`
 - `NEXTAUTH_URL` (the final HTTPS application origin)
 - `NEXT_PUBLIC_BASE_URL` (the final HTTPS application origin)
+- `CLOUDFLARE_RUNTIME=workers` (non-secret marker used by the release status centre when the runtime does not expose a platform-provided marker)
 - `EMAIL_USER` and `EMAIL_PASS` (only if the selected email transport works in Workerd)
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (optional; OAuth provider is disabled unless both exist)
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (only while Cloudinary remains the chosen media provider)
