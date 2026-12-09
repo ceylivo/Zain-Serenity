@@ -61,6 +61,7 @@ export default function MaintenanceWorkspacePage() {
   const activeCount = orders.filter((order) => ["open", "in_progress", "blocked"].includes(order.status)).length;
 
   const base = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}` : "";
+  const costCurrency = properties.find(property => property.slug === propertySlug)?.currency ?? "PKR";
   const refresh = useCallback(async (tenant: string, property: string) => {
     if (!tenant || !property) return;
     const root = `/api/tenants/${encodeURIComponent(tenant)}/properties/${encodeURIComponent(property)}`;
