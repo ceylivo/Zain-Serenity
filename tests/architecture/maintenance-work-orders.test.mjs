@@ -74,3 +74,18 @@ test("maintenance work orders capture category and currency-safe cost estimates"
   assert.ok(page.includes("Maintenance category"));
   assert.ok(page.includes("Actual cost (PKR)"));
 });
+
+test("maintenance work-order media is validated, property-scoped and visible to staff", async () => {
+  const model = await read("../../src/models/MaintenanceWorkOrder.ts");
+  const route = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/maintenance/work-orders/[workOrderId]/media/route.ts");
+  const listRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/maintenance/work-orders/route.ts");
+  const page = await read("../../src/app/workspace/maintenance/page.tsx");
+  assert.ok(model.includes('phase: "before" | "after"'));
+  assert.ok(route.includes("imageMime"));
+  assert.ok(route.includes("MAX_UPLOAD_BYTES"));
+  assert.ok(route.includes('permission: "inventory:manage"'));
+  assert.ok(route.includes('action: "maintenance.work_order.media_uploaded"'));
+  assert.ok(listRoute.includes("order.media ?? []"));
+  assert.ok(page.includes("Before & after evidence"));
+  assert.ok(page.includes("uploadMedia"));
+});
