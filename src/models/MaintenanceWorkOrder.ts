@@ -16,6 +16,9 @@ export interface IMaintenanceWorkOrder {
   estimatedCostMinor?: number;
   actualCostMinor?: number;
   costCurrency: string;
+  issueFingerprint: string;
+  repeatIssueCount: number;
+  relatedWorkOrderIds: mongoose.Types.ObjectId[];
   resolutionNotes?: string;
   resolutionApprovedAt?: Date;
   resolutionApprovedBy?: mongoose.Types.ObjectId;
@@ -40,6 +43,9 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
   estimatedCostMinor: { type: Number, min: 0, validate: Number.isSafeInteger },
   actualCostMinor: { type: Number, min: 0, validate: Number.isSafeInteger },
   costCurrency: { type: String, uppercase: true, trim: true, minlength: 3, maxlength: 3, default: "PKR", required: true },
+  issueFingerprint: { type: String, trim: true, maxlength: 220, required: true },
+  repeatIssueCount: { type: Number, min: 0, default: 0, required: true },
+  relatedWorkOrderIds: [{ type: Schema.Types.ObjectId, ref: "MaintenanceWorkOrder" }],
   resolutionNotes: { type: String, trim: true, maxlength: 1000 },
   resolutionApprovedAt: { type: Date },
   resolutionApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
@@ -55,6 +61,7 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, status: 1, priority: 1, dueAt: 1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, createdAt: -1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, dueAt: 1 });
+MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, issueFingerprint: 1, createdAt: -1 });
 
 const MaintenanceWorkOrder: Model<IMaintenanceWorkOrder> =
   mongoose.models.MaintenanceWorkOrder ||
