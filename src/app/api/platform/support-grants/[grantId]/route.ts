@@ -19,7 +19,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ grant
   await dbConnect();
   const grant = await PlatformSupportGrant.findOneAndUpdate(
     { _id: grantId, revokedAt: { $exists: false }, expiresAt: { $gt: new Date() } },
-    { $set: { revokedAt: new Date(), revokedByUserId: new mongoose.Types.ObjectId(session.user.id) } },
+    { $set: { revokedAt: new Date(), revokedByUserId: new mongoose.Types.ObjectId(session.user.id), revocationReason: "owner_revoked" } },
     { new: true },
   ).select("tenantId grantedToUserId expiresAt revokedAt").lean();
   if (!grant) return NextResponse.json({ error: "Active support grant not found." }, { status: 404 });
