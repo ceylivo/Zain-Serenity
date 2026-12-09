@@ -54,6 +54,7 @@ export default function AdminGallery() {
   const [uploading, setUploading] = useState(false);
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(true);
+  const [error, setError] = useState("");
 
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -75,12 +76,16 @@ export default function AdminGallery() {
 
   const fetchImages = useCallback(async () => {
     setRefreshing(true);
+    setError("");
     try {
-      const res = await fetch("/api/admin/gallery");
+      const res = await fetch("/api/admin/gallery", { cache: "no-store" });
       const data = await res.json();
-      setImages(data);
-    } catch (error) {
-      console.error("Failed to fetch images:", error);
+      if (!res.ok) throw new Error(data.error || "Gallery images could not be loaded.");
+      if (!Array.isArray(data)) throw new Error("The gallery service returned an invalid response.");
+      setImages(data as GalleryImage[]);
+    } catch (cause) {
+      console.error("Failed to fetch images:", cause);
+      setError(cause instanceof Error ? cause.message : "Gallery images could not be loaded.");
     } finally {
       setRefreshing(false);
     }
@@ -91,10 +96,14 @@ export default function AdminGallery() {
   }, [fetchImages]);
 
   useEffect(() => {
-    if (editingId && editInputRef.current) {
-      editInputRef.current.focus();
-    }
+    if (editingId && editInputRef.current) editInputRef.current.focus();
   }, [editingId]);
+
+  useEffect(() => {
+    return () => {
+      if (filePreview) URL.revokeObjectURL(filePreview);
+    };
+  }, [filePreview]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] || null;
@@ -119,18 +128,20 @@ export default function AdminGallery() {
         body: formData,
       });
       if (res.ok) {
+        setError("");
         setFile(null);
         setFilePreview(null);
         setCaption("");
         setCategory("other");
         const fileInput = document.getElementById("file-upload") as HTMLInputElement;
         if (fileInput) fileInput.value = "";
-        fetchImages();
+        await fetchImages();
       } else {
-        alert("Upload failed");
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Upload failed.");
       }
-    } catch {
-      alert("Network error");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Network error while uploading the image.");
     } finally {
       setUploading(false);
     }
@@ -138,9 +149,15 @@ export default function AdminGallery() {
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
-    await fetch(`/api/admin/gallery/${deleteTarget}`, { method: "DELETE" });
-    setDeleteTarget(null);
-    fetchImages();
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/gallery/${deleteTarget}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("The image could not be deleted.");
+      setDeleteTarget(null);
+      await fetchImages();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The image could not be deleted.");
+    }
   };
 
   const handleCategoryChange = async (id: string, newCategory: string) => {
@@ -149,8 +166,8 @@ export default function AdminGallery() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ category: newCategory }),
     });
-    if (res.ok) fetchImages();
-    else alert("Update failed");
+    if (res.ok) await fetchImages();
+    else setError("The image category could not be updated.");
   };
 
   const startEditingCaption = (img: GalleryImage) => {
@@ -168,12 +185,12 @@ export default function AdminGallery() {
       });
       if (res.ok) {
         setEditingId(null);
-        fetchImages();
+        await fetchImages();
       } else {
-        alert("Update failed");
+        setError("The image caption could not be updated.");
       }
     } catch {
-      alert("Network error");
+      setError("Network error while updating the image caption.");
     }
   };
 
@@ -445,6 +462,7 @@ export default function AdminGallery() {
       <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-blue-100/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex-1">
