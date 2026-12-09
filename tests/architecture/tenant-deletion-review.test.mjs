@@ -26,8 +26,8 @@ test("approved deletion review archives workspace and properties without claimin
   const layout = await read("../../src/app/platform/layout.tsx");
   assert.match(route, /canManagePlatform\(session\.user\)/);
   assert.match(route, /dbSession\.withTransaction/);
-  assert.match(route, /status:"archived"/);
-  assert.match(route, /status:"inactive"/);
+  assert.match(route, /status: "archived"/);
+  assert.match(route, /status: "inactive"/);
   assert.match(route, /dataErasurePerformed: false/);
   assert.match(route, /data remains retained pending a separate lawful erasure process/);
   assert.match(page, /does not physically erase financial, audit or guest records/);
