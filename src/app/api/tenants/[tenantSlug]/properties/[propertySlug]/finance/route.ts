@@ -14,6 +14,11 @@ import { writeAuditLog } from "@/lib/writeAuditLog";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
 const fail = (message: string, status: number) => NextResponse.json({ error: { message } }, { status });
+function shiftDateOnly(value: string, days: number) {
+  const date = new Date(value + "T00:00:00.000Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 async function access(context: Context, permission: "finance:manage") {
   const session = await getServerSession(authOptions);
@@ -37,19 +42,22 @@ export async function GET(_request: Request, context: Context) {
   const page = Math.max(1, Math.min(1000, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1));
   const limit = Math.max(1, Math.min(100, Number.parseInt(url.searchParams.get("limit") ?? "50", 10) || 50));
   if ((from && !isValidDateOnly(from)) || (to && !isValidDateOnly(to))) return fail("Use valid YYYY-MM-DD dates for the financial period.", 422);
-  if (from && to && to < from) return fail("The end date must not be before the start date.", 422);
-  if (from && to && (new Date(to + "T00:00:00.000Z").getTime() - new Date(from + "T00:00:00.000Z").getTime()) / 86_400_000 > 366) return fail("Financial period filters are limited to 367 calendar days.", 422);
   if (entryType && !FINANCIAL_ENTRY_TYPES.includes(entryType as FinancialEntryType)) return fail("Choose a supported financial entry type.", 422);
   if (currency && !/^[A-Z]{3}$/.test(currency)) return fail("Currency filter must be a three-letter ISO code.", 422);
   const property = await Property.findOne({ _id: result.propertyId, tenantId: result.tenantId }).select("timezone").lean();
   const timeZone = property?.timezone || "UTC";
+  const todayInProperty = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+  const effectiveFrom = from || (to ? shiftDateOnly(to, -366) : "");
+  const effectiveTo = to || (from ? todayInProperty : "");
+  if (effectiveFrom && effectiveTo && effectiveTo < effectiveFrom) return fail("The end date must not be before the start date.", 422);
+  if (effectiveFrom && effectiveTo && (new Date(effectiveTo + "T00:00:00.000Z").getTime() - new Date(effectiveFrom + "T00:00:00.000Z").getTime()) / 86_400_000 > 366) return fail("Financial period filters are limited to 367 calendar days.", 422);
   const filter: Record<string, unknown> = { tenantId: result.tenantId, propertyId: result.propertyId };
   if (entryType) filter.entryType = entryType;
   if (currency) filter.currency = currency;
   if (from || to) {
     const occurredAt: { $gte?: Date; $lt?: Date } = {};
-    if (from) occurredAt.$gte = getZonedDayBounds(from, timeZone).start;
-    if (to) occurredAt.$lt = getZonedDayBounds(to, timeZone).end;
+    if (effectiveFrom) occurredAt.$gte = getZonedDayBounds(effectiveFrom, timeZone).start;
+    if (effectiveTo) occurredAt.$lt = getZonedDayBounds(effectiveTo, timeZone).end;
     filter.occurredAt = occurredAt;
   }
   if (url.searchParams.get("format") === "csv") {
@@ -76,7 +84,7 @@ export async function GET(_request: Request, context: Context) {
     ]),
     FinancialEntry.countDocuments(filter),
   ]);
-  return NextResponse.json({ data: { entries, totals, pagination: { page, limit, total, pages: Math.ceil(total / limit) }, filters: { from, to, entryType, currency, timeZone } } }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ data: { entries, totals, pagination: { page, limit, total, pages: Math.ceil(total / limit) }, filters: { from: effectiveFrom || null, to: effectiveTo || null, entryType, currency, timeZone } } }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request, context: Context) {
