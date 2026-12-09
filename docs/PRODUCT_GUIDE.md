@@ -80,7 +80,7 @@ Zain Serenity platform
 2. Staff update booking operations, assign physical rooms and group compatible reservations for the same guest/stay/currency without mutating inventory.
 3. Room Timeline helps coordinate room use, arrivals and departures.
 4. Housekeeping tracks cleaning and room readiness.
-5. Maintenance tracks categorized repairs, deadlines, assignments, PKR cost estimates/actuals and owner-approved resolution notes; open work orders can block a room from returning to ready status.
+5. Maintenance tracks categorized repairs, deadlines, assignments, property-currency cost estimates/actuals and owner-approved resolution notes; open work orders can block a room from returning to ready status.
 6. Housekeeping tasks include a standard room inspection checklist. Staff complete each check, then a property owner/manager approves the inspection before the task can be completed.
 6. Server-side role and property permissions limit what each staff member can access.
 
@@ -229,7 +229,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Booking search/status/date filtering and operational workflows.
 - Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
 - Staff membership, invitations, role and property scoping.
-- Housekeeping workflows with least-loaded staff assignment, per-item inspection checks and owner/manager approval; categorized maintenance work orders with PKR cost tracking and approved resolution notes.
+- Housekeeping workflows with least-loaded staff assignment, per-item inspection checks and owner/manager approval; categorized maintenance work orders with property-currency cost tracking and approved resolution notes.
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival workflows.
 - Private payment receipt evidence and staff verification.
 - Stripe test Checkout/webhook code, disabled until test configuration is explicitly enabled.
