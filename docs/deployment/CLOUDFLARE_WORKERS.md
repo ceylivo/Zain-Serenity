@@ -87,6 +87,8 @@ References: https://www.cloudflare.com/terms/ ; https://developers.cloudflare.co
 
 ## Scheduled application jobs
 
+The protected stay timeline endpoint is `GET /api/cron/stay-timeline`. When invoked hourly, it creates deduplicated guest notifications in the 23–24-hour pre-arrival window and during the final three hours before checkout for checked-in guests.
+
 The verified-stay review reminder endpoint is `GET /api/cron/review-reminders`. It requires an `Authorization: Bearer <CRON_SECRET>` header, processes completed online stays from the reminder window, excludes bookings with an existing review, and uses a unique dedupe key so repeated runs do not create duplicate notifications.
 
-This repository change adds the protected job endpoint but does **not** configure a production schedule. Before launch, configure a Cloudflare scheduled Worker entrypoint or another trusted scheduler to call the endpoint with the Worker secret. Do not expose the secret in browser code or commit it.
+This repository change adds the protected job endpoint but does **not** configure a production schedule. Before launch, configure a Cloudflare scheduled Worker entrypoint or another trusted scheduler to call both endpoints with the Worker secret (hourly cadence is recommended for the stay timeline windows). Do not expose the secret in browser code or commit it.
