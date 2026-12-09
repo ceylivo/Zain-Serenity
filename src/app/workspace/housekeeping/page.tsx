@@ -52,6 +52,7 @@ export default function HousekeepingWorkspacePage() {
 
   const membership = useMemo(() => memberships.find((item) => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const canUpdate = roles.includes(membership?.role ?? "");
+  const canApprove = ["tenant_owner", "property_manager"].includes(membership?.role ?? "");
 
   const refresh = useCallback(async (tenant: string, property: string) => {
     if (!tenant || !property) return;
