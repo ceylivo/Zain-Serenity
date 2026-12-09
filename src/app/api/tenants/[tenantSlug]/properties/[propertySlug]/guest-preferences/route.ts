@@ -22,7 +22,7 @@ async function resolveGuest(context: Context) {
   const property = await resolvePublicProperty({ tenantSlug, propertySlug });
   if (!property.ok) return { response: fail("PROPERTY_NOT_FOUND", "This property is not available.", 404) } as const;
   await dbConnect();
-  const hasStay = await Booking.exists({ tenantId: property.tenantId, propertyId: property.propertyId, userId, bookingSource: "online" });
+  const hasStay = await Booking.exists({ tenantId: property.tenantId, propertyId: property.propertyId, userId, bookingSource: "online", status: { $nin: ["cancelled", "no_show"] } });
   if (!hasStay) return { response: fail("VERIFIED_GUEST_REQUIRED", "A booking at this property is required to manage property-specific guest preferences.", 403) } as const;
   return { userId, property, tenantSlug, propertySlug } as const;
 }
