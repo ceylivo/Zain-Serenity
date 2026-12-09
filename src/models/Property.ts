@@ -8,7 +8,7 @@ export interface IProperty {
   name: string;
   slug: string;
   description: string;
-  accommodationType: AccommodationType;
+  accommodationType?: AccommodationType;
   status: PropertyStatus;
   timezone: string;
   locale: "en" | "ur";
