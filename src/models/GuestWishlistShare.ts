@@ -12,7 +12,7 @@ export interface IGuestWishlistShare {
 const GuestWishlistShareSchema = new Schema<IGuestWishlistShare>({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   title: { type: String, required: true, trim: true, maxlength: 80 },
-  shareTokenHash: { type: String, required: true, unique: true, select: false },
+  shareTokenHash: { type: String, required: true, select: false },
   propertyRefs: [{
     tenantId: { type: Schema.Types.ObjectId, ref: "Tenant", required: true },
     propertyId: { type: Schema.Types.ObjectId, ref: "Property", required: true },
