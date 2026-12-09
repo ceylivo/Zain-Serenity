@@ -1,0 +1,69 @@
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { resolveTenantAccess } from "@/lib/tenantAccess";
+import { isRecord, readString } from "@/lib/inputValidation";
+import dbConnect from "@/lib/dbConnect";
+import Property from "@/models/Property";
+import AuditLog from "@/models/AuditLog";
+
+export const runtime = "nodejs";
+type Context = { params: Promise<{ tenantSlug: string; propertySlug: string }> };
+const fail = (message: string, status: number) => NextResponse.json({ error: { message } }, { status });
+
+async function ownerAccess(context: Context) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return { response: fail("Authentication required.", 401) } as const;
+  const { tenantSlug, propertySlug } = await context.params;
+  const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, permission: "property:update" });
+  if (!access.ok) return { response: fail("Tenant access denied.", access.reason === "tenant_not_found" ? 404 : 403) } as const;
+  if (access.role !== "tenant_owner") return { response: fail("Only the workspace owner can change tax invoice identity.", 403) } as const;
+  await dbConnect();
+  const property = await Property.findOne({ tenantId: access.tenantId, slug: propertySlug }).select("_id name slug invoiceProfile").lean();
+  if (!property) return { response: fail("Property not found.", 404) } as const;
+  return { userId: new mongoose.Types.ObjectId(session.user.id), tenantId: access.tenantId, property } as const;
+}
+
+export async function GET(_request: Request, context: Context) {
+  const auth = await ownerAccess(context);
+  if ("response" in auth) return auth.response;
+  return NextResponse.json({ data: auth.property.invoiceProfile ?? { invoicePrefix: "ZS" } }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
+export async function PATCH(request: Request, context: Context) {
+  const auth = await ownerAccess(context);
+  if ("response" in auth) return auth.response;
+  let body: unknown;
+  try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
+  if (!isRecord(body)) return fail("A JSON object is required.", 422);
+  const legalName = readString(body.legalName, { max: 160 }) ?? "";
+  const taxRegistrationLabel = readString(body.taxRegistrationLabel, { max: 60 }) ?? "";
+  const taxRegistrationNumber = readString(body.taxRegistrationNumber, { max: 80 }) ?? "";
+  const taxJurisdiction = readString(body.taxJurisdiction, { max: 100 }) ?? "";
+  const invoicePrefix = (readString(body.invoicePrefix, { min: 2, max: 12 }) ?? "ZS").toUpperCase();
+  const footerNote = readString(body.footerNote, { max: 500 }) ?? "";
+  if (!/^[A-Z0-9-]{2,12}$/.test(invoicePrefix)) return fail("Invoice prefix must contain 2–12 letters, numbers or hyphens.", 422);
+  if (Boolean(taxRegistrationLabel) !== Boolean(taxRegistrationNumber)) return fail("Provide both the tax registration label and number, or leave both blank.", 422);
+  const invoiceProfile = {
+    legalName: legalName || undefined,
+    taxRegistrationLabel: taxRegistrationLabel || undefined,
+    taxRegistrationNumber: taxRegistrationNumber || undefined,
+    taxJurisdiction: taxJurisdiction || undefined,
+    invoicePrefix,
+    footerNote: footerNote || undefined,
+  };
+  const property = await Property.findOneAndUpdate(
+    { _id: auth.property._id, tenantId: auth.tenantId },
+    { $set: { invoiceProfile } },
+    { new: true, runValidators: true },
+  ).select("invoiceProfile").lean();
+  if (!property) return fail("Property not found.", 404);
+  await AuditLog.create({
+    actorUserId: auth.userId, tenantId: auth.tenantId, propertyId: auth.property._id,
+    action: "property.invoice_profile.updated", resourceType: "property_invoice_profile",
+    resourceId: auth.property._id.toString(), outcome: "success",
+    metadata: { configuredFields: Object.entries(invoiceProfile).filter(([, value]) => Boolean(value)).map(([key]) => key) },
+  });
+  return NextResponse.json({ data: property.invoiceProfile }, { headers: { "Cache-Control": "no-store" } });
+}
