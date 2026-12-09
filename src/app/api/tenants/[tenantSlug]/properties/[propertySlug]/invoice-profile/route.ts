@@ -5,6 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
+import { rateLimit } from "@/lib/rateLimiter";
 import Property from "@/models/Property";
 import AuditLog from "@/models/AuditLog";
 
@@ -20,6 +21,8 @@ async function ownerAccess(context: Context) {
   if (!access.ok) return { response: fail("Tenant access denied.", access.reason === "tenant_not_found" ? 404 : 403) } as const;
   if (access.role !== "tenant_owner") return { response: fail("Only the workspace owner can change tax invoice identity.", 403) } as const;
   await dbConnect();
+  const limited = await rateLimit("property-invoice-profile:" + session.user.id, 30, 60_000);
+  if (!limited.ok) return { response: fail("Invoice profile rate limit reached.", 429) } as const;
   const property = await Property.findOne({ tenantId: access.tenantId, slug: propertySlug }).select("_id name slug invoiceProfile").lean();
   if (!property) return { response: fail("Property not found.", 404) } as const;
   return { userId: new mongoose.Types.ObjectId(session.user.id), tenantId: access.tenantId, property } as const;
