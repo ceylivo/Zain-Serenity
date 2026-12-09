@@ -9,7 +9,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { MapPin, Search, Building2, ArrowRight, CalendarDays, Users, Sparkles, ArrowUpRight, Scale, X } from "lucide-react";
 
 type Property = {
-  id: string; name: string; slug: string; description: string; currency: string;
+  id: string; name: string; slug: string; description: string; currency: string; accommodationType?: string;
   address: { city: string; region?: string; countryCode: string };
   coverImage?: string | null;
   startingRate?: { amount: number; currency: string } | null;
@@ -46,8 +46,8 @@ export default function PropertyDirectory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [flexibleSuggestions, setFlexibleSuggestions] = useState<FlexibleSuggestion[]>([]);
-  const [minimumRating, setMinimumRating] = useState("0");
-  const [sortBy, setSortBy] = useState("recommended");
+  const [minimumRating, setMinimumRating] = useState(() => searchParams.get("minimumRating") ?? "0");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sort") ?? "recommended");
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
