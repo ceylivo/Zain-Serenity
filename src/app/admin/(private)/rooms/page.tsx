@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
@@ -78,7 +78,7 @@ export default function AdminRooms() {
   const [stats, setStats] = useState<RoomStats | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const [roomsRes, statsRes] = await Promise.all([
@@ -94,11 +94,11 @@ export default function AdminRooms() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(fetchData);
-  }, []);
+  }, [fetchData]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this room permanently?")) return;
