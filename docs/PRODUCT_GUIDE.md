@@ -223,7 +223,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.
 - Platform listing operations include an address-based property map explorer. Map precision depends on the property address; live visitor GPS locations are not collected.
 - Customer booking history, private owner-scoped Stay Passport, Stay Companion service requests, confirmed-guest property guide (Wi-Fi, arrival, rules, facilities and local recommendations) and server-side pricing.
-- Property messaging supports staff assignment, private internal notes, closure/reopening, quick replies and first-response tracking.
+- Property messaging supports staff assignment, private internal notes, closure/reopening, quick replies, historical 30-day average/median first-response metrics and the percentage answered within one hour.
 - Guests can request a rate-limited JSON export of their own profile, bookings, payment/refund records, messages, service requests, reviews, wishlist and notifications. Passwords, tokens, receipt files and staff-only notes are excluded.
 - Verified online guests who have checked out can receive an idempotent in-app review reminder; a production scheduler must be configured to invoke the protected job endpoint.
 - Guests with a booking can manage property-scoped bed, floor and arrival preferences, and explicitly opt in or out of property marketing updates. Staff can view the recorded preferences and consent status.
