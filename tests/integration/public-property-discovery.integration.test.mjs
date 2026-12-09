@@ -139,8 +139,9 @@ test("public property directory and availability endpoints expose scoped, live M
     const highestRated = await listProperties(new Request("http://localhost/api/public/properties?sort=rating&limit=1"));
     const resortOnly = await listProperties(new Request("http://localhost/api/public/properties?accommodationType=resort&minPrice=200&maxPrice=300&currency=PKR"));
     const minimumRating = await listProperties(new Request("http://localhost/api/public/properties?minimumRating=4.5"));
-    const [cheapOne, cheapTwo, cheapThree, expensiveOne, ratedOne, resortBody, ratingBody] = await Promise.all([
-      cheapestFirstPage.json(), cheapestSecondPage.json(), cheapestThirdPage.json(), mostExpensive.json(), highestRated.json(), resortOnly.json(), minimumRating.json(),
+    const priceBand = await listProperties(new Request("http://localhost/api/public/properties?minPrice=100&maxPrice=200&currency=PKR"));
+    const [cheapOne, cheapTwo, cheapThree, expensiveOne, ratedOne, resortBody, ratingBody, priceBandBody] = await Promise.all([
+      cheapestFirstPage.json(), cheapestSecondPage.json(), cheapestThirdPage.json(), mostExpensive.json(), highestRated.json(), resortOnly.json(), minimumRating.json(), priceBand.json(),
     ]);
     assert.equal(cheapOne.data[0].slug, propertySlug);
     assert.equal(cheapTwo.data[0].slug, resort.slug);
@@ -149,6 +150,7 @@ test("public property directory and availability endpoints expose scoped, live M
     assert.equal(ratedOne.data[0].slug, resort.slug);
     assert.deepEqual(resortBody.data.map((item) => item.slug), [resort.slug]);
     assert.deepEqual(ratingBody.data.map((item) => item.slug), [resort.slug]);
+    assert.deepEqual(priceBandBody.data.map((item) => item.slug), [propertySlug]);
     const invalidSort = await listProperties(new Request("http://localhost/api/public/properties?sort=arbitrary"));
     const invalidCurrency = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=not-a-currency"));
     assert.equal(invalidSort.status, 422);
