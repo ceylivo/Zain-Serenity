@@ -72,7 +72,7 @@ test("maintenance work orders capture category and currency-safe cost estimates"
   assert.ok(updateRoute.includes("order.costCurrency"));
   assert.ok(updateRoute.includes("RESOLUTION_APPROVAL_REQUIRED"));
   assert.ok(page.includes("Maintenance category"));
-  assert.ok(page.includes("Actual cost (PKR)"));
+  assert.ok(page.includes("Actual cost ({order.costCurrency})"));
 });
 
 test("maintenance work-order media is validated, property-scoped and visible to staff", async () => {
