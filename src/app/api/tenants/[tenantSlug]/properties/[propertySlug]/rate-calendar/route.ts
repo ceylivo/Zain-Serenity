@@ -86,8 +86,8 @@ export async function POST(request: Request, context: Context) {
         updateOne: {
           filter: { tenantId: access.tenantId, propertyId: access.propertyId, ratePlanId: ratePlan._id, date },
           update: {
-            $set: { nightlyRateMinor, currency: ratePlan.currency, reason, createdBy: actorUserId },
-            $setOnInsert: { tenantId: access.tenantId, propertyId: access.propertyId, roomTypeId: ratePlan.roomTypeId, ratePlanId: ratePlan._id, date },
+            $set: { nightlyRateMinor, currency: ratePlan.currency, reason, updatedBy: actorUserId },
+            $setOnInsert: { tenantId: access.tenantId, propertyId: access.propertyId, roomTypeId: ratePlan.roomTypeId, ratePlanId: ratePlan._id, date, createdBy: actorUserId },
           },
           upsert: true,
         },
