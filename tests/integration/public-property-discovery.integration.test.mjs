@@ -190,6 +190,50 @@ test("public property directory and availability endpoints expose scoped, live M
       { tenantId, propertyId: blockedProperty._id, roomTypeId: blockedRoom._id, date: "2026-12-11", totalRooms: 1, availableRooms: 0, reservedRooms: 0, blockedRooms: 1 },
     ]);
 
+    const taxedLowProperty = await Property.create({
+      tenantId, name: "Low Nightly High Tax", slug: `taxed-low-${suffix}`,
+      description: "Low nightly rate with a higher configured tax for total-stay sorting.",
+      status: "active", timezone: "UTC", locale: "en", currency: "PKR",
+      address: { city: "Discovery City", region: "Coast", countryCode: "PK" },
+    });
+    const taxedLowRoom = await RoomType.create({
+      tenantId, propertyId: taxedLowProperty._id, name: "Taxed Room", slug: `taxed-room-${suffix}`,
+      description: "Taxed total-stay sort fixture", baseNightlyRate: 100, currency: "PKR",
+      maxAdults: 3, maxChildren: 0, inventoryCount: 2, status: "active",
+    });
+    await RatePlan.create({
+      tenantId, propertyId: taxedLowProperty._id, roomTypeId: taxedLowRoom._id,
+      name: "High Tax", code: `TAXED-${suffix.toUpperCase()}`, currency: "PKR",
+      nightlyRate: 100, taxRatePercent: 100, isRefundable: true, isActive: true, minimumNights: 1,
+    });
+
+    const higherNightlyProperty = await Property.create({
+      tenantId, name: "Higher Nightly Lower Total", slug: `higher-nightly-${suffix}`,
+      description: "Higher nightly rate but lower tax-inclusive total.",
+      status: "active", timezone: "UTC", locale: "en", currency: "PKR",
+      address: { city: "Discovery City", region: "Coast", countryCode: "PK" },
+    });
+    const higherNightlyRoom = await RoomType.create({
+      tenantId, propertyId: higherNightlyProperty._id, name: "Lower Tax Room", slug: `lower-tax-room-${suffix}`,
+      description: "Lower total-stay sort fixture", baseNightlyRate: 150, currency: "PKR",
+      maxAdults: 3, maxChildren: 0, inventoryCount: 2, status: "active",
+    });
+    await RatePlan.create({
+      tenantId, propertyId: higherNightlyProperty._id, roomTypeId: higherNightlyRoom._id,
+      name: "No Tax", code: `NO-TAX-${suffix.toUpperCase()}`, currency: "PKR",
+      nightlyRate: 150, taxRatePercent: 0, isRefundable: true, isActive: true, minimumNights: 1,
+    });
+
+    const totalFirst = await listProperties(new Request("http://localhost/api/public/properties?sort=total_low&currency=PKR&checkIn=2026-12-10&checkOut=2026-12-12&guests=3&limit=1&page=1"));
+    const totalSecond = await listProperties(new Request("http://localhost/api/public/properties?sort=total_low&currency=PKR&checkIn=2026-12-10&checkOut=2026-12-12&guests=3&limit=1&page=2"));
+    const nightlyFirst = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=PKR&checkIn=2026-12-10&checkOut=2026-12-12&guests=3&limit=1&page=1"));
+    const [totalFirstBody, totalSecondBody, nightlyFirstBody] = await Promise.all([totalFirst.json(), totalSecond.json(), nightlyFirst.json()]);
+    assert.equal(totalFirstBody.data[0]?.slug, higherNightlyProperty.slug);
+    assert.deepEqual(totalFirstBody.data[0]?.startingStayTotal, { amount: 300, currency: "PKR" });
+    assert.equal(totalSecondBody.data[0]?.slug, taxedLowProperty.slug);
+    assert.deepEqual(totalSecondBody.data[0]?.startingStayTotal, { amount: 400, currency: "PKR" });
+    assert.equal(nightlyFirstBody.data[0]?.slug, taxedLowProperty.slug);
+
     const filteredAvailability = await listProperties(new Request("http://localhost/api/public/properties?checkIn=2026-12-10&checkOut=2026-12-12&guests=3&limit=1&page=1"));
     const filteredAvailabilityBody = await filteredAvailability.json();
     assert.equal(filteredAvailability.status, 200);
