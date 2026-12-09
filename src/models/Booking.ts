@@ -18,7 +18,7 @@ export interface IBooking {
   children: number;
   totalPrice: number;
   currency?: string;
-  pricing?: { nights: number; subtotal: number; taxes: number; discount: number; total: number };
+  pricing?: { nights: number; subtotal: number; taxes: number; discount: number; total: number; nightlyRates?: { date: string; amount: number }[] };
   paymentStatus?: PaymentStatus;
   status: BookingStatus;
   specialRequests?: string;
@@ -46,7 +46,7 @@ const BookingSchema = new Schema<IBooking>({
   children: { type: Number, default: 0, min: 0, max: 50 },
   totalPrice: { type: Number, required: true, min: 0 },
   currency: { type: String, uppercase: true, minlength: 3, maxlength: 3 },
-  pricing: { nights: { type: Number, min: 1 }, subtotal: { type: Number, min: 0 }, taxes: { type: Number, min: 0 }, discount: { type: Number, min: 0 }, total: { type: Number, min: 0 } },
+  pricing: { nights: { type: Number, min: 1 }, subtotal: { type: Number, min: 0 }, taxes: { type: Number, min: 0 }, discount: { type: Number, min: 0 }, total: { type: Number, min: 0 }, nightlyRates: [{ date: { type: String, required: true }, amount: { type: Number, required: true, min: 0 } }] },
   paymentStatus: { type: String, enum: ["unpaid", "pending", "partially_paid", "paid", "partially_refunded", "refunded", "failed"], default: "unpaid" },
   specialRequests: { type: String, default: "", maxlength: 2000 },
   bookingSource: { type: String, enum: ["online", "walk_in", "phone", "whatsapp", "other_channel"], default: "online", index: true },
