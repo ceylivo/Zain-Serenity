@@ -23,6 +23,8 @@ test("finance filters use property-local calendar boundaries and validate all qu
   assert.match(page, /Next/);
   assert.match(page, /setEntries\(\[\]\)/);
   assert.match(page, /new AbortController\(\)/);
+  assert.match(page, /properties\.find\(item => item\.slug === propertySlug\)\?\.currency/);
+  assert.match(page, /filterCurrencies\.map/);
 });
 
 test("finance CSV export respects filters, refuses truncation and prevents spreadsheet formula injection", async () => {
