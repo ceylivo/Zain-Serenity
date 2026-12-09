@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, isValidDateOnly } from "@/lib/inputValidation";
-import { getZonedDayBounds } from "@/lib/propertyTime";
+import { getDateKeyInTimeZone, getZonedDayBounds } from "@/lib/propertyTime";
 import Property from "@/models/Property";
 import dbConnect from "@/lib/dbConnect";
 import FinancialEntry, { FINANCIAL_ENTRY_TYPES, type FinancialEntryType } from "@/models/FinancialEntry";
@@ -46,7 +46,7 @@ export async function GET(_request: Request, context: Context) {
   if (currency && !/^[A-Z]{3}$/.test(currency)) return fail("Currency filter must be a three-letter ISO code.", 422);
   const property = await Property.findOne({ _id: result.propertyId, tenantId: result.tenantId }).select("timezone").lean();
   const timeZone = property?.timezone || "UTC";
-  const todayInProperty = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+  const todayInProperty = getDateKeyInTimeZone(new Date(), timeZone);
   const effectiveFrom = from || (to ? shiftDateOnly(to, -366) : "");
   const effectiveTo = to || (from ? todayInProperty : "");
   if (effectiveFrom && effectiveTo && effectiveTo < effectiveFrom) return fail("The end date must not be before the start date.", 422);
