@@ -126,7 +126,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
 | `/my-bookings/:bookingId/passport` | Private, booking-owner-only Stay Passport with arrival and reservation details |
-| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement with property-configured legal identity and tax registration fields (not a statutory compliance certification) |
+| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement with property-configured legal identity and tax registration fields (not a statutory compliance certification or sequential fiscal invoice ledger) |
 | `/my-wishlist` | Saved properties |
 | `/notifications` | Guest notification inbox |
 | `/login` | Customer sign-in |
