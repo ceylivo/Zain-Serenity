@@ -56,6 +56,6 @@ export async function GET(request: Request, context: Context) {
   const taxesMinor = percentageOfMinorUnits(subtotalMinor, ratePlan.taxRatePercent);
   const totalMinor = subtotalMinor + taxesMinor;
   return NextResponse.json({
-    data: { ratePlanId, currency: ratePlan.currency, taxRatePercent: ratePlan.taxRatePercent, nightlyRates, subtotal: fromMinorUnits(subtotalMinor, ratePlan.currency), taxes: fromMinorUnits(taxesMinor, ratePlan.currency), total: fromMinorUnits(totalMinor, ratePlan.currency) },
+    data: { ratePlanId, from, to, currency: ratePlan.currency, taxRatePercent: ratePlan.taxRatePercent, nightlyRates, subtotal: fromMinorUnits(subtotalMinor, ratePlan.currency), taxes: fromMinorUnits(taxesMinor, ratePlan.currency), total: fromMinorUnits(totalMinor, ratePlan.currency) },
   }, { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } });
 }
