@@ -60,3 +60,27 @@ test("housekeeping workspace exposes status/search filters and overdue workload 
   assert.ok(page.includes("overdueTasks"));
   assert.ok(page.includes("Overdue · needs attention"));
 });
+
+test("housekeeping tasks require completed checklist and owner approval before completion", async () => {
+  const model = await read("../../src/models/HousekeepingTask.ts");
+  const createRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/housekeeping/tasks/route.ts");
+  const updateRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/housekeeping/tasks/[taskId]/route.ts");
+  const page = await read("../../src/app/workspace/housekeeping/page.tsx");
+  assert.ok(model.includes("inspectionChecklist"));
+  assert.ok(createRoute.includes("Bathroom sanitized"));
+  assert.ok(updateRoute.includes('body.action === "inspection_item"'));
+  assert.ok(updateRoute.includes('body.action === "approve_inspection"'));
+  assert.ok(updateRoute.includes("INSPECTION_APPROVAL_REQUIRED"));
+  assert.ok(updateRoute.includes('action: "housekeeping.inspection_approved"'));
+  assert.ok(page.includes("Room inspection checklist"));
+  assert.ok(page.includes("approveInspection"));
+});
+
+test("housekeeping workspace surfaces overdue, due-soon, unassigned and per-staff workload alerts", async () => {
+  const page = await read("../../src/app/workspace/housekeeping/page.tsx");
+  assert.ok(page.includes("Room readiness escalation alerts"));
+  assert.ok(page.includes("dueSoonTasks"));
+  assert.ok(page.includes("unassignedTasks"));
+  assert.ok(page.includes("Housekeeping team workload"));
+  assert.ok(page.includes("not a predictive forecast"));
+});

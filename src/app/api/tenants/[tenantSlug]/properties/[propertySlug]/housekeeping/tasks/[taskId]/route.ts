@@ -34,12 +34,40 @@ export async function PATCH(request: Request, context: Context) {
       (body.dueAt !== undefined && dueAt !== null && (!dueAt || Number.isNaN(dueAt.getTime())))) {
     return fail("VALIDATION_ERROR", "Provide a valid task status, assignee or deadline", 422);
   }
-  if (status === undefined && body.assignedTo === undefined && body.dueAt === undefined) {
+  if (status === undefined && body.assignedTo === undefined && body.dueAt === undefined && !["inspection_item", "approve_inspection"].includes(String(body.action))) {
     return fail("EMPTY_UPDATE", "At least one task field must be updated", 422);
   }
   await dbConnect();
   const task = await HousekeepingTask.findOne({ _id: taskId, tenantId: access.tenantId, propertyId: access.propertyId });
   if (!task) return fail("TASK_NOT_FOUND", "Housekeeping task was not found in this property", 404);
+  if (body.action === "inspection_item") {
+    if (!Number.isInteger(body.itemIndex) || Number(body.itemIndex) < 0 || Number(body.itemIndex) >= task.inspectionChecklist.length || typeof body.checked !== "boolean") {
+      return fail("VALIDATION_ERROR", "Provide a valid inspection checklist item and checked state", 422);
+    }
+    const item = task.inspectionChecklist[Number(body.itemIndex)];
+    if (!item) return fail("CHECKLIST_ITEM_NOT_FOUND", "Inspection checklist item was not found", 404);
+    if (task.status === "completed") return fail("INSPECTION_ALREADY_COMPLETED", "Completed inspections are immutable.", 409);
+    item.checked = body.checked;
+    item.checkedBy = body.checked ? new mongoose.Types.ObjectId(session.user.id) : undefined;
+    item.checkedAt = body.checked ? new Date() : undefined;
+    task.inspectionNotes = "";
+    task.inspectionApprovedAt = undefined;
+    task.inspectionApprovedBy = undefined;
+    await task.save();
+    await AuditLog.create({ tenantId: access.tenantId, propertyId: access.propertyId, actorUserId: new mongoose.Types.ObjectId(session.user.id), action: "housekeeping.inspection_item_updated", resourceType: "housekeeping_task", resourceId: task._id.toString(), outcome: "success", metadata: { itemIndex: Number(body.itemIndex), checked: body.checked } });
+    return NextResponse.json({ data: task }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+  if (body.action === "approve_inspection") {
+    const approval = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "property:update" });
+    if (!approval.ok || !approval.propertyId?.equals(access.propertyId)) return fail("INSPECTION_APPROVAL_REQUIRED", "Only a property owner or manager can approve room inspections.", 403);
+    if (!task.inspectionChecklist.length || task.inspectionChecklist.some((item) => !item.checked)) return fail("INSPECTION_INCOMPLETE", "Complete every inspection item before approval.", 409);
+    task.inspectionNotes = typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) : task.inspectionNotes ?? "";
+    task.inspectionApprovedBy = new mongoose.Types.ObjectId(session.user.id);
+    task.inspectionApprovedAt = new Date();
+    await task.save();
+    await AuditLog.create({ tenantId: access.tenantId, propertyId: access.propertyId, actorUserId: new mongoose.Types.ObjectId(session.user.id), action: "housekeeping.inspection_approved", resourceType: "housekeeping_task", resourceId: task._id.toString(), outcome: "success", metadata: { checklistItems: task.inspectionChecklist.length, notesLength: task.inspectionNotes.length } });
+    return NextResponse.json({ data: task }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   if (assignedTo) {
     const member = await Membership.findOne({
       tenantId: access.tenantId, userId: new mongoose.Types.ObjectId(assignedTo), status: "active",
@@ -56,6 +84,9 @@ export async function PATCH(request: Request, context: Context) {
       }).session(sessionDb);
       if (!current) throw new Error("TASK_NOT_FOUND");
       const before = { status: current.status, assignedTo: current.assignedTo?.toString() ?? null, dueAt: current.dueAt?.toISOString() ?? null };
+      if (status === "completed" && current.inspectionChecklist.length > 0 && !current.inspectionApprovedAt) {
+        throw new Error("INSPECTION_APPROVAL_REQUIRED");
+      }
       if (status !== undefined && status !== current.status) {
         current.status = status as (typeof HOUSEKEEPING_TASK_STATUSES)[number];
         current.statusHistory.push({ status: current.status, changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date() });
@@ -81,6 +112,7 @@ export async function PATCH(request: Request, context: Context) {
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
   } catch (error) {
     if (error instanceof Error && error.message === "TASK_NOT_FOUND") return fail("TASK_NOT_FOUND", "Housekeeping task was not found in this property", 404);
+    if (error instanceof Error && error.message === "INSPECTION_APPROVAL_REQUIRED") return fail("INSPECTION_APPROVAL_REQUIRED", "A property owner or manager must approve the completed inspection before the room can be marked ready.", 409);
     console.error("Housekeeping task update failed", error);
     return fail("TASK_UPDATE_FAILED", "Unable to update the task and room state atomically. Refresh and retry.", 503);
   } finally {

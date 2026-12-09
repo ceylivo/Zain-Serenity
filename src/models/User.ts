@@ -13,6 +13,8 @@ export interface IUser extends Document {
   resetTokenExpiry?: number;
   tokenVersion: number;
   lastLogin?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 const UserSchema = new Schema<IUser>(

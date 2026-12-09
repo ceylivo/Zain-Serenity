@@ -11,6 +11,7 @@ type RoomType = { _id: string; name: string; slug: string; currency: string; bas
 type RatePlan = { _id: string; roomTypeId: string; name: string; code: string; currency: string; nightlyRate: number; taxRatePercent: number; minimumNights: number; isActive: boolean };
 type PhysicalRoom = { _id: string; roomTypeId: string; roomNumber: string; floor?: string; status: string };
 type InventoryBlock = { id: string; roomTypeId: string; startDate: string; endDate: string; quantity: number; remainingQuantity: number; releasedQuantity: number; status: "active" | "partially_released" | "released"; reason: string; createdAt: string; createdBy: string; lastReleasedAt: string | null };
+type RateOverride = { id: string; ratePlanId: string; roomTypeId: string; date: string; nightlyRate: number; currency: string; reason: string };
 type Availability = { startDate: string; endDate: string; dates: string[]; roomTypes: { roomTypeId: string; name: string; currency: string; inventory: { date: string; totalRooms: number; availableRooms: number; reservedRooms: number; blockedRooms: number }[] }[] };
 type ApiBody<T> = { data?: T; error?: { message?: string } };
 function localDateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
@@ -56,6 +57,13 @@ export default function InventoryWorkspacePage() {
   const [blockEndDate, setBlockEndDate] = useState(() => localDateKey(new Date()));
   const [blockQuantity, setBlockQuantity] = useState("1");
   const [blockReason, setBlockReason] = useState("");
+  const [rateCalendarOverrides, setRateCalendarOverrides] = useState<RateOverride[]>([]);
+  const [rateCalendarPlanId, setRateCalendarPlanId] = useState("");
+  const [rateCalendarFrom, setRateCalendarFrom] = useState(() => localDateKey(new Date()));
+  const [rateCalendarTo, setRateCalendarTo] = useState(() => shiftDateKey(localDateKey(new Date()), 6));
+  const [rateCalendarPrice, setRateCalendarPrice] = useState("");
+  const [rateCalendarReason, setRateCalendarReason] = useState("");
+  const [rateCalendarSaving, setRateCalendarSaving] = useState(false);
 
   const membership = useMemo(() => memberships.find((item) => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const canManage = canManageRoles.includes(membership?.role ?? "");
@@ -144,6 +152,59 @@ export default function InventoryWorkspacePage() {
     })();
     return () => { active = false; };
   }, [tenantSlug, propertySlug, loadInventoryBlocks]);
+
+  const loadRateCalendar = useCallback(async (tenant: string, property: string, from: string, to: string) => {
+    if (!tenant || !property) return;
+    const base = `/api/tenants/${encodeURIComponent(tenant)}/properties/${encodeURIComponent(property)}`;
+    const response = await fetch(`${base}/rate-calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" });
+    const body = await response.json() as ApiBody<RateOverride[]>;
+    if (!response.ok) throw new Error(body.error?.message || "Unable to load nightly rate calendar.");
+    setRateCalendarOverrides(Array.isArray(body.data) ? body.data : []);
+  }, []);
+
+  useEffect(() => {
+    if (!tenantSlug || !propertySlug) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void loadRateCalendar(tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo).catch(cause => {
+        if (active) setError(cause instanceof Error ? cause.message : "Unable to load nightly rate calendar.");
+      });
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo, loadRateCalendar]);
+
+  const removeRateOverride = async (item: RateOverride) => {
+    if (!tenantSlug || !propertySlug) return;
+    setRateCalendarSaving(true); setError(""); setNotice("");
+    try {
+      const base = `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}`;
+      const response = await fetch(`${base}/rate-calendar`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ratePlanId: item.ratePlanId, from: item.date, to: item.date }) });
+      const body = await response.json() as ApiBody<{ deletedCount: number }>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to reset this nightly rate.");
+      await loadRateCalendar(tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo);
+      setNotice("Nightly override removed. New bookings will use the base rate for this date.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to reset this nightly rate."); }
+    finally { setRateCalendarSaving(false); }
+  };
+
+  const submitRateCalendar = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!tenantSlug || !propertySlug || !rateCalendarPlanId) return;
+    setRateCalendarSaving(true); setError(""); setNotice("");
+    try {
+      const base = `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}`;
+      const response = await fetch(`${base}/rate-calendar`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ratePlanId: rateCalendarPlanId, from: rateCalendarFrom, to: rateCalendarTo, nightlyRate: rateCalendarPrice, reason: rateCalendarReason }),
+      });
+      const body = await response.json() as ApiBody<{ nightsUpdated: number }>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to save bulk rate update.");
+      await loadRateCalendar(tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo);
+      setNotice(`Updated ${body.data?.nightsUpdated ?? 0} nightly rates. New bookings will use these date-specific prices.`);
+      setRateCalendarReason("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save bulk rate update."); }
+    finally { setRateCalendarSaving(false); }
+  };
 
   const releaseInventoryBlock = async (block: InventoryBlock) => {
     const quantity = Number(releaseQuantities[block.id] ?? "1");
@@ -300,6 +361,7 @@ export default function InventoryWorkspacePage() {
             <label className="text-sm lg:col-span-5">Reason<input required minLength={3} maxLength={300} className={input} value={blockReason} onChange={(event) => setBlockReason(event.target.value)} placeholder="Maintenance, owner use, renovation…"/></label>
             <div className="flex items-end"><button disabled={saving || !selectedRoomType || !roomTypes.length} className="w-full rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Block inventory"}</button></div>
           </form>}
+          {canManage && <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"><div><h2 className="text-lg font-semibold text-slate-950">Nightly rate calendar · bulk update</h2><p className="mt-1 text-sm text-slate-500">Set one nightly amount for a selected rate plan across up to 90 consecutive nights. Existing bookings keep their stored price snapshot; new bookings use the override.</p></div><form onSubmit={(event) => void submitRateCalendar(event)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"><label className="text-sm">Rate plan<select required className={input} value={rateCalendarPlanId} onChange={event => setRateCalendarPlanId(event.target.value)}><option value="">Choose rate plan</option>{ratePlans.map(rate => <option key={rate._id} value={rate._id}>{rate.name} · {rate.currency}</option>)}</select></label><label className="text-sm">From<input required type="date" className={input} value={rateCalendarFrom} onChange={event => { setRateCalendarFrom(event.target.value); if (event.target.value > rateCalendarTo) setRateCalendarTo(event.target.value); }}/></label><label className="text-sm">Through<input required type="date" min={rateCalendarFrom} className={input} value={rateCalendarTo} onChange={event => setRateCalendarTo(event.target.value)}/></label><label className="text-sm">Nightly rate<input required type="number" min="0" max="1000000000" step="0.001" className={input} value={rateCalendarPrice} onChange={event => setRateCalendarPrice(event.target.value)}/></label><label className="text-sm">Reason<input required minLength={3} maxLength={300} className={input} value={rateCalendarReason} onChange={event => setRateCalendarReason(event.target.value)} placeholder="Seasonal pricing, event…"/></label><div className="sm:col-span-2 lg:col-span-5"><button disabled={rateCalendarSaving || !rateCalendarPlanId || !rateCalendarPrice || !rateCalendarReason.trim()} className="rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{rateCalendarSaving ? "Saving rates…" : "Apply nightly rate to selected dates"}</button></div></form><div className="flex flex-wrap items-end gap-3"><label className="text-xs">View from<input type="date" className={input} value={rateCalendarFrom} onChange={event => setRateCalendarFrom(event.target.value)}/></label><label className="text-xs">View through<input type="date" min={rateCalendarFrom} className={input} value={rateCalendarTo} onChange={event => setRateCalendarTo(event.target.value)}/></label></div>{rateCalendarOverrides.length ? <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-xs text-slate-500"><th className="py-2">Date</th><th>Rate plan</th><th>Nightly price</th><th>Reason</th><th>Action</th></tr></thead><tbody>{rateCalendarOverrides.map(item => <tr key={item.id} className="border-b border-slate-100"><td className="py-2">{item.date}</td><td>{ratePlans.find(rate => rate._id === item.ratePlanId)?.name ?? "Rate plan"}</td><td className="font-semibold">{item.currency} {item.nightlyRate.toLocaleString()}</td><td className="text-xs text-slate-500">{item.reason}</td><td><button type="button" disabled={rateCalendarSaving} onClick={() => void removeRateOverride(item)} className="text-xs font-semibold text-rose-700 underline disabled:opacity-50">Reset to base rate</button></td></tr>)}</tbody></table></div> : <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">No nightly overrides in this date range. Bookings will use the base rate plan price.</p>}</section>}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div><h2 className="text-lg font-semibold text-slate-950">Inventory block history</h2><p className="text-sm text-slate-500">Review each block and release quantities against its original record. Older quantity-only blocks remain visible in availability counters but are not listed here.</p></div>
             {inventoryBlocks.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No individually tracked inventory blocks for this property yet.</p> : <div className="space-y-3">

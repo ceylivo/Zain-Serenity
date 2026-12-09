@@ -20,7 +20,9 @@ test("booking price is calculated from a tenant-owned active rate plan", async (
   assert.ok(service.includes("tenantId: input.tenantId"));
   assert.ok(service.includes("propertyId: input.propertyId"));
   assert.ok(service.includes("isActive: true"));
-  assert.ok(service.includes("const subtotalMinor = nightlyMinor * nights.length"));
+  assert.ok(service.includes("const baseNightlyMinor = toMinorUnits(rate.nightlyRate, rate.currency)"));
+  assert.ok(service.includes("const subtotalMinor = nightlyAmounts.reduce((sum, item) => sum + item.amountMinor, 0)"));
+  assert.ok(service.includes("RateCalendarOverride.find"));
   assert.ok(service.includes("const taxMinor = percentageOfMinorUnits(promotionPrice.taxableSubtotalMinor, rate.taxRatePercent)"));
   assert.ok(service.includes("calculatePromotionDiscount(subtotalMinor"));
   assert.ok(!service.includes("input.totalPrice"));

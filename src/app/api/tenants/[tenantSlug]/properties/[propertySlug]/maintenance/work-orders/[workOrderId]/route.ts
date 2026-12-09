@@ -6,7 +6,8 @@ import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import Membership from "@/models/Membership";
-import MaintenanceWorkOrder, { MAINTENANCE_PRIORITIES, MAINTENANCE_STATUSES } from "@/models/MaintenanceWorkOrder";
+import MaintenanceWorkOrder, { MAINTENANCE_CATEGORIES, MAINTENANCE_PRIORITIES, MAINTENANCE_STATUSES } from "@/models/MaintenanceWorkOrder";
+import { toMinorUnits } from "@/lib/money";
 import AuditLog from "@/models/AuditLog";
 import { synchronizePhysicalRoomOperationalStatus } from "@/lib/roomOperationalSync";
 
@@ -26,19 +27,42 @@ export async function PATCH(request: Request, context: Context) {
   if (!isRecord(body)) return fail("VALIDATION_ERROR", "A JSON object is required", 422);
   const status = body.status === undefined ? undefined : readString(body.status, { min: 3, max: 16 });
   const priority = body.priority === undefined ? undefined : readString(body.priority, { min: 3, max: 10 });
+  const category = body.category === undefined ? undefined : readString(body.category, { min: 3, max: 20 });
+  const resolutionNotes = body.resolutionNotes === undefined ? undefined : readString(body.resolutionNotes, { max: 1000 });
+  const estimatedCostInput = body.estimatedCost;
+  const actualCostInput = body.actualCost;
+  if ((estimatedCostInput !== undefined && estimatedCostInput !== null && estimatedCostInput !== "" && typeof estimatedCostInput !== "string" && typeof estimatedCostInput !== "number") ||
+      (actualCostInput !== undefined && actualCostInput !== null && actualCostInput !== "" && typeof actualCostInput !== "string" && typeof actualCostInput !== "number")) {
+    return fail("VALIDATION_ERROR", "Maintenance costs must be decimal amounts.", 422);
+  }
+  let estimatedCostMinor: number | null | undefined;
+  let actualCostMinor: number | null | undefined;
   const assignedTo = body.assignedTo === undefined ? undefined : body.assignedTo === "" || body.assignedTo === null ? null : readString(body.assignedTo, { min: 24, max: 24 });
   const dueAt = body.dueAt === undefined ? undefined : body.dueAt === "" || body.dueAt === null ? null : typeof body.dueAt === "string" ? new Date(body.dueAt) : undefined;
   const note = body.note === undefined ? "" : readString(body.note, { max: 500 });
   if ((status !== undefined && (!status || !MAINTENANCE_STATUSES.includes(status as (typeof MAINTENANCE_STATUSES)[number]))) ||
       (priority !== undefined && (!priority || !MAINTENANCE_PRIORITIES.includes(priority as (typeof MAINTENANCE_PRIORITIES)[number]))) ||
+      (category !== undefined && (!category || !MAINTENANCE_CATEGORIES.includes(category as (typeof MAINTENANCE_CATEGORIES)[number]))) || resolutionNotes === null ||
       (body.assignedTo !== undefined && assignedTo !== null && (!assignedTo || !mongoose.isValidObjectId(assignedTo))) ||
       (body.dueAt !== undefined && dueAt !== null && (!dueAt || Number.isNaN(dueAt.getTime()))) || note === null) {
     return fail("VALIDATION_ERROR", "Provide valid work order status, priority, assignee, deadline and note", 422);
   }
-  if (status === undefined && priority === undefined && body.assignedTo === undefined && body.dueAt === undefined) return fail("EMPTY_UPDATE", "At least one work order field must be updated", 422);
+  if (status === undefined && priority === undefined && category === undefined && estimatedCostInput === undefined && actualCostInput === undefined && resolutionNotes === undefined && body.assignedTo === undefined && body.dueAt === undefined) return fail("EMPTY_UPDATE", "At least one work order field must be updated", 422);
+  if (status === "completed") {
+    const approval = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "property:update" });
+    if (!approval.ok || !approval.propertyId?.equals(access.propertyId)) return fail("RESOLUTION_APPROVAL_REQUIRED", "Only a property owner or manager can approve maintenance resolution.", 403);
+    if (typeof body.resolutionNotes !== "string" || body.resolutionNotes.trim().length < 5) return fail("RESOLUTION_NOTES_REQUIRED", "Add a resolution note of at least 5 characters before completing this work order.", 422);
+  }
   await dbConnect();
   const order = await MaintenanceWorkOrder.findOne({ _id: workOrderId, tenantId: access.tenantId, propertyId: access.propertyId });
   if (!order) return fail("WORK_ORDER_NOT_FOUND", "Work order was not found in this property", 404);
+  try {
+    const currency = order.costCurrency ?? "PKR";
+    if (estimatedCostInput !== undefined) estimatedCostMinor = estimatedCostInput === null || estimatedCostInput === "" ? null : toMinorUnits(String(estimatedCostInput), currency);
+    if (actualCostInput !== undefined) actualCostMinor = actualCostInput === null || actualCostInput === "" ? null : toMinorUnits(String(actualCostInput), currency);
+    if ((estimatedCostMinor !== undefined && estimatedCostMinor !== null && estimatedCostMinor < 0) ||
+        (actualCostMinor !== undefined && actualCostMinor !== null && actualCostMinor < 0)) throw new RangeError("Costs cannot be negative.");
+  } catch { return fail("VALIDATION_ERROR", `Maintenance costs must be valid non-negative amounts in ${order.costCurrency ?? "PKR"}.`, 422); }
   if (assignedTo) {
     const member = await Membership.findOne({
       tenantId: access.tenantId, userId: new mongoose.Types.ObjectId(assignedTo), status: "active",
@@ -54,13 +78,21 @@ export async function PATCH(request: Request, context: Context) {
         _id: workOrderId, tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId,
       }).session(sessionDb);
       if (!current) throw new Error("WORK_ORDER_NOT_FOUND");
-      const before = { status: current.status, priority: current.priority, assignedTo: current.assignedTo?.toString() ?? null, dueAt: current.dueAt?.toISOString() ?? null };
+      const before = { status: current.status, priority: current.priority, category: current.category, estimatedCostMinor: current.estimatedCostMinor ?? null, actualCostMinor: current.actualCostMinor ?? null, assignedTo: current.assignedTo?.toString() ?? null, dueAt: current.dueAt?.toISOString() ?? null };
       let statusChanged = false;
       if (status !== undefined && status !== current.status) { current.status = status as (typeof MAINTENANCE_STATUSES)[number]; statusChanged = true; }
       if (priority !== undefined) current.priority = priority as (typeof MAINTENANCE_PRIORITIES)[number];
+      if (category !== undefined) current.category = category as (typeof MAINTENANCE_CATEGORIES)[number];
+      if (estimatedCostMinor !== undefined) current.estimatedCostMinor = estimatedCostMinor ?? undefined;
+      if (actualCostMinor !== undefined) current.actualCostMinor = actualCostMinor ?? undefined;
+      if (resolutionNotes !== undefined) current.resolutionNotes = resolutionNotes ?? "";
       if (body.assignedTo !== undefined) current.assignedTo = assignedTo ? new mongoose.Types.ObjectId(assignedTo) : undefined;
       if (body.dueAt !== undefined) current.dueAt = dueAt ?? undefined;
       current.completedAt = current.status === "completed" ? current.completedAt ?? new Date() : undefined;
+      if (status === "completed") {
+        current.resolutionApprovedAt = new Date();
+        current.resolutionApprovedBy = new mongoose.Types.ObjectId(session.user.id);
+      }
       if (statusChanged) current.statusHistory.push({ status: current.status, changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date(), note: note ?? "" });
       await current.save({ session: sessionDb });
       if (current.physicalRoomId) {
@@ -75,7 +107,7 @@ export async function PATCH(request: Request, context: Context) {
         actorUserId: new mongoose.Types.ObjectId(session.user.id),
         action: "maintenance.work_order.updated", resourceType: "maintenance_work_order",
         resourceId: current._id.toString(), outcome: "success",
-        metadata: { before, after: { status: current.status, priority: current.priority, assignedTo: current.assignedTo?.toString() ?? null, dueAt: current.dueAt?.toISOString() ?? null }, note: note ?? "" },
+        metadata: { before, after: { status: current.status, priority: current.priority, category: current.category, estimatedCostMinor: current.estimatedCostMinor ?? null, actualCostMinor: current.actualCostMinor ?? null, costCurrency: current.costCurrency, resolutionApprovedAt: current.resolutionApprovedAt?.toISOString() ?? null, assignedTo: current.assignedTo?.toString() ?? null, dueAt: current.dueAt?.toISOString() ?? null }, note: note ?? "" },
       }], { session: sessionDb });
       Object.assign(order, current.toObject());
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });

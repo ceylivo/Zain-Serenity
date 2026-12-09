@@ -9,7 +9,7 @@ type Membership = { id: string; role: string; tenant: { name: string; slug: stri
 type Property = { _id: string; name: string; slug: string };
 type Room = { _id: string; roomNumber: string; floor?: string; status: string };
 type Assignee = { id: string; name: string; email: string; role: string };
-type Task = { id: string; physicalRoomId: string; title: string; description: string; status: "open" | "in_progress" | "completed" | "cancelled"; assignedTo: string | null; dueAt: string | null; completedAt: string | null; statusHistory: { status: string; changedBy: string; changedAt: string }[]; createdAt: string };
+type Task = { id: string; physicalRoomId: string; title: string; description: string; status: "open" | "in_progress" | "completed" | "cancelled"; assignedTo: string | null; dueAt: string | null; completedAt: string | null; inspectionChecklist: { title: string; checked: boolean; checkedBy?: string | null; checkedAt?: string | null }[]; inspectionNotes: string; inspectionApprovedAt: string | null; statusHistory: { status: string; changedBy: string; changedAt: string }[]; createdAt: string };
 type Api<T> = { data?: T; error?: { message?: string } };
 const roles = ["tenant_owner", "property_manager", "housekeeping"];
 const input = "mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm";
@@ -37,6 +37,7 @@ export default function HousekeepingWorkspacePage() {
   const [taskDescription, setTaskDescription] = useState("");
   const [taskAssignee, setTaskAssignee] = useState("");
   const [taskDueAt, setTaskDueAt] = useState("");
+  const [inspectionNotes, setInspectionNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -51,6 +52,7 @@ export default function HousekeepingWorkspacePage() {
 
   const membership = useMemo(() => memberships.find((item) => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const canUpdate = roles.includes(membership?.role ?? "");
+  const canApprove = ["tenant_owner", "property_manager"].includes(membership?.role ?? "");
 
   const refresh = useCallback(async (tenant: string, property: string) => {
     if (!tenant || !property) return;
@@ -169,6 +171,35 @@ export default function HousekeepingWorkspacePage() {
     finally { setBusy(""); }
   };
 
+  const updateInspectionItem = async (task: Task, itemIndex: number, checked: boolean) => {
+    setBusy(task.id); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/housekeeping/tasks/${task.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "inspection_item", itemIndex, checked }),
+      });
+      const body = await response.json() as Api<Task>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to update inspection checklist.");
+      await loadTasks(tenantSlug, propertySlug);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update inspection checklist."); }
+    finally { setBusy(""); }
+  };
+
+  const approveInspection = async (task: Task) => {
+    setBusy(task.id); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/housekeeping/tasks/${task.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve_inspection", notes: inspectionNotes[task.id] ?? "" }),
+      });
+      const body = await response.json() as Api<Task>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to approve room inspection.");
+      await loadTasks(tenantSlug, propertySlug);
+      setNotice("Room inspection approved. The task can now be completed.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to approve room inspection."); }
+    finally { setBusy(""); }
+  };
+
   const changeStatus = async (room: Room, status: string) => {
     setBusy(room._id); setError(""); setNotice("");
     try {
@@ -192,6 +223,13 @@ export default function HousekeepingWorkspacePage() {
   }), [tasks, rooms, assignees, taskStatusFilter, taskSearch]);
   const overdueTasks = currentTime ? tasks.filter((task) => task.dueAt && new Date(task.dueAt).getTime() < currentTime && !["completed", "cancelled"].includes(task.status)).length : 0;
   const activeTasks = tasks.filter((task) => ["open", "in_progress"].includes(task.status)).length;
+  const dueSoonTasks = currentTime ? tasks.filter((task) => task.dueAt && new Date(task.dueAt).getTime() >= currentTime && new Date(task.dueAt).getTime() <= currentTime + 86_400_000 && ["open", "in_progress"].includes(task.status)) : [];
+  const unassignedTasks = tasks.filter((task) => !task.assignedTo && ["open", "in_progress"].includes(task.status));
+  const workloadByStaff = useMemo(() => assignees.map(member => ({
+    ...member,
+    openTasks: tasks.filter(task => task.assignedTo === member.id && ["open", "in_progress"].includes(task.status)).length,
+    overdueTasks: tasks.filter(task => task.assignedTo === member.id && task.dueAt && currentTime && new Date(task.dueAt).getTime() < currentTime && ["open", "in_progress"].includes(task.status)).length,
+  })).sort((a,b) => b.openTasks - a.openTasks), [assignees, tasks, currentTime]);
   const counts = useMemo(() => rooms.reduce<Record<string, number>>((all, room) => { all[room.status] = (all[room.status] ?? 0) + 1; return all; }, {}), [rooms]);
   if (status === "loading" || loading && memberships.length === 0) return <main className="p-12 text-slate-600"><Loader2 className="mr-2 inline animate-spin"/>Loading housekeeping…</main>;
 
@@ -205,6 +243,8 @@ export default function HousekeepingWorkspacePage() {
     </section>
     {!tenantSlug || !propertySlug ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-600"><Building2 className="mx-auto mb-3" size={32}/>Select a property to view room readiness.</div> : <>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{["ready","occupied","cleaning","maintenance","out_of_service"].map((status) => <div key={status} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-2xl font-bold text-slate-950">{counts[status] ?? 0}</p><p className="mt-1 text-sm capitalize text-slate-600">{pretty(status)}</p></div>)}</section>
+      {(overdueTasks > 0 || dueSoonTasks.length > 0 || unassignedTasks.length > 0) && <section role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-amber-950">Room readiness escalation alerts</h2><span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-950">{overdueTasks + dueSoonTasks.length + unassignedTasks.length} alerts</span></div><div className="mt-3 grid gap-2 sm:grid-cols-3"><p className="rounded-xl bg-white/70 p-3 text-sm text-amber-950"><strong>{overdueTasks}</strong> overdue tasks</p><p className="rounded-xl bg-white/70 p-3 text-sm text-amber-950"><strong>{dueSoonTasks.length}</strong> due within 24 hours</p><p className="rounded-xl bg-white/70 p-3 text-sm text-amber-950"><strong>{unassignedTasks.length}</strong> active unassigned tasks</p></div><div className="mt-3 space-y-2">{tasks.filter(task => task.dueAt && currentTime && new Date(task.dueAt).getTime() < currentTime && ["open","in_progress"].includes(task.status)).slice(0,5).map(task => <p key={task.id} className="text-xs text-amber-950">{task.title} · Room {rooms.find(room => room._id === task.physicalRoomId)?.roomNumber ?? "—"} · overdue since {new Date(task.dueAt!).toLocaleString()}</p>)}</div></section>}
+      {canUpdate && workloadByStaff.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-slate-950">Housekeeping team workload</h2><span className="text-xs text-slate-500">Current open tasks · not a predictive forecast</span></div><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{workloadByStaff.map(member => <article key={member.id} className="rounded-xl bg-slate-50 p-3"><p className="truncate text-sm font-semibold text-slate-900">{member.name}</p><p className="mt-1 text-xs text-slate-500">{member.openTasks} active · {member.overdueTasks} overdue</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-teal-700" style={{ width: `${Math.min(100, member.openTasks * 12.5)}%` }}/></div></article>)}</div></section>}
       {!canUpdate && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Your role can view room status. A housekeeping team member or tenant owner can update it.</div>}
       {canUpdate && <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div><h2 className="text-lg font-semibold text-slate-950">Housekeeping task management</h2><p className="text-sm text-slate-500">Create room-specific cleaning tasks, assign a team member and track deadlines and completion.</p></div>
@@ -228,8 +268,10 @@ export default function HousekeepingWorkspacePage() {
         {tasks.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No housekeeping tasks have been created for this property.</p> : visibleTasks.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No tasks match these filters.</p> : <div className="space-y-3">{visibleTasks.map((task) => {
           const room = rooms.find((item) => item._id === task.physicalRoomId);
           return <article key={task.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
-            <div className="min-w-0"><p className="font-semibold text-slate-900">{task.title} · Room {room?.roomNumber ?? "—"}</p>{task.description && <p className="mt-1 text-sm text-slate-600">{task.description}</p>}<p className="mt-1 text-xs text-slate-500">Assignee: {assignees.find((member) => member.id === task.assignedTo)?.name ?? "Unassigned"} · Due: {task.dueAt ? new Date(task.dueAt).toLocaleString() : "No deadline"}</p><p className="mt-1 text-xs text-slate-500">History: {task.statusHistory.map((entry) => `${entry.status.replaceAll("_", " ")} · ${new Date(entry.changedAt).toLocaleString()}`).join(" → ")}</p></div>
-            <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-slate-100 px-3 py-1 text-xs capitalize">{task.status.replaceAll("_", " ")}</span>{task.status === "open" && <button disabled={Boolean(busy)} onClick={() => void updateTask(task, "in_progress")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Start</button>}{task.status === "in_progress" && <button disabled={Boolean(busy)} onClick={() => void updateTask(task, "completed")} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white">Complete</button>}</div>
+            <div className="min-w-0 flex-1"><p className="font-semibold text-slate-900">{task.title} · Room {room?.roomNumber ?? "—"}</p>{task.description && <p className="mt-1 text-sm text-slate-600">{task.description}</p>}<p className="mt-1 text-xs text-slate-500">Assignee: {assignees.find((member) => member.id === task.assignedTo)?.name ?? "Unassigned"} · Due: {task.dueAt ? new Date(task.dueAt).toLocaleString() : "No deadline"}</p><p className="mt-1 text-xs text-slate-500">History: {task.statusHistory.map((entry) => `${entry.status.replaceAll("_", " ")} · ${new Date(entry.changedAt).toLocaleString()}`).join(" → ")}</p>
+              {task.inspectionChecklist?.length ? <div className="mt-3 rounded-xl bg-slate-50 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-slate-700">Room inspection checklist</p><span className="text-[10px] text-slate-500">{task.inspectionChecklist.filter(item => item.checked).length}/{task.inspectionChecklist.length} complete</span></div><div className="mt-2 grid gap-2 sm:grid-cols-2">{task.inspectionChecklist.map((item,index) => <label key={index} className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={item.checked} disabled={Boolean(busy) || task.status === "completed"} onChange={event => void updateInspectionItem(task,index,event.target.checked)} className="mt-0.5"/><span className={item.checked ? "line-through text-slate-400" : ""}>{item.title}</span></label>)}</div>{canApprove && !task.inspectionApprovedAt && task.inspectionChecklist.every(item => item.checked) && <div className="mt-3 flex flex-wrap gap-2"><input value={inspectionNotes[task.id] ?? ""} onChange={event => setInspectionNotes(current => ({ ...current,[task.id]:event.target.value }))} maxLength={1000} placeholder="Manager inspection note (optional)" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"/><button type="button" disabled={Boolean(busy)} onClick={() => void approveInspection(task)} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white">Approve inspection</button></div>}{task.inspectionApprovedAt && <p className="mt-2 text-xs font-semibold text-emerald-700">Inspection approved · {new Date(task.inspectionApprovedAt).toLocaleString()}</p>}</div> : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-slate-100 px-3 py-1 text-xs capitalize">{task.status.replaceAll("_", " ")}</span>{task.status === "open" && <button disabled={Boolean(busy)} onClick={() => void updateTask(task, "in_progress")} className="rounded-lg border px-3 py-2 text-xs font-semibold">Start</button>}{task.status === "in_progress" && <button disabled={Boolean(busy) || Boolean(task.inspectionChecklist?.length && !task.inspectionApprovedAt)} onClick={() => void updateTask(task, "completed")} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Complete</button>}</div>
           </article>;
         })}</div>}
       </section>}

@@ -74,3 +74,8 @@ export function isValidDateOnly(value: unknown): value is string {
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+
+export function parseDateOnly(value: string): Date {
+  if (!isValidDateOnly(value)) throw new RangeError("Expected a valid YYYY-MM-DD date.");
+  return new Date(value + "T00:00:00.000Z");
+}

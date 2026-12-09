@@ -49,6 +49,9 @@ Configure secrets through the Cloudflare dashboard or `wrangler secret put`, nev
 - `EMAIL_USER` and `EMAIL_PASS` (only if the selected email transport works in Workerd)
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (optional; OAuth provider is disabled unless both exist)
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (only while Cloudinary remains the chosen media provider)
+- `CRON_SECRET` (only if a trusted scheduler is configured to invoke protected maintenance/review reminder jobs)
+
+The current Vinext compatibility scan reports `next-auth` as incompatible because it relies on Next.js API route internals. Do not treat a successful Worker bundle as proof that authentication works: migrate the auth/session layer to a Workerd-compatible implementation (the scanner recommends Better Auth), then run login, callback, session refresh, logout, password reset, verification, tenant-role and authorization tests on Workerd before deployment.
 
 Test Nodemailer SMTP and Cloudinary SDK compatibility in Workerd. If either relies on unsupported Node socket/native behavior, replace it with a signed HTTPS upload/API integration before enabling that feature.
 
@@ -80,3 +83,12 @@ Important production distinction:
 - No paid plan, add-on, custom domain purchase or production deployment is performed automatically by this repository.
 
 References: https://www.cloudflare.com/terms/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/workers/platform/pricing/ ; https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+
+
+## Scheduled application jobs
+
+The protected stay timeline endpoint is `GET /api/cron/stay-timeline`. When invoked hourly, it creates deduplicated guest notifications in the 23–24-hour pre-arrival window and during the final three hours before checkout for checked-in guests.
+
+The verified-stay review reminder endpoint is `GET /api/cron/review-reminders`. It requires an `Authorization: Bearer <CRON_SECRET>` header, processes completed online stays from the reminder window, excludes bookings with an existing review, and uses a unique dedupe key so repeated runs do not create duplicate notifications.
+
+This repository change adds the protected job endpoint but does **not** configure a production schedule. Before launch, configure a Cloudflare scheduled Worker entrypoint or another trusted scheduler to call both endpoints with the Worker secret (hourly cadence is recommended for the stay timeline windows). Do not expose the secret in browser code or commit it.

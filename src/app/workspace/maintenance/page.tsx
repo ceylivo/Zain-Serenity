@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { Building2, Loader2, RefreshCw, Wrench } from "lucide-react";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
-type Property = { _id: string; name: string; slug: string };
+type Property = { _id: string; name: string; slug: string; currency?: string };
 type Room = { _id: string; roomNumber: string };
 type Assignee = { id: string; name: string; email: string; role: string };
-type WorkOrder = { id: string; physicalRoomId: string | null; title: string; description: string; priority: "low" | "normal" | "high" | "urgent"; status: "open" | "in_progress" | "blocked" | "completed" | "cancelled"; dueAt: string | null; assignedTo: string | null; statusHistory: { status: string; changedBy: string; changedAt: string; note?: string }[] };
+type WorkOrder = { id: string; physicalRoomId: string | null; title: string; description: string; category: string; estimatedCost: number | null; actualCost: number | null; costCurrency: string; issueFingerprint: string; repeatIssueCount: number; relatedWorkOrderCount: number; media: { phase: "before" | "after"; url: string; mimeType: string; sizeBytes: number; uploadedAt: string }[]; resolutionNotes: string; resolutionApprovedAt: string | null; priority: "low" | "normal" | "high" | "urgent"; status: "open" | "in_progress" | "blocked" | "completed" | "cancelled"; dueAt: string | null; assignedTo: string | null; statusHistory: { status: string; changedBy: string; changedAt: string; note?: string }[] };
 type Api<T> = { data?: T; error?: { message?: string } };
 const input = "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm";
 const priorities = ["low", "normal", "high", "urgent"] as const;
@@ -28,6 +28,10 @@ export default function MaintenanceWorkspacePage() {
   const [propertySlug, setPropertySlug] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("other");
+  const [estimatedCost, setEstimatedCost] = useState("");
+  const [resolutionDrafts, setResolutionDrafts] = useState<Record<string, string>>({});
+  const [mediaBusy, setMediaBusy] = useState("");
   const [roomId, setRoomId] = useState("");
   const [priority, setPriority] = useState<WorkOrder["priority"]>("normal");
   const [dueAt, setDueAt] = useState("");
@@ -57,6 +61,7 @@ export default function MaintenanceWorkspacePage() {
   const activeCount = orders.filter((order) => ["open", "in_progress", "blocked"].includes(order.status)).length;
 
   const base = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}` : "";
+  const costCurrency = properties.find(property => property.slug === propertySlug)?.currency ?? "PKR";
   const refresh = useCallback(async (tenant: string, property: string) => {
     if (!tenant || !property) return;
     const root = `/api/tenants/${encodeURIComponent(tenant)}/properties/${encodeURIComponent(property)}`;
@@ -131,15 +136,31 @@ export default function MaintenanceWorkspacePage() {
     try {
       const response = await fetch(`${base}/maintenance/work-orders`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, description, physicalRoomId: roomId || undefined, priority, dueAt: dueAt ? new Date(dueAt).toISOString() : undefined, assignedTo: assignee.trim() || undefined }),
+        body: JSON.stringify({ title, description, category, estimatedCost: estimatedCost || undefined, costCurrency, physicalRoomId: roomId || undefined, priority, dueAt: dueAt ? new Date(dueAt).toISOString() : undefined, assignedTo: assignee.trim() || undefined }),
       });
       const body = await response.json() as Api<WorkOrder>;
       if (!response.ok) throw new Error(body.error?.message || "Unable to create work order.");
       await refresh(tenantSlug, propertySlug);
-      setTitle(""); setDescription(""); setRoomId(""); setDueAt(""); setAssignee(""); setPriority("normal");
+      setTitle(""); setDescription(""); setCategory("other"); setEstimatedCost(""); setRoomId(""); setDueAt(""); setAssignee(""); setPriority("normal");
       setNotice("Maintenance work order created.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to create work order."); }
     finally { setBusy(false); }
+  };
+
+  const uploadMedia = async (order: WorkOrder, phase: "before" | "after", file: File | undefined) => {
+    if (!file || !base) return;
+    setMediaBusy(`${order.id}:${phase}`); setError(""); setNotice("");
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("phase", phase);
+      const response = await fetch(`${base}/maintenance/work-orders/${order.id}/media`, { method: "POST", body: form });
+      const body = await response.json() as Api<unknown>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to upload maintenance photo.");
+      await refresh(tenantSlug, propertySlug);
+      setNotice(`${phase === "before" ? "Before" : "After"} photo attached to work order.`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to upload maintenance photo."); }
+    finally { setMediaBusy(""); }
   };
 
   const updateOrder = async (order: WorkOrder, patch: Record<string, unknown>) => {
@@ -170,6 +191,8 @@ export default function MaintenanceWorkspacePage() {
         <div className="sm:col-span-2 lg:col-span-3"><h2 className="font-semibold text-slate-950">Create work order</h2><p className="text-sm text-slate-500">Room association is optional for property-wide maintenance.</p></div>
         <label className="text-sm">Title<input required minLength={3} maxLength={120} className={input} value={title} onChange={(event) => setTitle(event.target.value)}/></label>
         <label className="text-sm">Room<select className={input} value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">Property-wide / no room</option>{rooms.map((room) => <option key={room._id} value={room._id}>{room.roomNumber}</option>)}</select></label>
+        <label className="text-sm">Maintenance category<select className={input} value={category} onChange={(event) => setCategory(event.target.value)}>{["plumbing","electrical","hvac","appliance","furniture","safety","cleaning","other"].map((value) => <option key={value} value={value}>{pretty(value)}</option>)}</select></label>
+        <label className="text-sm">Estimated cost ({costCurrency})<input type="number" min="0" max="1000000000" step="0.01" className={input} value={estimatedCost} onChange={(event) => setEstimatedCost(event.target.value)}/></label>
         <label className="text-sm">Priority<select className={input} value={priority} onChange={(event) => setPriority(event.target.value as WorkOrder["priority"])}>{priorities.map((value) => <option key={value} value={value}>{pretty(value)}</option>)}</select></label>
         <label className="text-sm">Deadline<input type="datetime-local" className={input} value={dueAt} onChange={(event) => setDueAt(event.target.value)}/></label>
         <label className="text-sm">Assign to<select className={input} value={assignee} onChange={(event) => setAssignee(event.target.value)}><option value="">Unassigned</option>{assignees.map((member) => <option key={member.id} value={member.id}>{member.name} · {pretty(member.role)}</option>)}</select></label>
@@ -190,8 +213,9 @@ export default function MaintenanceWorkspacePage() {
         {orders.length === 0 ? <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500"><Wrench className="mx-auto mb-2" size={24}/>No maintenance work orders yet.</div> : visibleOrders.length === 0 ? <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">No work orders match these filters.</div> : visibleOrders.map((order) => {
           const room = rooms.find((item) => item._id === order.physicalRoomId);
           return <article key={order.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold text-slate-950">{order.title}</h3><p className="mt-1 text-sm text-slate-500">{room ? `Room ${room.roomNumber}` : "Property-wide"} · {order.description || "No description"}</p><p className="mt-1 text-xs text-slate-500">Assignee: {assignees.find((member) => member.id === order.assignedTo)?.name ?? "Unassigned"} · Due: {order.dueAt ? new Date(order.dueAt).toLocaleString() : "No deadline"}</p></div><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase">{order.priority}</span></div>
-            <div className="flex flex-wrap items-center gap-2"><label className="text-xs">Status<select className={input} value={order.status} onChange={(event) => void updateOrder(order,{ status: event.target.value })}>{statuses.map((value) => <option key={value} value={value}>{pretty(value)}</option>)}</select></label><label className="text-xs">Priority<select className={input} value={order.priority} onChange={(event) => void updateOrder(order,{ priority: event.target.value })}>{priorities.map((value) => <option key={value} value={value}>{pretty(value)}</option>)}</select></label></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold text-slate-950">{order.title}</h3><p className="mt-1 text-sm text-slate-500">{room ? `Room ${room.roomNumber}` : "Property-wide"} · {order.description || "No description"}</p><p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">{pretty(order.category)} · {order.repeatIssueCount > 0 ? `Repeat issue · ${order.repeatIssueCount} prior` : "First recorded issue"} · Estimated: {order.estimatedCost === null ? "Not set" : `${order.costCurrency} ${order.estimatedCost.toLocaleString()}`} · Actual: {order.actualCost === null ? "Not recorded" : `${order.costCurrency} ${order.actualCost.toLocaleString()}`}</p><p className="mt-1 text-xs text-slate-500">Assignee: {assignees.find((member) => member.id === order.assignedTo)?.name ?? "Unassigned"} · Due: {order.dueAt ? new Date(order.dueAt).toLocaleString() : "No deadline"}</p></div><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold uppercase">{order.priority}</span></div>
+            <div className="grid gap-2 sm:grid-cols-3"><label className="text-xs">Resolution note (required to complete)<input className={input} value={resolutionDrafts[order.id] ?? order.resolutionNotes ?? ""} onChange={(event) => setResolutionDrafts(current => ({ ...current, [order.id]: event.target.value }))} maxLength={1000} placeholder="Describe the repair and verification"/></label><label className="text-xs">Actual cost ({order.costCurrency})<input type="number" min="0" max="1000000000" step="0.01" defaultValue={order.actualCost ?? ""} className={input} onBlur={(event) => { if (event.target.value !== "" && Number(event.target.value) !== order.actualCost) void updateOrder(order,{ actualCost: event.target.value }); }}/></label><label className="text-xs">Status<select className={input} value={order.status} onChange={(event) => { const nextStatus = event.target.value; if (nextStatus === "completed" && (resolutionDrafts[order.id] ?? order.resolutionNotes ?? "").trim().length < 5) { setError("Add a resolution note of at least 5 characters before completing this work order."); return; } void updateOrder(order,{ status: nextStatus, ...(nextStatus === "completed" ? { resolutionNotes: resolutionDrafts[order.id] ?? order.resolutionNotes } : {}) }); }}>{statuses.map((value) => <option key={value} value={value}>{pretty(value)}</option>)}</select></label><label className="text-xs">Priority<select className={input} value={order.priority} onChange={(event) => void updateOrder(order,{ priority: event.target.value })}>{priorities.map((value) => <option key={value} value={value}>{pretty(value)}</option>)}</select></label></div><p className="text-xs text-slate-500">{order.resolutionApprovedAt ? `Resolution approved ${new Date(order.resolutionApprovedAt).toLocaleString()}` : "Completion requires property owner/manager approval."}</p>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-700">Before & after evidence</p><div className="mt-2 flex flex-wrap gap-2">{(["before","after"] as const).map(phase => <label key={phase} className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold capitalize">{mediaBusy === `${order.id}:${phase}` ? "Uploading…" : `Upload ${phase} photo`}<input type="file" aria-label={`Upload ${phase} repair photo`} accept="image/jpeg,image/png,image/webp" disabled={Boolean(mediaBusy) || busy} className="sr-only" onChange={event => { void uploadMedia(order,phase,event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>)}</div><div className="mt-2 flex flex-wrap gap-2">{(order.media ?? []).map((item,index) => <a key={index} href={item.url} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700">{item.phase === "before" ? "Before" : "After"} · {new Date(item.uploadedAt).toLocaleDateString()}</a>)}</div><p className="mt-2 text-[10px] text-slate-500">JPEG, PNG or WebP · max 5 MB per photo. Storage requires Cloudinary credentials.</p></div>
             <div className="border-t border-slate-100 pt-3"><p className="text-xs font-semibold text-slate-600">Status history</p><p className="mt-1 text-xs text-slate-500">{order.statusHistory.map((entry) => `${pretty(entry.status)} · ${new Date(entry.changedAt).toLocaleString()}${entry.note ? ` · ${entry.note}` : ""}`).join(" → ") || "No status changes recorded"}</p></div>
           </article>;
         })}
