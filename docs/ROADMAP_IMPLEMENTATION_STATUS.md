@@ -89,6 +89,12 @@ This register distinguishes implemented code from work that still requires imple
 - Explicit advisory thresholds highlight unusual application workload without suspending tenants, throttling traffic or deleting data.
 - The dashboard clearly states it is not Cloudflare CPU/request/memory telemetry, MongoDB storage measurement, media bandwidth metering or provider billing data; those require real deployment telemetry.
 
+### Operations workflow completion (roadmap finalization batch)
+- Shift handover checklists can be created with priority-tagged tasks and completed/reopened individually using property-scoped optimistic version checks and audit records. Closed handovers are immutable.
+- Property messaging now supports scoped staff assignment, staff-only internal notes (never returned to guest callers), and last staff-response timestamps. Assignment and note changes are audited.
+- Maintenance work orders now include a controlled category, PKR cost estimates and actual cost tracking, resolution notes, and owner/property-manager approval before completion. Costs are persisted as integer minor units.
+- Housekeeping tasks are created with a standard room inspection checklist. Each checklist item records the completing staff member and timestamp; a property owner/manager must approve a fully checked inspection before the task can be completed. The approval gate is enforced server-side.
+
 ## Still required from the source roadmap
 
 The following work is not represented as complete by this delivery:
@@ -98,12 +104,12 @@ The following work is not represented as complete by this delivery:
 - Staff-mediated booking change/cancellation requests are implemented; automated transactional date/occupancy/room changes with re-pricing, group guest checkout/payment/child lifecycle, quotes, vouchers and signed QR validation remain outstanding. Printable reservation statements are implemented.
 - User-initiated offline Stay Passport HTML export is implemented in PR #52; service-worker/IndexedDB offline sync, signed QR voucher validation, arrival/checkout timeline automation and verified review reminders remain outstanding. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
-- Least-loaded housekeeping auto-assignment is implemented; inspection checklist/approval workflow, workload forecasting and delayed-room escalation alerts remain outstanding.
-- Maintenance categories, before/after media, cost records, repeat-issue tracking and resolution approvals.
+- Least-loaded housekeeping auto-assignment and room inspection checklist/owner approval are implemented; workload forecasting and delayed-room escalation alerts remain outstanding.
+- Maintenance categories, PKR cost estimates/actuals, resolution notes and owner/manager approval are implemented; before/after media and repeat-issue tracking remain outstanding.
 - Statutory/tax-compliant invoice configuration, payment receipt exports, financial period filters, advanced financial statements and accounting integrations. Printable reservation statements are implemented in this branch. Cashbook, cashier close, expense records and bounded CSV ledger export are implemented in this branch.
 - Guest CRM booking/conversation/review history, labels and staff notes are implemented in this branch; guest-controlled consent and preference management remain outstanding.
-- Conversation assignment, internal notes, templates, closure and response-time reporting.
-- Basic shift handover records are implemented in PR #43; handover task completion UI, daily checklists and manual attendance/shift notes remain outstanding.
+- Conversation assignment, staff-only internal notes, closure/reopen and last-response timestamps are implemented; canned templates and aggregate response-time reporting remain outstanding.
+- Shift handover records, priority-tagged checklist creation and individual task completion/reopening are implemented; daily property checklists and manual attendance/shift notes remain outstanding.
 - Initial deterministic Revenue Coach and Profit Leakage Radar are implemented in PR #43; the daily operations exception checklist and read-only 30-day revenue scenario simulation are implemented in PR #45; advanced coaching, forecasting and automated copilot remain outstanding.
 - Platform usage guardrails and incident register are implemented; tenant onboarding/moderation, trust/disputes, support access grants, abuse detection, provider-level quota telemetry, data export/deletion and release status centre remain outstanding.
 - Full typography/font asset work, page-by-page guest/owner/platform redesign, animation system and accessibility audit.
