@@ -21,16 +21,19 @@ export default async function PlatformSupportPage() {
   ]);
   const tenants = tenantRows.map(item => ({ id: item._id.toString(), name: item.name, slug: item.slug }));
   const maintainers = maintainerRows.map(item => ({ id: item._id.toString(), name: item.name, email: item.email }));
-  const initialGrants = grantRows.map(item => ({
+  const initialGrants = grantRows.map(item => {
+    const tenant = item.tenantId as unknown as { _id: { toString(): string }; name: string; slug: string } | null;
+    const grantedTo = item.grantedToUserId as unknown as { _id: { toString(): string }; name: string; email: string } | null;
+    return {
     id: item._id.toString(),
-    tenant: item.tenantId && typeof item.tenantId === "object" ? { id: item.tenantId._id.toString(), name: item.tenantId.name, slug: item.tenantId.slug } : { id: "", name: "Deleted workspace" },
-    grantedTo: item.grantedToUserId && typeof item.grantedToUserId === "object" ? { id: item.grantedToUserId._id.toString(), name: item.grantedToUserId.name, email: item.grantedToUserId.email } : { id: "", name: "Deleted maintainer" },
+    tenant: tenant ? { id: tenant._id.toString(), name: tenant.name, slug: tenant.slug } : { id: "", name: "Deleted workspace" },
+    grantedTo: grantedTo ? { id: grantedTo._id.toString(), name: grantedTo.name, email: grantedTo.email } : { id: "", name: "Deleted maintainer" },
     reason: item.reason,
     expiresAt: item.expiresAt.toISOString(),
     revokedAt: item.revokedAt?.toISOString() ?? null,
     revocationReason: item.revocationReason ?? null,
     createdAt: item.createdAt.toISOString(),
     active: !item.revokedAt && item.expiresAt.getTime() > new Date().getTime(),
-  }));
+  }; });
   return <div className="space-y-6"><header><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Security & trust</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Temporary support access</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--muted)]">Grant a named platform maintainer short-lived, read-only access to one workspace for a documented support task. No impersonation or mutation privileges are provided.</p></header><PlatformSupportConsole tenants={tenants} maintainers={maintainers} initialGrants={initialGrants}/></div>;
 }
