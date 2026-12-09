@@ -113,10 +113,13 @@ export default function AdminRooms() {
       body: JSON.stringify({ [field]: value }),
     });
     if (res.ok) {
-      setRooms((prev) =>
-        prev.map((r) => (r._id === id ? { ...r, [field]: value } : r))
-      );
-      fetchData();
+      const update: Partial<Room> = field === "status"
+        ? { status: value as Room["status"] }
+        : field === "isFeatured"
+          ? { isFeatured: Boolean(value) }
+          : { isNewRoom: Boolean(value) };
+      setRooms((prev) => prev.map((room) => room._id === id ? { ...room, ...update } : room));
+      void fetchData();
     }
   };
 
