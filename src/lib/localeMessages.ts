@@ -536,6 +536,8 @@ export const localeMessages = {
     "workspace.refundsDesc": "درخواستیں اور ادائیگی",
     "workspace.paymentSettings": "ادائیگی کی ترتیبات",
     "workspace.paymentSettingsDesc": "پراپرٹی کے ادائیگی کے طریقے",
+    "workspace.dataExport": "ڈیٹا ایکسپورٹ",
+    "workspace.dataExportDesc": "اپنے ورک اسپیس کا ریکارڈ ڈاؤن لوڈ کریں",
     "workspace.publicDirectory": "عوامی پراپرٹی ڈائریکٹری",
     "workspace.publicSite": "عوامی ویب سائٹ",
 
