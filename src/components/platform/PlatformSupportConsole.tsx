@@ -12,6 +12,7 @@ type Grant = {
   reason: string;
   expiresAt: string;
   revokedAt?: string | null;
+  revocationReason?: "owner_revoked" | "expired" | null;
   createdAt: string;
   active: boolean;
 };
@@ -78,7 +79,7 @@ export default function PlatformSupportConsole({ tenants, maintainers, initialGr
         const active = grant.active && !grant.revokedAt;
         return <div key={grant.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0"><p className="font-semibold">{grant.tenant?.name ?? "Workspace"} <span className="font-normal text-[var(--muted)]">→</span> {grant.grantedTo?.name ?? "Maintainer"}</p><p className="mt-1 text-xs text-[var(--muted)]">{grant.grantedTo?.email} · {grant.reason}</p><p className="mt-1 text-xs text-[var(--muted)]">Expires {new Date(grant.expiresAt).toLocaleString()} · Granted {new Date(grant.createdAt).toLocaleString()}</p></div>
-          <div className="flex items-center gap-3"><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold">{active ? "Active · read only" : grant.revokedAt ? "Revoked" : "Expired"}</span>{active ? <><Link href={"/platform/support/" + grant.tenant.id} className="rounded-full border border-[var(--border)] px-3 py-2 text-xs font-semibold">Open read-only view</Link><button type="button" disabled={busy} onClick={() => void revoke(grant.id)} className="rounded-full border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">Revoke now</button></> : null}</div>
+          <div className="flex items-center gap-3"><span className="rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold">{active ? "Active · read only" : grant.revocationReason === "expired" ? "Expired" : grant.revokedAt ? "Revoked" : "Expired"}</span>{active ? <><Link href={"/platform/support/" + grant.tenant.id} className="rounded-full border border-[var(--border)] px-3 py-2 text-xs font-semibold">Open read-only view</Link><button type="button" disabled={busy} onClick={() => void revoke(grant.id)} className="rounded-full border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">Revoke now</button></> : null}</div>
         </div>;
       }) : <p className="px-5 py-8 text-sm text-[var(--muted)]">No support grants have been issued.</p>}</div>
     </section>
