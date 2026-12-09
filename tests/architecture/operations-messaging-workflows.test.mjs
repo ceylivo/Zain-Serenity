@@ -42,7 +42,8 @@ test("staff messaging supports tenant-scoped assignment and private notes", asyn
 
 test("staff replies update response tracking while guests cannot read internal notes", async () => {
   const route = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/messages/route.ts");
-  assert.ok(route.includes("if (isStaff) conversation.lastRespondedAt = new Date()"));
+  assert.ok(route.includes("if (isStaff) {"));
+  assert.ok(route.includes("conversation.lastRespondedAt = new Date()"));
   assert.ok(route.includes("resolved.staff ? (conversation.internalNotes ?? [])"));
   assert.ok(route.includes("internalNotes: resolved.staff"));
 });
