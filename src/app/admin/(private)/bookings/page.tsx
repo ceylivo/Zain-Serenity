@@ -63,13 +63,8 @@ export default function AdminBookings() {
   };
 
   useEffect(() => {
-    fetchBookings();
+    void Promise.resolve().then(fetchBookings);
   }, []);
-
-  // Reset page to 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, statusFilter, roomFilter, startDate, endDate]);
 
   // Extract unique room names
   const roomNames = useMemo(() => {
@@ -481,7 +476,7 @@ export default function AdminBookings() {
               placeholder="Search room or guest..."
               className="w-full pl-9 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-base text-slate-700 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-200 transition"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
             />
           </div>
 
@@ -492,7 +487,7 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600 shrink-0" />
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               >
                 <option value="all">All Status</option>
@@ -507,7 +502,7 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600 shrink-0" />
               <select
                 value={roomFilter}
-                onChange={(e) => setRoomFilter(e.target.value)}
+                onChange={(e) => { setRoomFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               >
                 <option value="all">All Rooms</option>
@@ -525,7 +520,7 @@ export default function AdminBookings() {
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               />
             </div>
@@ -536,7 +531,7 @@ export default function AdminBookings() {
               <input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               />
             </div>
