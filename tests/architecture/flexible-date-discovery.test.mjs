@@ -12,6 +12,8 @@ test("flexible date suggestions only run after exact-date zero results and prese
   assert.match(page, /shiftDate\(checkOut, offset\)/);
   assert.match(page, /setCheckIn\(item\.checkIn\);setCheckOut\(item\.checkOut\)/);
   assert.match(page, /if \(amenity\) alternativeParams\.set\("amenity", amenity\)/);
+  assert.match(page, /alternativeBody\.pagination\?\.total/);
+  assert.match(page, /availabilitySearchCapped/);
 });
 
 test("recommended stay-fit scoring is disclosed while rating and sort filters are server-side", () => {
