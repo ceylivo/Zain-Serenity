@@ -12,6 +12,7 @@ test("flexible date suggestions only run after exact-date zero results and prese
   assert.match(page, /shiftDate\(checkOut, offset\)/);
   assert.match(page, /setCheckIn\(item\.checkIn\);setCheckOut\(item\.checkOut\)/);
   assert.match(page, /if \(amenity\) alternativeParams\.set\("amenity", amenity\)/);
+  assert.match(page, /sort: "total_low", currency: priceCurrency/);
   assert.match(page, /alternativeBody\.pagination\?\.total/);
   assert.match(page, /availabilitySearchCapped/);
 });
