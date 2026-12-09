@@ -21,6 +21,6 @@ export async function GET() {
     data: signals.map(signal => ({ scope: signal.scope, fingerprint: signal.subjectHash.slice(0, 16), blockedCount: signal.blockedCount, firstSeen: signal.firstSeen, lastSeen: signal.lastSeen })),
     total,
     retentionDays: 30,
-    privacy: "Subject identifiers are SHA-256 fingerprints; raw IP addresses, email addresses and request payloads are not stored in this signal register.",
+    privacy: "Subject identifiers are HMAC-SHA256 fingerprints keyed with the application secret; raw IP addresses, email addresses and request payloads are not stored in this signal register.",
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
