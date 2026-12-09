@@ -24,5 +24,5 @@ test("release preflight does not expose environment values or claim external con
   const page = await read("../../src/app/platform/releases/page.tsx");
   assert.doesNotMatch(page, /process\.env\.[A-Z0-9_]+\s*\}\}/);
   assert.match(page, /live provider verification remains separate/);
-  assert.match(page, /live card charging is intentionally disabled/);
+  assert.match(page, /Live Stripe charging remains intentionally disabled/);
 });
