@@ -19,6 +19,7 @@ test("account data export is authenticated, rate limited and excludes secrets an
   assert.ok(route.includes("marketingConsent"));
   assert.ok(route.includes("preferences"));
   assert.ok(!route.includes("PaymentReceipt"));
+  assert.ok(!route.includes("reviewNote"));
 });
 
 test("guest preference exports include only guest-controlled preference and consent fields", async () => {
