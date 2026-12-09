@@ -187,6 +187,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/platform/support` | Owner-only temporary read-only workspace support grants for named maintainers; 15–240 minute expiry, immediate revocation and audit trail |
 | `/platform/trust` | Platform-only workspace review, guest/payment dispute and abuse-report case queue with internal notes and audited status/assignment updates |
 | `/platform/abuse` | Owner-only application-level rate-limit abuse signals using hashed subject fingerprints and 30-day retention |
+| `/platform/releases` | Owner-only Cloudflare-oriented release metadata and secret-safe environment preflight; no live connectivity claims |
 | `/platform/team` | Platform team management |
 
 ### Legacy administration pages
