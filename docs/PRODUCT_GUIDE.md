@@ -169,7 +169,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/reviews` | Review moderation and responses |
 | `/workspace/insights` | Property performance reports |
 | `/workspace/command-center` | Owner/manager revenue signals, profit-leakage exceptions and shift handover |
-| `/workspace/finance` | Manual cashbook, expenses, cashier closing and CSV export |
+| `/workspace/finance` | Manual cashbook, expenses, cashier closing, property-timezone date filters, entry-type/currency summaries, pagination and filtered CSV export |
 | `/workspace/guests` | Property-scoped guest CRM, repeat stays, conversation/review summary and internal notes |
 | `/workspace/property-guide` | Owner/manager editor for Wi-Fi, arrival details, house rules, facilities and local recommendations |
 | `/workspace/data` | Tenant-owner-only bounded JSON data export with audit trail and explicit secret/credential exclusions |
