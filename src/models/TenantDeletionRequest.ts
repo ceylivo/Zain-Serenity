@@ -28,6 +28,7 @@ const TenantDeletionRequestSchema = new Schema<ITenantDeletionRequest>({
 }, { timestamps: true, versionKey: false });
 
 TenantDeletionRequestSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+TenantDeletionRequestSchema.index({ tenantId: 1 }, { unique: true, partialFilterExpression: { status: "requested" }, name: "one_pending_deletion_request_per_tenant" });
 
 const TenantDeletionRequest: Model<ITenantDeletionRequest> = mongoose.models.TenantDeletionRequest || mongoose.model<ITenantDeletionRequest>("TenantDeletionRequest", TenantDeletionRequestSchema);
 export default TenantDeletionRequest;
