@@ -40,7 +40,9 @@ jobs:
       - name: Verify dependency audit
         run: npm audit --audit-level=high
       - name: Scan Next.js compatibility before migration
-        run: npm run cloudflare:check 2>&1 | tee cloudflare-compatibility.log
+        run: |
+          set -o pipefail
+          npm run cloudflare:check 2>&1 | tee cloudflare-compatibility.log
       - name: Generate non-destructive Cloudflare Worker configuration
         run: npm run cloudflare:init
       - name: Verify post-init dependency audit
