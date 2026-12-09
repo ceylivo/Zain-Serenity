@@ -8,7 +8,7 @@ test("blocked rate-limit requests create privacy-preserving hashed abuse signals
   const model = await read("../../src/models/PlatformAbuseSignal.ts");
   const page = await read("../../src/app/platform/abuse/page.tsx");
   assert.match(limiter, /if \(!ok\)/);
-  assert.match(limiter, /createHmac("sha256", privacySecret).update(subject)/);
+  assert.match(limiter, /createHmac\\("sha256", privacySecret\\)\\.update\\(subject\\)/);
   assert.match(limiter, /subjectHash/);
   assert.match(limiter, /30 \* 24 \* 60 \* 60_000/);
   assert.match(model, /subjectHash: \{ type: String, required: true/);
