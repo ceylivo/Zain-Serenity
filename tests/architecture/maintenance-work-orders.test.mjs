@@ -82,6 +82,8 @@ test("maintenance work-order media is validated, property-scoped and visible to 
   const page = await read("../../src/app/workspace/maintenance/page.tsx");
   assert.ok(model.includes('phase: "before" | "after"'));
   assert.ok(route.includes("imageMime"));
+  assert.ok(route.includes('type: "authenticated"'));
+  assert.ok(route.includes("sign_url: true"));
   assert.ok(route.includes("MAX_UPLOAD_BYTES"));
   assert.ok(route.includes('permission: "inventory:manage"'));
   assert.ok(route.includes('action: "maintenance.work_order.media_uploaded"'));
