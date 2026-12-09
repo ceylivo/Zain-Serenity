@@ -40,7 +40,7 @@ export async function GET(request: Request, context: Context) {
   const objectIds = guestIds.map(id => new mongoose.Types.ObjectId(id));
   const [users, profiles, conversations, reviews] = await Promise.all([
     User.find({ _id: { $in: objectIds } }).select("name email").lean(),
-    GuestCRMProfile.find({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, guestUserId: { $in: objectIds } }).select("guestUserId label internalNotes updatedAt").lean(),
+    GuestCRMProfile.find({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, guestUserId: { $in: objectIds } }).select("guestUserId label internalNotes preferences marketingConsent marketingConsentAt updatedAt").lean(),
     MessageConversation.aggregate([{ $match: { tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, guestUserId: { $in: objectIds } } }, { $group: { _id: "$guestUserId", conversations: { $sum: 1 }, lastMessageAt: { $max: "$lastMessageAt" } } }]),
     PropertyReview.aggregate([{ $match: { tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, userId: { $in: objectIds }, status: "published", verifiedStay: true } }, { $group: { _id: "$userId", reviews: { $sum: 1 }, averageRating: { $avg: "$rating" } } }]),
   ]);
@@ -65,7 +65,7 @@ export async function GET(request: Request, context: Context) {
     const profile = profileMap.get(guest.id);
     const conversation = conversationMap.get(guest.id);
     const review = reviewMap.get(guest.id);
-    return { ...guest, label: profile?.label || (guest.bookingCount >= 2 ? "repeat" : "standard"), internalNotes: profile?.internalNotes || [], conversationCount: conversation?.conversations || 0, lastMessageAt: conversation?.lastMessageAt || null, reviewCount: review?.reviews || 0, averageRating: review?.averageRating ?? null };
+    return { ...guest, label: profile?.label || (guest.bookingCount >= 2 ? "repeat" : "standard"), internalNotes: profile?.internalNotes || [], preferences: profile?.preferences ?? { bedType: "any", floor: "any", arrivalNotes: "" }, marketingConsent: profile?.marketingConsent ?? false, marketingConsentAt: profile?.marketingConsentAt ?? null, conversationCount: conversation?.conversations || 0, lastMessageAt: conversation?.lastMessageAt || null, reviewCount: review?.reviews || 0, averageRating: review?.averageRating ?? null };
   }).filter(guest => !search || guest.name.toLowerCase().includes(search) || guest.email.toLowerCase().includes(search))
     .sort((a, b) => new Date(b.lastBookingAt).getTime() - new Date(a.lastBookingAt).getTime()).slice(0, 100);
   return NextResponse.json({ data, meta: { count: data.length, historyWindowDays: 730 } }, { headers: { "Cache-Control": "private, no-store" } });
