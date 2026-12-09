@@ -48,6 +48,8 @@ export async function GET(_request: Request, context: Context) {
     title: task.title, description: task.description, status: task.status,
     assignedTo: task.assignedTo?.toString() ?? null, dueAt: task.dueAt ?? null,
     createdBy: task.createdBy.toString(), completedAt: task.completedAt ?? null,
+    inspectionChecklist: (task.inspectionChecklist ?? []).map((item) => ({ title: item.title, checked: item.checked, checkedBy: item.checkedBy?.toString() ?? null, checkedAt: item.checkedAt ?? null })),
+    inspectionNotes: task.inspectionNotes ?? "", inspectionApprovedAt: task.inspectionApprovedAt ?? null,
     statusHistory: task.statusHistory.map((entry) => ({ status: entry.status, changedBy: entry.changedBy.toString(), changedAt: entry.changedAt })),
     createdAt: task.createdAt, updatedAt: task.updatedAt,
   })) });
@@ -87,6 +89,7 @@ export async function POST(request: Request, context: Context) {
         tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId, physicalRoomId: room._id,
         title, description: description ?? "", assignedTo: effectiveAssignee,
         dueAt, createdBy: new mongoose.Types.ObjectId(session.user.id),
+        inspectionChecklist: ["Bathroom sanitized", "Fresh linens and towels", "Surfaces and high-touch points cleaned", "Amenities replenished", "Waste removed", "Final room readiness check"].map((title) => ({ title, checked: false })),
         statusHistory: [{ status: "open", changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date() }],
       }], { session: sessionDb });
       await synchronizePhysicalRoomOperationalStatus({
