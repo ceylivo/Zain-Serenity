@@ -14,6 +14,10 @@ export interface IHousekeepingTask {
   dueAt?: Date;
   createdBy: mongoose.Types.ObjectId;
   completedAt?: Date;
+  inspectionChecklist: { title: string; checked: boolean; checkedBy?: mongoose.Types.ObjectId; checkedAt?: Date }[];
+  inspectionNotes?: string;
+  inspectionApprovedBy?: mongoose.Types.ObjectId;
+  inspectionApprovedAt?: Date;
   statusHistory: { status: HousekeepingTaskStatus; changedBy: mongoose.Types.ObjectId; changedAt: Date }[];
   createdAt: Date;
   updatedAt: Date;
@@ -30,6 +34,10 @@ const HousekeepingTaskSchema = new Schema<IHousekeepingTask>({
   dueAt: { type: Date },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   completedAt: { type: Date },
+  inspectionChecklist: [{ title: { type: String, required: true, trim: true, maxlength: 120 }, checked: { type: Boolean, default: false }, checkedBy: { type: Schema.Types.ObjectId, ref: "User" }, checkedAt: { type: Date } }],
+  inspectionNotes: { type: String, trim: true, maxlength: 1000 },
+  inspectionApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
+  inspectionApprovedAt: { type: Date },
   statusHistory: [{ status: { type: String, enum: HOUSEKEEPING_TASK_STATUSES, required: true }, changedBy: { type: Schema.Types.ObjectId, ref: "User", required: true }, changedAt: { type: Date, required: true } }],
 }, { timestamps: true, versionKey: false });
 
