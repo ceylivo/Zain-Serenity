@@ -62,7 +62,7 @@ export async function PATCH(request: Request, context: Context) {
       (body.marketingConsent !== undefined && typeof body.marketingConsent !== "boolean")) {
     return fail("INVALID_PREFERENCES", "Choose valid bed/floor preferences, arrival notes up to 500 characters and an explicit marketing consent state.", 422);
   }
-  if (preferences === undefined && body.marketingConsent === undefined) return fail("EMPTY_UPDATE", "Provide stay preferences or a marketing consent choice.", 422);
+  if (bedType === undefined && floor === undefined && arrivalNotes === undefined && body.marketingConsent === undefined) return fail("EMPTY_UPDATE", "Provide at least one stay preference or a marketing consent choice.", 422);
   const userObjectId = new mongoose.Types.ObjectId(resolved.userId);
   const set: Record<string, unknown> = { updatedBy: userObjectId };
   if (bedType !== undefined) set["preferences.bedType"] = bedType;
