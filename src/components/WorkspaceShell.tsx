@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent, Bell, Headset, Gauge, UserRound, MapPin, Database } from "lucide-react";
+import { BedDouble, Boxes, CreditCard, Settings2, SprayCan, ChartNoAxesCombined, Star, Wrench, ClipboardList, CalendarClock, Menu, X, LayoutDashboard, Users, ArrowUpRight, Globe2, DoorOpen, BookOpen, MessageSquare, BadgePercent, Bell, Headset, Gauge, UserRound, MapPin, Database, FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -37,6 +37,7 @@ const navigation = [
   { href: "/workspace/refunds", labelKey: "workspace.refunds", descriptionKey: "workspace.refundsDesc", icon: CreditCard, roles: ["tenant_owner"] },
   { href: "/workspace/payment-settings", labelKey: "workspace.paymentSettings", descriptionKey: "workspace.paymentSettingsDesc", icon: Settings2, roles: ["tenant_owner"] },
   { href: "/workspace/data", labelKey: "workspace.dataExport", descriptionKey: "workspace.dataExportDesc", icon: Database, roles: ["tenant_owner"] },
+  { href: "/workspace/invoice-settings", labelKey: "workspace.invoiceSettings", descriptionKey: "workspace.invoiceSettingsDesc", icon: FileText, roles: ["tenant_owner"] },
 ] as const;
 
 export default function WorkspaceShell({ children }: { children: React.ReactNode }) {
