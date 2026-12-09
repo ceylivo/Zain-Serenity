@@ -123,7 +123,7 @@ export default function PropertyDirectory() {
               const alternativeIn = shiftDate(checkIn, offset);
               const alternativeOut = shiftDate(checkOut, offset);
               if (alternativeIn < new Date().toISOString().slice(0, 10)) return null;
-              const alternativeParams = new URLSearchParams({ q: query, page: "1", limit: "24", checkIn: alternativeIn, checkOut: alternativeOut, guests, sort: "price_low", currency: priceCurrency });
+              const alternativeParams = new URLSearchParams({ q: query, page: "1", limit: "24", checkIn: alternativeIn, checkOut: alternativeOut, guests, sort: "total_low", currency: priceCurrency });
               if (amenity) alternativeParams.set("amenity", amenity);
               if (accommodationType) alternativeParams.set("accommodationType", accommodationType);
               if (minimumRating !== "0") alternativeParams.set("minimumRating", minimumRating);
