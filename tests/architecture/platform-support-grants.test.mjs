@@ -11,12 +11,16 @@ test("temporary support grants are owner-issued, maintainer-only, bounded and au
   assert.match(model, /tenantId:.*required: true, immutable: true/);
   assert.match(model, /grantedToUserId:.*required: true, immutable: true/);
   assert.match(model, /expiresAt:.*required: true/);
+  assert.match(model, /unique: true, partialFilterExpression: \{ revokedAt: \{ \$exists: false \} \}/);
   assert.match(route, /canManagePlatform\(session\.user\)/);
   assert.match(route, /target\.platformRole !== "maintainer"/);
   assert.match(route, /durationMinutes < 15 \|\| durationMinutes > 240/);
+  assert.match(route, /expiresAt: \{ \$lte: now \}/);
+  assert.match(route, /revocationReason: "expired"/);
   assert.match(route, /platform\.support_access\.granted/);
   assert.match(revoke, /canManagePlatform\(session\.user\)/);
   assert.match(revoke, /revokedAt: new Date\(\)/);
+  assert.match(revoke, /revocationReason: "owner_revoked"/);
   assert.match(revoke, /platform\.support_access\.revoked/);
 });
 
