@@ -69,15 +69,9 @@ export default function WorkspaceInsightsPage() {
   }, [status, router]);
 
   useEffect(() => {
-    if (!tenantSlug) {
-      setProperties([]);
-      setPropertySlug("");
-      setLoadingProperties(false);
-      return;
-    }
+    if (!tenantSlug) return;
     const controller = new AbortController();
     async function loadProperties() {
-      setLoadingProperties(true);
       try {
         const response = await fetch("/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties", {
           signal: controller.signal,
@@ -111,7 +105,6 @@ export default function WorkspaceInsightsPage() {
     if (!tenantSlug || !propertySlug) return;
     const controller = new AbortController();
     async function loadReport() {
-      setError("");
       try {
         const response = await fetch(
           "/api/tenants/" + encodeURIComponent(tenantSlug) + "/properties/" + encodeURIComponent(propertySlug) + "/analytics",
@@ -146,6 +139,7 @@ export default function WorkspaceInsightsPage() {
     setPropertySlug("");
     setReport(null);
     setLoading(true);
+    setLoadingProperties(true);
     setError("");
   }
 
