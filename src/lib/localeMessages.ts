@@ -710,7 +710,7 @@ export const localeMessages = {
     "notifications.paymentProofTitle": "ادائیگی کا ثبوت جمع ہو گیا",
     "notifications.paymentProofBody": "مہمان نے ادائیگی کا ثبوت جمع کرایا ہے۔ ورک اسپیس میں اس کی جانچ کریں۔",
     "notifications.reviewReminderTitle": "آپ کا قیام کیسا رہا؟",
-    "notifications.reviewReminderBody": "آنے والے مہمانوں کی رہنمائی کے لیے تصدیق شدہ جائزہ شیئر کریں۔"
+    "notifications.reviewReminderBody": "آنے والے مہمانوں کی رہنمائی کے لیے تصدیق شدہ جائزہ شیئر کریں۔",
     "messages.seenByGuest": "مہمان نے دیکھ لیا",
     "messages.seenByTeam": "پراپرٹی ٹیم نے دیکھ لیا",
     "messages.unread": "غیر پڑھے ہوئے",
