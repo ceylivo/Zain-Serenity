@@ -64,6 +64,7 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [directoryTruncated, setDirectoryTruncated] = useState(false);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -83,8 +84,9 @@ export default function AdminUsers() {
       const res = await fetch("/api/admin/users", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Users could not be loaded.");
-      if (!Array.isArray(data)) throw new Error("The user service returned an invalid response.");
-      setUsers(data as UserType[]);
+      if (!Array.isArray(data.data) || typeof data.pagination?.truncated !== "boolean") throw new Error("The user service returned an invalid response.");
+      setUsers(data.data as UserType[]);
+      setDirectoryTruncated(data.pagination.truncated);
       setLoading(false);
     } catch (cause) {
       console.error(cause);
@@ -470,7 +472,7 @@ export default function AdminUsers() {
       <div className="relative max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* Stats Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
-          <StatCard title="Total Users" value={stats.total} icon={Users} color="text-slate-600" bg="bg-slate-50" />
+          <StatCard title="Loaded Users" value={stats.total} icon={Users} color="text-slate-600" bg="bg-slate-50" />
           <StatCard title="New This Month" value={stats.newThisMonth} icon={UserPlus} color="text-sky-600" bg="bg-sky-50" />
           <StatCard title="Admins" value={stats.admins} icon={Shield} color="text-purple-600" bg="bg-purple-50" />
           <StatCard title="Customers" value={stats.customers} icon={Users} color="text-cyan-600" bg="bg-cyan-50" />
@@ -628,6 +630,7 @@ export default function AdminUsers() {
         </div>
 
         {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
+      {directoryTruncated ? <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Showing the 500 most recently created accounts. Search, filters and summary cards apply to this loaded set; older accounts are not included in this view.</p> : null}
 
             {/* Users Table */}
         <div className="overflow-x-auto rounded-3xl border border-slate-200/60 bg-white/80 backdrop-blur-xl shadow-md shadow-slate-200/50">
