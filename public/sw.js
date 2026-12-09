@@ -5,7 +5,7 @@ const IMAGE_CACHE = VERSION + "-images";
 const DATA_CACHE = VERSION + "-public-data";
 const OFFLINE_URL = "/offline";
 const PRECACHE=[OFFLINE_URL,"/brand/pwa-icon.svg","/brand/zain-serenity-mark.svg","/brand/zain-serenity-logo.svg","/brand/zain-serenity-logo-dark.svg"];
-const PRIVATE_PREFIXES=["/api/","/workspace","/platform","/admin","/login","/register","/forgot-password","/reset-password","/my-bookings","/book/","/booking"];
+const PRIVATE_PREFIXES=["/api/","/workspace","/platform","/admin","/login","/register","/forgot-password","/reset-password","/my-bookings","/my-wishlist","/my-preferences","/notifications","/account","/book/","/booking"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(STATIC_CACHE).then(cache=>cache.addAll(PRECACHE)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>!key.startsWith(VERSION)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 async function trimCache(name,max){const cache=await caches.open(name);const keys=await cache.keys();if(keys.length>max)await Promise.all(keys.slice(0,keys.length-max).map(key=>cache.delete(key)));}
