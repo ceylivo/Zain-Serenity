@@ -540,7 +540,7 @@ export default function AdminBookings() {
           {(startDate || endDate) && (
             <div className="flex justify-end">
               <button
-                onClick={() => { setStartDate(""); setEndDate(""); }}
+                onClick={() => { setStartDate(""); setEndDate(""); setCurrentPage(1); }}
                 className="text-xs font-medium text-cyan-700 hover:underline active:text-cyan-800"
               >
                 Clear dates
@@ -556,7 +556,7 @@ export default function AdminBookings() {
                   setStatusFilter("all");
                   setRoomFilter("all");
                   setStartDate("");
-                  setEndDate("");
+                  setEndDate(""); setCurrentPage(1);
                 }}
                 className="text-xs font-medium text-cyan-700 hover:underline active:text-cyan-800"
               >
@@ -638,7 +638,7 @@ export default function AdminBookings() {
               </div>
               {(startDate || endDate) && (
                 <button
-                  onClick={() => { setStartDate(""); setEndDate(""); }}
+                  onClick={() => { setStartDate(""); setEndDate(""); setCurrentPage(1); }}
                   className="text-xs text-cyan-700 hover:underline whitespace-nowrap"
                 >
                   Clear
@@ -653,7 +653,7 @@ export default function AdminBookings() {
                   setStatusFilter("all");
                   setRoomFilter("all");
                   setStartDate("");
-                  setEndDate("");
+                  setEndDate(""); setCurrentPage(1);
                 }}
                 className="text-xs text-cyan-700 hover:underline whitespace-nowrap ml-auto"
               >
@@ -680,7 +680,7 @@ export default function AdminBookings() {
                 setStatusFilter("all");
                 setRoomFilter("all");
                 setStartDate("");
-                setEndDate("");
+                setEndDate(""); setCurrentPage(1);
               }}
               className="mt-3 text-cyan-700 text-sm underline"
             >
