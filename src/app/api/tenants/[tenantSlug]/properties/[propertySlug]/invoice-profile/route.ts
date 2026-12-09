@@ -42,12 +42,13 @@ export async function PATCH(request: Request, context: Context) {
   if (!isRecord(body)) return fail("A JSON object is required.", 422);
   const allowedFields = new Set(["legalName", "taxRegistrationLabel", "taxRegistrationNumber", "taxJurisdiction", "invoicePrefix", "footerNote"]);
   if (Object.keys(body).some(key => !allowedFields.has(key))) return fail("The request contains unsupported invoice profile fields.", 422);
-  if ([ "legalName", "taxRegistrationLabel", "taxRegistrationNumber", "taxJurisdiction", "invoicePrefix", "footerNote" ].some(key => body[key] !== undefined && typeof body[key] !== "string")) return fail("Invoice profile fields must be text values.", 422);
+  const fieldLimits: Record<string, number> = { legalName: 160, taxRegistrationLabel: 60, taxRegistrationNumber: 80, taxJurisdiction: 100, invoicePrefix: 12, footerNote: 500 };
+  if (Object.entries(fieldLimits).some(([key, max]) => typeof body[key] === "string" && (body[key] as string).trim().length > max)) return fail("One or more invoice profile fields exceed their allowed length.", 422);
   const legalName = readString(body.legalName, { max: 160 }) ?? "";
   const taxRegistrationLabel = readString(body.taxRegistrationLabel, { max: 60 }) ?? "";
   const taxRegistrationNumber = readString(body.taxRegistrationNumber, { max: 80 }) ?? "";
   const taxJurisdiction = readString(body.taxJurisdiction, { max: 100 }) ?? "";
-  const invoicePrefix = (readString(body.invoicePrefix, { min: 2, max: 12 }) ?? "ZS").toUpperCase();
+  const invoicePrefix = (readString(body.invoicePrefix, { max: 12 }) || "ZS").toUpperCase();
   const footerNote = readString(body.footerNote, { max: 500 }) ?? "";
   if (!/^[A-Z0-9-]{2,12}$/.test(invoicePrefix)) return fail("Invoice prefix must contain 2–12 letters, numbers or hyphens.", 422);
   if (Boolean(taxRegistrationLabel) !== Boolean(taxRegistrationNumber)) return fail("Provide both the tax registration label and number, or leave both blank.", 422);
