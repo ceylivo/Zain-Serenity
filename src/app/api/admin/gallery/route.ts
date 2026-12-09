@@ -38,7 +38,7 @@ async function platformAdmin() {
   if (!session.user.id || !mongoose.isValidObjectId(session.user.id)) {
     return { response: NextResponse.json({ error: "A valid platform administrator session is required." }, { status: 401 }) } as const;
   }
-  return { session, actorUserId: new mongoose.Types.ObjectId(session.user.id) } as const;
+  return { userId: session.user.id, actorUserId: new mongoose.Types.ObjectId(session.user.id) } as const;
 }
 
 export async function GET() {
@@ -56,7 +56,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const auth = await platformAdmin();
   if ("response" in auth) return auth.response;
-  const limited = await rateLimit("platform-gallery-upload:" + auth.session.user.id, 15, 60_000);
+  const limited = await rateLimit("platform-gallery-upload:" + auth.userId, 15, 60_000);
   if (!limited.ok) return NextResponse.json({ error: "Gallery upload rate limit reached." }, { status: 429 });
 
   let formData: FormData;
