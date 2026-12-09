@@ -16,7 +16,7 @@ test("public property directory and availability endpoints expose scoped, live M
   const originalLoad = Module._load;
   const originalTsExtension = Module._extensions[".ts"];
   let mongoose, dbConnect, listProperties, getAvailability;
-  let Tenant, Property, RoomType, RatePlan, InventoryDay, Booking;
+  let Tenant, Property, RoomType, RatePlan, InventoryDay, Booking, PropertyReview;
   let tenantId;
   const suffix = Math.random().toString(36).slice(2, 10);
 
@@ -51,8 +51,9 @@ test("public property directory and availability endpoints expose scoped, live M
     ({ default: RatePlan } = projectRequire("./src/models/RatePlan.ts"));
     ({ default: InventoryDay } = projectRequire("./src/models/InventoryDay.ts"));
     ({ default: Booking } = projectRequire("./src/models/Booking.ts"));
+    ({ default: PropertyReview } = projectRequire("./src/models/PropertyReview.ts"));
     await dbConnect();
-    await Promise.all([Tenant.init(), Property.init(), RoomType.init(), RatePlan.init(), InventoryDay.init(), Booking.init()]);
+    await Promise.all([Tenant.init(), Property.init(), RoomType.init(), RatePlan.init(), InventoryDay.init(), Booking.init(), PropertyReview.init()]);
 
     tenantId = new mongoose.Types.ObjectId();
     const ownerId = new mongoose.Types.ObjectId();
@@ -79,6 +80,26 @@ test("public property directory and availability endpoints expose scoped, live M
       nightlyRate: 125, taxRatePercent: 0, isRefundable: true, isActive: true,
       minimumNights: 1,
     });
+    const resort = await Property.create({
+      tenantId, name: "Resort Test Property", slug: `resort-${suffix}`, description: "A higher priced resort fixture",
+      accommodationType: "resort", status: "active", timezone: "UTC", locale: "en", currency: "PKR",
+      address: { city: "Discovery City", region: "Coast", countryCode: "PK" },
+    });
+    const resortRoom = await RoomType.create({
+      tenantId, propertyId: resort._id, name: "Resort Suite", slug: "resort-suite",
+      description: "Resort room for global sorting tests", baseNightlyRate: 240, currency: "PKR",
+      maxAdults: 3, maxChildren: 2, inventoryCount: 4, amenities: ["Pool"], status: "active",
+    });
+    await RatePlan.create({
+      tenantId, propertyId: resort._id, roomTypeId: resortRoom._id,
+      name: "Resort Flexible", code: `RESORT-${suffix.toUpperCase()}`, currency: "PKR",
+      nightlyRate: 250, taxRatePercent: 0, isRefundable: true, isActive: true, minimumNights: 1,
+    });
+    await PropertyReview.create([
+      { tenantId, propertyId: property._id, bookingId: new mongoose.Types.ObjectId(), userId: ownerId, rating: 3, comment: "Verified stay review for discovery ranking.", verifiedStay: true, status: "published" },
+      { tenantId, propertyId: resort._id, bookingId: new mongoose.Types.ObjectId(), userId: ownerId, rating: 4.8, comment: "Excellent resort stay review for ranking.", verifiedStay: true, status: "published" },
+    ]);
+
     await Property.create({
       tenantId, name: "Hidden Property", slug: `hidden-${suffix}`, status: "inactive",
       timezone: "UTC", locale: "en", currency: "PKR",
@@ -95,6 +116,26 @@ test("public property directory and availability endpoints expose scoped, live M
     assert.equal(listed.address.city, "Discovery City");
     assert.equal("line1" in listed.address, false);
     assert.equal(directoryBody.data.some((item) => item.slug.startsWith("hidden-")), false);
+
+    const cheapestFirstPage = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=PKR&limit=1&page=1"));
+    const cheapestSecondPage = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=PKR&limit=1&page=2"));
+    const mostExpensive = await listProperties(new Request("http://localhost/api/public/properties?sort=price_high&currency=PKR&limit=1"));
+    const highestRated = await listProperties(new Request("http://localhost/api/public/properties?sort=rating&limit=1"));
+    const resortOnly = await listProperties(new Request("http://localhost/api/public/properties?accommodationType=resort&minPrice=200&maxPrice=300&currency=PKR"));
+    const minimumRating = await listProperties(new Request("http://localhost/api/public/properties?minimumRating=4.5"));
+    const [cheapOne, cheapTwo, expensiveOne, ratedOne, resortBody, ratingBody] = await Promise.all([
+      cheapestFirstPage.json(), cheapestSecondPage.json(), mostExpensive.json(), highestRated.json(), resortOnly.json(), minimumRating.json(),
+    ]);
+    assert.equal(cheapOne.data[0].slug, propertySlug);
+    assert.equal(cheapTwo.data[0].slug, resort.slug);
+    assert.equal(expensiveOne.data[0].slug, resort.slug);
+    assert.equal(ratedOne.data[0].slug, resort.slug);
+    assert.deepEqual(resortBody.data.map((item) => item.slug), [resort.slug]);
+    assert.deepEqual(ratingBody.data.map((item) => item.slug), [resort.slug]);
+    const invalidSort = await listProperties(new Request("http://localhost/api/public/properties?sort=arbitrary"));
+    const invalidCurrency = await listProperties(new Request("http://localhost/api/public/properties?sort=price_low&currency=not-a-currency"));
+    assert.equal(invalidSort.status, 422);
+    assert.equal(invalidCurrency.status, 422);
 
     await InventoryDay.create([
       { tenantId, propertyId: property._id, roomTypeId: roomType._id, date: "2026-12-10", totalRooms: 2, availableRooms: 2, reservedRooms: 0, blockedRooms: 0 },
@@ -137,6 +178,7 @@ test("public property directory and availability endpoints expose scoped, live M
   } finally {
     if (mongoose?.connection?.readyState && tenantId) {
       await Promise.all([
+        PropertyReview.deleteMany({ tenantId }),
         Booking.deleteMany({ tenantId }),
         InventoryDay.deleteMany({ tenantId }),
         RatePlan.deleteMany({ tenantId }),
