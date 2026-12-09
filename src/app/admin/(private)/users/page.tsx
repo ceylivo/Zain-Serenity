@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -74,7 +74,7 @@ export default function AdminUsers() {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Fetch users
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setRefreshing(true);
     try {
       const res = await fetch("/api/admin/users");
@@ -87,11 +87,11 @@ export default function AdminUsers() {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(fetchUsers);
-  }, []);
+  }, [fetchUsers]);
 
   // Stats computed from users
   const stats = useMemo(() => {
