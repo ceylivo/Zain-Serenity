@@ -13,6 +13,7 @@ type Property = {
   address: { city: string; region?: string; countryCode: string };
   coverImage?: string | null;
   startingRate?: { amount: number; currency: string } | null;
+  startingStayTotal?: { amount: number; currency: string } | null;
   tenant: { name: string; slug: string } | null;
   availability?: { status: "available"; matchingRoomTypes: number } | null;
   ratingSummary?: { averageRating: number; reviewCount: number } | null;
@@ -20,7 +21,7 @@ type Property = {
   capacity?: { maxAdults: number; maxChildren: number };
 };
 type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number } };
-type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number };
+type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number; cheapestTotal?: number; currency?: string };
 function shiftDate(value: string, offset: number) { const date = new Date(value + "T00:00:00.000Z"); date.setUTCDate(date.getUTCDate() + offset); return date.toISOString().slice(0, 10); }
 function formatMoney(amount: number, currency: string, locale: "en" | "ur") { try { return new Intl.NumberFormat(locale === "ur" ? "ur-PK" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
 
@@ -87,11 +88,19 @@ export default function PropertyDirectory() {
                 const alternativeResponse = await fetch("/api/public/properties?" + alternativeParams, { cache: "no-store", signal: controller.signal });
                 if (!alternativeResponse.ok) return null;
                 const alternativeBody = await alternativeResponse.json() as ResponseBody;
-                const count = Array.isArray(alternativeBody.data) ? alternativeBody.data.length : 0;
-                return count ? { checkIn: alternativeIn, checkOut: alternativeOut, availableProperties: count } : null;
+                const alternativesData = Array.isArray(alternativeBody.data) ? alternativeBody.data : [];
+                const count = alternativesData.length;
+                const priced = alternativesData.map(item => item.startingStayTotal).filter((item): item is { amount: number; currency: string } => Boolean(item));
+                const currencies = new Set(priced.map(item => item.currency));
+                const cheapest = currencies.size === 1 ? priced.reduce<{ amount: number; currency: string } | null>((best,item) => !best || item.amount < best.amount ? item : best, null) : null;
+                return count ? { checkIn: alternativeIn, checkOut: alternativeOut, availableProperties: count, ...(cheapest ? { cheapestTotal: cheapest.amount, currency: cheapest.currency } : {}) } : null;
               } catch { return null; }
             }));
-            if (!controller.signal.aborted) setFlexibleSuggestions(alternatives.filter((item): item is FlexibleSuggestion => item !== null));
+            if (!controller.signal.aborted) {
+              const suggestions = alternatives.filter((item): item is FlexibleSuggestion => item !== null);
+              const currencies = new Set(suggestions.map(item => item.currency).filter((value): value is string => Boolean(value)));
+              setFlexibleSuggestions(currencies.size === 1 ? [...suggestions].sort((a,b) => (a.cheapestTotal ?? Number.POSITIVE_INFINITY) - (b.cheapestTotal ?? Number.POSITIVE_INFINITY)) : suggestions);
+            }
           }
         } catch (cause) {
           if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("directory.loadError"));
