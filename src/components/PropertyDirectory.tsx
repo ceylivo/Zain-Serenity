@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocale } from "@/components/LocaleProvider";
@@ -27,6 +27,8 @@ function formatMoney(amount: number, currency: string, locale: "en" | "ur") { tr
 
 export default function PropertyDirectory() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const currentSearch = searchParams.toString();
   const { t, locale } = useLocale();
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [checkIn, setCheckIn] = useState(() => searchParams.get("checkIn") ?? "");
@@ -50,6 +52,44 @@ export default function PropertyDirectory() {
   const [minimumRating, setMinimumRating] = useState(() => searchParams.get("minimumRating") ?? "0");
   const [sortBy, setSortBy] = useState(() => searchParams.get("sort") ?? "recommended");
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (checkIn) params.set("checkIn", checkIn);
+    if (checkOut) params.set("checkOut", checkOut);
+    if (guests !== "2") params.set("guests", guests);
+    if (amenity) params.set("amenity", amenity);
+    if (accommodationType) params.set("accommodationType", accommodationType);
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    if (minPrice || maxPrice || sortBy === "price_low" || sortBy === "price_high") params.set("currency", priceCurrency);
+    if (minimumRating !== "0") params.set("minimumRating", minimumRating);
+    if (sortBy !== "recommended") params.set("sort", sortBy);
+    if (page > 1) params.set("page", String(page));
+    const nextSearch = params.toString();
+    if (nextSearch !== currentSearch) router.replace(nextSearch ? "/properties?" + nextSearch : "/properties", { scroll: false });
+  }, [query, checkIn, checkOut, guests, amenity, accommodationType, minPrice, maxPrice, priceCurrency, minimumRating, sortBy, page, currentSearch, router]);
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      setQuery(params.get("q") ?? "");
+      setCheckIn(params.get("checkIn") ?? "");
+      setCheckOut(params.get("checkOut") ?? "");
+      setGuests(params.get("guests") ?? "2");
+      setAmenity(params.get("amenity") ?? "");
+      setAccommodationType(params.get("accommodationType") ?? "");
+      setMinPrice(params.get("minPrice") ?? "");
+      setMaxPrice(params.get("maxPrice") ?? "");
+      setPriceCurrency(params.get("currency") ?? "PKR");
+      setMinimumRating(params.get("minimumRating") ?? "0");
+      setSortBy(params.get("sort") ?? "recommended");
+      setPage(Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1));
+    };
+    window.addEventListener("popstate", syncFromLocation);
+    return () => window.removeEventListener("popstate", syncFromLocation);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
