@@ -5,6 +5,8 @@ import dbConnect from "@/lib/dbConnect";
 import Booking from "@/models/Booking";
 import PropertyReview from "@/models/PropertyReview";
 import Notification from "@/models/Notification";
+import Property from "@/models/Property";
+import Tenant from "@/models/Tenant";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -26,6 +28,7 @@ export async function GET(request: Request) {
   const expiry = new Date(now.getTime() - 8 * 24 * 60 * 60_000);
   const bookings = await Booking.find({
     status: "checked_out",
+    bookingSource: "online",
     checkOut: { $gte: expiry, $lte: reminderCutoff },
     tenantId: { $exists: true },
     propertyId: { $exists: true },
@@ -35,7 +38,14 @@ export async function GET(request: Request) {
   const reviewed = new Set(existingReviews.map(review => review.bookingId.toString()));
   const candidates = eligible.filter(booking => !reviewed.has(booking._id.toString()));
   if (!candidates.length) return NextResponse.json({ data: { scanned: bookings.length, eligible: 0, created: 0 } }, { headers: { "Cache-Control": "no-store" } });
-  const operations = candidates.map(booking => ({
+  const [properties, tenants] = await Promise.all([
+    Property.find({ _id: { $in: [...new Set(candidates.map(item => item.propertyId?.toString()).filter(Boolean))] } }).select("_id tenantId slug").lean(),
+    Tenant.find({ _id: { $in: [...new Set(candidates.map(item => item.tenantId?.toString()).filter(Boolean))] } }).select("_id slug").lean(),
+  ]);
+  const propertyMap = new Map(properties.map(property => [property._id.toString(), property]));
+  const tenantMap = new Map(tenants.map(tenant => [tenant._id.toString(), tenant]));
+  const eligibleCandidates = candidates.filter(booking => propertyMap.has(booking.propertyId!.toString()) && tenantMap.has(booking.tenantId!.toString()));
+  const operations = eligibleCandidates.map(booking => ({
     updateOne: {
       filter: { tenantId: booking.tenantId, propertyId: booking.propertyId, recipientUserId: new mongoose.Types.ObjectId(booking.userId), dedupeKey: `review-reminder:${booking._id.toString()}` },
       update: { $setOnInsert: {
@@ -43,7 +53,7 @@ export async function GET(request: Request) {
         recipientUserId: new mongoose.Types.ObjectId(booking.userId),
         type: "review_reminder", title: "How was your stay?",
         body: "Share a verified review to help future guests choose their stay.",
-        href: `/my-bookings/${booking._id.toString()}/review`,
+        href: `/properties/${encodeURIComponent(tenantMap.get(booking.tenantId!.toString())!.slug)}/${encodeURIComponent(propertyMap.get(booking.propertyId!.toString())!.slug)}#reviews`,
         dedupeKey: `review-reminder:${booking._id.toString()}`,
         createdAt: now,
       } },
@@ -52,6 +62,6 @@ export async function GET(request: Request) {
   }));
   const result = await Notification.bulkWrite(operations, { ordered: false });
   return NextResponse.json({
-    data: { scanned: bookings.length, eligible: candidates.length, created: result.upsertedCount ?? 0 },
+    data: { scanned: bookings.length, eligible: eligibleCandidates.length, created: result.upsertedCount ?? 0 },
   }, { headers: { "Cache-Control": "no-store" } });
 }
