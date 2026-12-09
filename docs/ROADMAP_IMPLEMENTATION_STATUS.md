@@ -100,7 +100,7 @@ This register distinguishes implemented code from work that still requires imple
 The following work is not represented as complete by this delivery:
 
 - Advanced price/accommodation-type filters, global (cross-page) sorting, cheapest-total-stay flexible-date ranking and shareable collections remain outstanding. Exact published amenity filters, verified-rating filters, current-page sort modes, nearby-date availability suggestions and 2–4 property comparison are implemented in PR #46.
-- Full pricing breakdown, rate-plan policy display and property conversion redesign.
+- Server-calculated booking subtotal, taxes, discount and total are now displayed after reservation; rate-plan refundability and minimum/maximum stay policies are displayed before booking. Property conversion redesign and a live pre-booking tax/fee estimate remain outstanding.
 - Staff-mediated booking change/cancellation requests are implemented; automated transactional date/occupancy/room changes with re-pricing, group guest checkout/payment/child lifecycle, quotes, vouchers and signed QR validation remain outstanding. Printable reservation statements are implemented.
 - User-initiated offline Stay Passport HTML export is implemented in PR #52; service-worker/IndexedDB offline sync, signed QR voucher validation, arrival/checkout timeline automation and verified review reminders remain outstanding. Property guide, facilities and owner-curated local recommendations are implemented in PR #48.
 - Owner cockpit expansion, room-lane reservation calendar, advanced rate calendar and bulk operations.
