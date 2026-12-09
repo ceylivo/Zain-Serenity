@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/dbConnect";
 import Membership from "@/models/Membership";
+import Tenant from "@/models/Tenant";
 
 export const metadata = { title: "Workspace data export | Zain Serenity", robots: { index: false, follow: false } };
 
