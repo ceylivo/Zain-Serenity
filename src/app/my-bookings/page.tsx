@@ -165,9 +165,9 @@ function MyBookingsContent() {
             <h1 className="mt-1 text-3xl font-bold text-slate-950 sm:text-4xl">{t("myBookings.title")}</h1>
             <p className="mt-2 text-sm text-slate-600">{t("myBookings.description")}</p>
           </div>
-          <button onClick={() => { setRefreshing(true); void loadBookings(page).finally(() => setRefreshing(false)); }} disabled={refreshing} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">
+          <div className="flex flex-wrap gap-2"><a href="/api/account/export" className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">{locale === "ur" ? "میرا ڈیٹا برآمد کریں" : "Export my data"}</a><button onClick={() => { setRefreshing(true); void loadBookings(page).finally(() => setRefreshing(false)); }} disabled={refreshing} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">
             <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} /> {t("myBookings.refresh")}
-          </button>
+          </button></div>
         </header>
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
