@@ -76,7 +76,7 @@ export async function POST(request: Request, context: Context) {
   const dueAt = body.dueAt === undefined || body.dueAt === "" ? undefined : typeof body.dueAt === "string" ? new Date(body.dueAt) : null;
   if (!title || description === null || (physicalRoomId && !mongoose.isValidObjectId(physicalRoomId)) ||
       (assignedTo && !mongoose.isValidObjectId(assignedTo)) || !priority || !MAINTENANCE_PRIORITIES.includes(priority as (typeof MAINTENANCE_PRIORITIES)[number]) ||
-      !category || !MAINTENANCE_CATEGORIES.includes(category as (typeof MAINTENANCE_CATEGORIES)[number]) || !costCurrency || costCurrency !== "PKR" ||
+      !category || !MAINTENANCE_CATEGORIES.includes(category as (typeof MAINTENANCE_CATEGORIES)[number]) || !costCurrency || !/^[A-Z]{3}$/.test(costCurrency) ||
       (dueAt !== undefined && (dueAt === null || Number.isNaN(dueAt.getTime())))) {
     return fail("VALIDATION_ERROR", "Provide a title, valid priority and optional room, assignee and deadline", 422);
   }
