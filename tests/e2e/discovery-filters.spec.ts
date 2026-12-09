@@ -39,3 +39,15 @@ test("public discovery restores shareable filters from the URL and keeps changes
   await expect(page.getByLabel("Accommodation type")).toHaveValue("resort");
   await expect(page.getByLabel("Maximum nightly price")).toHaveValue("50000");
 });
+
+
+test("tax-inclusive total-stay sorting is only available after valid stay dates are selected", async ({ page }) => {
+  await page.goto("/properties");
+  const sort = page.getByLabel("Sort current results");
+  await expect(sort.locator('option[value="total_low"]')).toBeDisabled();
+  await page.getByLabel("Check-in").fill("2026-12-10");
+  await page.getByLabel("Check-out").fill("2026-12-12");
+  await expect(sort.locator('option[value="total_low"]')).toBeEnabled();
+  await sort.selectOption("total_low");
+  await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("total_low");
+});
