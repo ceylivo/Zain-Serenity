@@ -19,6 +19,8 @@ test("platform user mutations audit changes, revoke credentials and protect the 
   const route = await readFile(new URL("../../src/app/api/admin/users/[id]/route.ts", import.meta.url), "utf8");
   assert.match(route, /Only legacy role and verification status can be updated/);
   assert.match(route, /You cannot change your own legacy account role/);
+  assert.match(route, /You cannot revoke your own platform-owner account/);
+  assert.match(route, /body\.isVerified === false/);
   assert.match(route, /tokenVersion: 1/);
   assert.match(route, /resetTokenExpiry: 1/);
   assert.match(route, /The last active platform owner cannot be deactivated/);
