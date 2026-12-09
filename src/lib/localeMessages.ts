@@ -654,7 +654,7 @@ export const localeMessages = {
     "directory.priceCurrency": "قیمت کی کرنسی",
     "directory.globalSortNote": "قیمت، درجہ بندی، جائزوں اور نئی فہرستوں کی ترتیب تمام نتائج پر لاگو ہوتی ہے؛ تجویز کردہ ترتیب صفحہ کی سطح پر ہے۔",
     "directory.cheapestTotalStay": "پورے قیام کی کم ترین قیمت",
-    "directory.cheapestTotalStayNote": "یہ دکھائے گئے مماثل قیاموں میں کم ترین تخمینہ ہے، مقررہ ٹیکس شامل ہیں؛ پروموشن کوڈ اور تاریخ کے مخصوص نرخ شامل نہیں۔ حتمی قیمت بکنگ کے وقت تصدیق ہوگی۔"
+    "directory.cheapestTotalStayNote": "یہ دکھائے گئے مماثل قیاموں میں کم ترین تخمینہ ہے، مقررہ ٹیکس شامل ہیں؛ پروموشن کوڈ اور تاریخ کے مخصوص نرخ شامل نہیں۔ حتمی قیمت بکنگ کے وقت تصدیق ہوگی۔",
     "directory.type.hotel": "ہوٹل",
     "directory.type.resort": "ریزورٹ",
     "directory.type.guesthouse": "گیسٹ ہاؤس",
