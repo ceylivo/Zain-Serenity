@@ -736,7 +736,7 @@ export const localeMessages = {
     "notifications.arrivalReminderTitle": "آپ کا قیام قریب ہے",
     "notifications.arrivalReminderBody": "آپ کی آمد کل متوقع ہے۔ اپنا Stay Passport اور پراپرٹی کی تفصیلات دیکھیں۔",
     "notifications.checkoutReminderTitle": "چیک آؤٹ کا وقت قریب ہے",
-    "notifications.checkoutReminderBody": "آپ کا چیک آؤٹ قریب ہے۔ پراپرٹی کی روانگی سے متعلق ہدایات دیکھیں۔"
+    "notifications.checkoutReminderBody": "آپ کا چیک آؤٹ قریب ہے۔ پراپرٹی کی روانگی سے متعلق ہدایات دیکھیں۔",
     "messages.seenByGuest": "مہمان نے دیکھ لیا",
     "messages.seenByTeam": "پراپرٹی ٹیم نے دیکھ لیا",
     "messages.unread": "غیر پڑھے ہوئے",
