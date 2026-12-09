@@ -147,6 +147,8 @@ export const localeMessages = {
     "workspace.refundsDesc": "Requests and settlement",
     "workspace.paymentSettings": "Payment settings",
     "workspace.paymentSettingsDesc": "Property payment methods",
+    "workspace.dataExport": "Data & privacy",
+    "workspace.dataExportDesc": "Export or request workspace archival",
     "workspace.publicDirectory": "Public property directory",
     "workspace.publicSite": "Public site",
 
