@@ -20,7 +20,7 @@ type Property = {
   amenities?: string[];
   capacity?: { maxAdults: number; maxChildren: number };
 };
-type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number } };
+type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number; searchCapped?: boolean; candidateLimit?: number } };
 type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number; cheapestTotal?: number; currency?: string };
 function shiftDate(value: string, offset: number) { const date = new Date(value + "T00:00:00.000Z"); date.setUTCDate(date.getUTCDate() + offset); return date.toISOString().slice(0, 10); }
 function formatMoney(amount: number, currency: string, locale: "en" | "ur") { try { return new Intl.NumberFormat(locale === "ur" ? "ur-PK" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
@@ -43,6 +43,7 @@ export default function PropertyDirectory() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [availabilitySearchCapped, setAvailabilitySearchCapped] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [flexibleSuggestions, setFlexibleSuggestions] = useState<FlexibleSuggestion[]>([]);
@@ -70,6 +71,7 @@ export default function PropertyDirectory() {
           setProperties(Array.isArray(body.data) ? body.data.filter(item => item.tenant) : []);
           setPages(Math.max(1, body.pagination?.pages ?? 1));
           setTotal(body.pagination?.total ?? 0);
+          setAvailabilitySearchCapped(Boolean(body.pagination?.searchCapped));
           setFlexibleSuggestions([]);
           if (checkIn && checkOut && checkOut > checkIn && Array.isArray(body.data) && body.data.length === 0) {
             const offsets = [-2, -1, 1, 2];
@@ -88,7 +90,7 @@ export default function PropertyDirectory() {
                 if (!alternativeResponse.ok) return null;
                 const alternativeBody = await alternativeResponse.json() as ResponseBody;
                 const alternativesData = Array.isArray(alternativeBody.data) ? alternativeBody.data : [];
-                const count = alternativesData.length;
+                const count = alternativeBody.pagination?.total ?? alternativesData.length;
                 const priced = alternativesData.map(item => item.startingStayTotal).filter((item): item is { amount: number; currency: string } => Boolean(item));
                 const currencies = new Set(priced.map(item => item.currency));
                 const cheapest = currencies.size === 1 ? priced.reduce<{ amount: number; currency: string } | null>((best,item) => !best || item.amount < best.amount ? item : best, null) : null;
@@ -161,6 +163,7 @@ export default function PropertyDirectory() {
           <p className="text-xs text-[var(--muted)]">{t("directory.globalSortNote")}</p>
         </div>
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
+        {availabilitySearchCapped && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-[var(--foreground)]">{t("directory.availabilitySearchCapped")}</p>}
         {flexibleSuggestions.length > 0 && <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--surface)] p-5"><h3 className="font-semibold">{t("directory.flexibleDates")}</h3><p className="mt-1 text-sm text-[var(--muted)]">{t("directory.flexibleDatesHint")}</p><p className="mt-1 text-xs text-[var(--muted)]">{t("directory.cheapestTotalStayNote")}</p><div className="mt-3 flex flex-wrap gap-2">{flexibleSuggestions.map(item=><button key={item.checkIn} type="button" onClick={()=>{setCheckIn(item.checkIn);setCheckOut(item.checkOut);setPage(1);}} className="rounded-xl border border-[var(--border)] px-3 py-2 text-left text-xs font-semibold hover:border-[var(--accent)]"><span className="block">{item.checkIn} → {item.checkOut}</span><span className="mt-1 block text-[var(--muted)]">{item.availableProperties} {t("directory.properties")}</span></button>)}</div></div>}
         {loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1,2,3,4,5,6].map(n=><div key={n} className="h-[27rem] animate-pulse rounded-3xl bg-[var(--surface-muted)]"/>)}</div> : visibleProperties.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visibleProperties.map((property,index) => {
