@@ -7,7 +7,8 @@ import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import PhysicalRoom from "@/models/PhysicalRoom";
 import Membership from "@/models/Membership";
-import MaintenanceWorkOrder, { MAINTENANCE_PRIORITIES } from "@/models/MaintenanceWorkOrder";
+import MaintenanceWorkOrder, { MAINTENANCE_CATEGORIES, MAINTENANCE_PRIORITIES } from "@/models/MaintenanceWorkOrder";
+import { toMinorUnits, fromMinorUnits } from "@/lib/money";
 import AuditLog from "@/models/AuditLog";
 import { synchronizePhysicalRoomOperationalStatus } from "@/lib/roomOperationalSync";
 
@@ -36,7 +37,11 @@ export async function GET(_request: Request, context: Context) {
     .sort({ dueAt: 1, createdAt: -1 }).limit(200).lean();
   return NextResponse.json({ data: orders.map((order) => ({
     id: order._id.toString(), physicalRoomId: order.physicalRoomId?.toString() ?? null,
-    title: order.title, description: order.description, priority: order.priority, status: order.status,
+    title: order.title, description: order.description, category: order.category ?? "other",
+    estimatedCost: order.estimatedCostMinor === undefined ? null : fromMinorUnits(order.estimatedCostMinor, order.costCurrency ?? "PKR"),
+    actualCost: order.actualCostMinor === undefined ? null : fromMinorUnits(order.actualCostMinor, order.costCurrency ?? "PKR"),
+    costCurrency: order.costCurrency ?? "PKR", resolutionNotes: order.resolutionNotes ?? "",
+    resolutionApprovedAt: order.resolutionApprovedAt ?? null, priority: order.priority, status: order.status,
     dueAt: order.dueAt ?? null, assignedTo: order.assignedTo?.toString() ?? null,
     createdBy: order.createdBy.toString(), completedAt: order.completedAt ?? null,
     statusHistory: (order.statusHistory ?? []).map((entry) => ({ status: entry.status, changedBy: entry.changedBy.toString(), changedAt: entry.changedAt, note: entry.note ?? "" })),
@@ -58,9 +63,20 @@ export async function POST(request: Request, context: Context) {
   const physicalRoomId = body.physicalRoomId === undefined || body.physicalRoomId === "" ? undefined : readString(body.physicalRoomId, { min: 24, max: 24 });
   const assignedTo = body.assignedTo === undefined || body.assignedTo === "" ? undefined : readString(body.assignedTo, { min: 24, max: 24 });
   const priority = body.priority === undefined ? "normal" : readString(body.priority, { min: 3, max: 10 });
+  const category = body.category === undefined ? "other" : readString(body.category, { min: 3, max: 20 });
+  const costCurrency = body.costCurrency === undefined ? "PKR" : readString(body.costCurrency, { min: 3, max: 3 })?.toUpperCase();
+  let estimatedCostMinor: number | undefined;
+  try {
+    if (body.estimatedCost !== undefined && body.estimatedCost !== null && body.estimatedCost !== "") {
+      if (!costCurrency) throw new RangeError("A valid currency is required.");
+      estimatedCostMinor = toMinorUnits(String(body.estimatedCost), costCurrency);
+      if (estimatedCostMinor < 0) throw new RangeError("Estimated cost cannot be negative.");
+    }
+  } catch { return fail("VALIDATION_ERROR", "Estimated cost must be a valid non-negative amount for the selected currency.", 422); }
   const dueAt = body.dueAt === undefined || body.dueAt === "" ? undefined : typeof body.dueAt === "string" ? new Date(body.dueAt) : null;
   if (!title || description === null || (physicalRoomId && !mongoose.isValidObjectId(physicalRoomId)) ||
       (assignedTo && !mongoose.isValidObjectId(assignedTo)) || !priority || !MAINTENANCE_PRIORITIES.includes(priority as (typeof MAINTENANCE_PRIORITIES)[number]) ||
+      !category || !MAINTENANCE_CATEGORIES.includes(category as (typeof MAINTENANCE_CATEGORIES)[number]) || !costCurrency || !/^[A-Z]{3}$/.test(costCurrency) ||
       (dueAt !== undefined && (dueAt === null || Number.isNaN(dueAt.getTime())))) {
     return fail("VALIDATION_ERROR", "Provide a title, valid priority and optional room, assignee and deadline", 422);
   }
@@ -79,7 +95,8 @@ export async function POST(request: Request, context: Context) {
       const [order] = await MaintenanceWorkOrder.create([{
         tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId,
         physicalRoomId: physicalRoomId ? new mongoose.Types.ObjectId(physicalRoomId) : undefined,
-        title, description: description ?? "", priority: priority as (typeof MAINTENANCE_PRIORITIES)[number], dueAt,
+        title, description: description ?? "", category: category as (typeof MAINTENANCE_CATEGORIES)[number],
+        estimatedCostMinor, costCurrency, priority: priority as (typeof MAINTENANCE_PRIORITIES)[number], dueAt,
         assignedTo: assignedTo ? new mongoose.Types.ObjectId(assignedTo) : undefined,
         createdBy: new mongoose.Types.ObjectId(session.user.id),
         statusHistory: [{ status: "open", changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date(), note: "Work order created" }],
@@ -96,7 +113,7 @@ export async function POST(request: Request, context: Context) {
         actorUserId: new mongoose.Types.ObjectId(session.user.id),
         action: "maintenance.work_order.created", resourceType: "maintenance_work_order",
         resourceId: order._id.toString(), outcome: "success",
-        metadata: { physicalRoomId: physicalRoomId ?? null, priority, assignedTo: assignedTo ?? null, dueAt: dueAt?.toISOString() ?? null },
+        metadata: { physicalRoomId: physicalRoomId ?? null, priority, category, estimatedCostMinor: estimatedCostMinor ?? null, costCurrency, assignedTo: assignedTo ?? null, dueAt: dueAt?.toISOString() ?? null },
       }], { session: sessionDb });
       createdOrder = order.toObject() as unknown as Record<string, unknown>;
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
