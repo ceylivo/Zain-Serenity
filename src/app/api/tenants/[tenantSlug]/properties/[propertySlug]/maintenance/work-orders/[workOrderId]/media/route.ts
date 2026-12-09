@@ -30,6 +30,7 @@ export async function POST(request: Request, context: Context) {
   if (!mongoose.isValidObjectId(workOrderId)) return fail("INVALID_WORK_ORDER_ID", "A valid work order ID is required", 422);
   const access = await resolveTenantAccess({ userId, tenantSlug, propertySlug, permission: "inventory:manage" });
   if (!access.ok || !access.propertyId) return fail("FORBIDDEN", "Maintenance media upload access denied", 403);
+  const propertyId = access.propertyId;
   if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
     return fail("MEDIA_STORAGE_UNAVAILABLE", "Image storage is not configured for this deployment.", 503);
   }
@@ -47,7 +48,7 @@ export async function POST(request: Request, context: Context) {
   const mimeType = imageMime(bytes);
   if (!mimeType || file.type !== mimeType) return fail("INVALID_IMAGE", "Only valid JPEG, PNG and WebP images are accepted.", 415);
   await dbConnect();
-  const order = await MaintenanceWorkOrder.findOne({ _id: workOrderId, tenantId: access.tenantId, propertyId: access.propertyId }).select("_id").lean();
+  const order = await MaintenanceWorkOrder.findOne({ _id: workOrderId, tenantId: access.tenantId, propertyId }).select("_id").lean();
   if (!order) return fail("WORK_ORDER_NOT_FOUND", "Work order was not found in this property.", 404);
 
   cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET, secure: true });
@@ -55,7 +56,7 @@ export async function POST(request: Request, context: Context) {
   try {
     uploaded = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
       cloudinary.uploader.upload_stream({
-        folder: `zain-serenity/${access.tenantId.toString()}/${access.propertyId.toString()}/maintenance/${workOrderId}`,
+        folder: `zain-serenity/${access.tenantId.toString()}/${propertyId.toString()}/maintenance/${workOrderId}`,
         resource_type: "image",
         type: "authenticated",
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
