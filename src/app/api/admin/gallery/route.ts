@@ -119,7 +119,13 @@ export async function POST(request: Request) {
       outcome: "success",
       metadata: { category, hasCaption: Boolean(caption) },
     });
-    return NextResponse.json(image, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({
+      _id: image._id,
+      url: image.url,
+      caption: image.caption,
+      category: image.category,
+      createdAt: image.createdAt,
+    }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (publicId) await cloudinary.uploader.destroy(publicId, { resource_type: "image" }).catch(() => null);
     console.error("Gallery image upload failed", error);
