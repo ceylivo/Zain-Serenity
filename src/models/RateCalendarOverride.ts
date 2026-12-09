@@ -10,6 +10,7 @@ export interface IRateCalendarOverride {
   currency: string;
   reason: string;
   createdBy: mongoose.Types.ObjectId;
+  updatedBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,7 +24,8 @@ const RateCalendarOverrideSchema = new Schema<IRateCalendarOverride>({
   nightlyRateMinor: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
   currency: { type: String, required: true, uppercase: true, trim: true, minlength: 3, maxlength: 3 },
   reason: { type: String, required: true, trim: true, maxlength: 300 },
-  createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
+  updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
 }, { timestamps: true, versionKey: false });
 
 RateCalendarOverrideSchema.index({ tenantId: 1, propertyId: 1, ratePlanId: 1, date: 1 }, { unique: true });
