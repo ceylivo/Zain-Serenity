@@ -45,7 +45,7 @@ export async function GET() {
   const conversationIds = conversations.map(conversation => conversation._id);
   const [payments, refunds, messages] = await Promise.all([
     Payment.find({ userId: userObjectId, bookingId: { $in: bookingIds } }).select("bookingId method status amount currency reference submittedAt verifiedAt createdAt updatedAt").sort({ createdAt: -1 }).limit(5000).lean(),
-    Refund.find({ requestedBy: userObjectId, bookingId: { $in: bookingIds } }).select("bookingId paymentId amount currency reason status externalReference reviewNote requestedAt reviewedAt completedAt createdAt updatedAt").sort({ createdAt: -1 }).limit(2000).lean(),
+    Refund.find({ requestedBy: userObjectId, bookingId: { $in: bookingIds } }).select("bookingId paymentId amount currency reason status externalReference requestedAt reviewedAt completedAt createdAt updatedAt").sort({ createdAt: -1 }).limit(2000).lean(),
     ConversationMessage.find({ conversationId: { $in: conversationIds }, tenantId: { $exists: true } }).select("conversationId senderRole body createdAt readAtGuest").sort({ createdAt: 1 }).limit(10000).lean(),
   ]);
   const messagesByConversation = new Map<string, typeof messages>();
