@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = [
   "payment_updated",
   "payment_proof_submitted",
   "message_received",
+  "review_reminder",
   "system",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
