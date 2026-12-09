@@ -9,11 +9,14 @@ test("shift handover checklist completion is property-scoped, version-checked an
   const model = await read("../../src/models/ShiftHandover.ts");
   const page = await read("../../src/app/workspace/command-center/page.tsx");
   assert.ok(model.includes("completed: boolean"));
+  assert.ok(model.includes("attendanceNotes"));
   assert.ok(route.includes('body.action === "complete_item" || body.action === "reopen_item"'));
   assert.ok(route.includes("updatedAt: new Date(body.updatedAt)"));
   assert.ok(route.includes("`outstandingItems.${itemIndex}.completed`"));
   assert.ok(route.includes("operations.shift_handover.item_updated"));
+  assert.ok(route.includes("rawAttendance"));
   assert.ok(page.includes("toggleHandoverItem"));
+  assert.ok(page.includes("Optional shift attendance note"));
   assert.ok(page.includes("outstandingItems.filter(task => !task.completed)"));
 });
 
