@@ -24,3 +24,18 @@ test("property directory exposes accessible global discovery filter controls", a
   await expect(page.getByLabel("Price currency")).toBeVisible();
   await expect(page.getByLabel("Sort")).toBeVisible();
 });
+
+
+test("public discovery restores shareable filters from the URL and keeps changes in sync", async ({ page }) => {
+  await page.goto("/properties?sort=price_high&currency=PKR&minimumRating=4.5&accommodationType=resort&minPrice=100");
+  await expect(page.getByLabel("Accommodation type")).toHaveValue("resort");
+  await expect(page.getByLabel("Minimum rating")).toHaveValue("4.5");
+  await expect(page.getByLabel("Sort")).toHaveValue("price_high");
+  await expect(page.getByLabel("Minimum nightly price")).toHaveValue("100");
+
+  await page.getByLabel("Maximum nightly price").fill("50000");
+  await expect.poll(() => new URL(page.url()).searchParams.get("maxPrice")).toBe("50000");
+  await page.reload();
+  await expect(page.getByLabel("Accommodation type")).toHaveValue("resort");
+  await expect(page.getByLabel("Maximum nightly price")).toHaveValue("50000");
+});
