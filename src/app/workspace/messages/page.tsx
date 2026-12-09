@@ -41,6 +41,8 @@ function WorkspaceMessagesContent() {
   const membership = useMemo(() => memberships.find(item => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const selected = conversations.find(item => item.id === selectedId) ?? conversations[0];
   const selectedUnreadCount = selected?.unreadCount ?? 0;
+  const averageResponse = metrics?.averageMinutes ?? null;
+  const withinHour = metrics?.withinOneHourPercent ?? null;
   const quickReplies = [
     "Thank you for contacting us. We are checking the details and will update you shortly.",
     "Your booking details are being reviewed. We will confirm the next steps shortly.",
