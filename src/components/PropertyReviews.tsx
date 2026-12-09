@@ -58,7 +58,7 @@ export default function PropertyReviews({ tenantSlug, propertySlug, locale = "en
   }
 
   const ratingLabels = urdu ? ["5 — بہترین", "4 — بہت اچھا", "3 — اچھا", "2 — مناسب", "1 — کمزور"] : ["5 — Excellent", "4 — Very good", "3 — Good", "2 — Fair", "1 — Poor"];
-  return <section className="space-y-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8" lang={locale} dir={urdu ? "rtl" : "ltr"}>
+  return <section id="reviews" aria-label={urdu ? "تصدیق شدہ مہمانوں کے جائزے" : "Verified guest reviews"} className="space-y-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8" lang={locale} dir={urdu ? "rtl" : "ltr"}>
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-xs font-bold uppercase tracking-[.16em] text-[var(--accent-strong)]">{urdu ? "مہمانوں کے تجربات" : "Guest experiences"}</p>
