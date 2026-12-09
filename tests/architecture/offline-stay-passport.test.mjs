@@ -30,7 +30,7 @@ test("confirmed Stay Passport page exposes an explicit offline download", () => 
 });
 
 test("service worker never caches authenticated guest preferences, wishlist or notification pages", async () => {
-  const worker = await read("../../public/sw.js");
+  const worker = await read("public/sw.js");
   const privatePrefixes = worker.match(/const PRIVATE_PREFIXES=\[(.*?)\];/)?.[1] ?? "";
   assert.ok(worker.includes('const VERSION = "zain-serenity-pwa-v4"'));
   for (const path of ["/my-preferences", "/my-wishlist", "/notifications", "/account"]) {
