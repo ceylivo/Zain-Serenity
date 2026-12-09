@@ -13,10 +13,16 @@ export async function GET() {
   await dbConnect();
   // Explicit allowlist: never return password hashes, reset/verification tokens,
   // token versions, or other authentication internals to the admin browser.
-  const users = await User.find({})
-    .select("_id name email role isVerified createdAt")
-    .sort({ createdAt: -1 })
-    .limit(500)
-    .lean();
-  return NextResponse.json(users);
+  const [users, total] = await Promise.all([
+    User.find({})
+      .select("_id name email role isVerified createdAt")
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(500)
+      .lean(),
+    User.countDocuments({}),
+  ]);
+  return NextResponse.json({
+    data: users,
+    pagination: { limit: 500, total, truncated: total > 500 },
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
