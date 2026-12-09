@@ -51,7 +51,7 @@ test("staff replies update response tracking while guests cannot read internal n
 test("property messaging reports historical first-response average, median and one-hour SLA rate", async () => {
   const metricsRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/messages/metrics/route.ts");
   const page = await read("../../src/app/workspace/messages/page.tsx");
-  assert.ok(metricsRoute.includes('permission: "messages:read"'));
+  assert.ok(metricsRoute.includes('permission: "message:read"'));
   assert.ok(metricsRoute.includes("withinOneHourPercent"));
   assert.ok(metricsRoute.includes("medianMinutes"));
   assert.ok(metricsRoute.includes("daily"));
