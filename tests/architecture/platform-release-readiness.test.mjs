@@ -9,6 +9,7 @@ test("release status centre is owner-only and checks Cloudflare-oriented runtime
   assert.match(page, /canManagePlatform\(session\.user\)/);
   assert.match(page, /CF_PAGES_COMMIT_SHA/);
   assert.match(page, /CF_PAGES_BRANCH/);
+  assert.match(page, /CLOUDFLARE_RUNTIME === "workers"/);
   assert.match(page, /NEXT_PUBLIC_BASE_URL/);
   assert.match(page, /NEXTAUTH_SECRET/);
   assert.match(page, /EMAIL_USER/);
