@@ -28,3 +28,12 @@ test("confirmed Stay Passport page exposes an explicit offline download", () => 
   assert.match(page, /Save offline copy/);
   assert.match(page, /private Wi-Fi and property-guide credentials are excluded/);
 });
+
+test("service worker never caches authenticated guest preferences, wishlist or notification pages", async () => {
+  const worker = await read("../../public/sw.js");
+  const privatePrefixes = worker.match(/const PRIVATE_PREFIXES=\[(.*?)\];/)?.[1] ?? "";
+  for (const path of ["/my-preferences", "/my-wishlist", "/notifications", "/account"]) {
+    assert.ok(privatePrefixes.includes(path), `${path} must bypass all service-worker caches`);
+  }
+  assert.ok(worker.includes('if(PRIVATE_PREFIXES.some(prefix=>url.pathname.startsWith(prefix)))return;'));
+});
