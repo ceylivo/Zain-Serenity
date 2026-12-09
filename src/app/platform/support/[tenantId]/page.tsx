@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getPlatformRole } from "@/lib/platformAccess";
 import dbConnect from "@/lib/dbConnect";
+import { rateLimit } from "@/lib/rateLimiter";
 import Tenant from "@/models/Tenant";
 import Property from "@/models/Property";
 import Booking from "@/models/Booking";
@@ -25,6 +26,8 @@ export default async function PlatformSupportTenantPage({ params }: { params: Pr
   const { tenantId } = await params;
   if (!mongoose.isValidObjectId(tenantId)) notFound();
   await dbConnect();
+  const limited = await rateLimit("platform-support-read:" + session.user.id, 20, 60_000);
+  if (!limited.ok) notFound();
   let grantId: string | null = null;
   if (role !== "owner") {
     const grant = await PlatformSupportGrant.findOne({
