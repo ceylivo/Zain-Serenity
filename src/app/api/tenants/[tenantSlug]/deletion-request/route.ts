@@ -45,16 +45,14 @@ export async function POST(request: Request, context: { params: Promise<{ tenant
   if (reason.length < 20 || reason.length > 1000) return NextResponse.json({ error: "Provide a reason between 20 and 1,000 characters." }, { status: 422 });
   const existing = await TenantDeletionRequest.findOne({ tenantId: tenant._id, status: { $in: ["requested", "approved"] } }).select("_id status").lean();
   if (existing) return NextResponse.json({ error: "An active deletion review already exists for this workspace." }, { status: 409 });
-  let record;
-  try {
-    record = await TenantDeletionRequest.create({
-      tenantId: tenant._id, requestedByUserId: new mongoose.Types.ObjectId(session.user.id),
-      reason, confirmationSlug, status: "requested",
-    });
-  } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return NextResponse.json({ error: "An active deletion review already exists for this workspace." }, { status: 409 });
+  const record = await TenantDeletionRequest.create({
+    tenantId: tenant._id, requestedByUserId: new mongoose.Types.ObjectId(session.user.id),
+    reason, confirmationSlug, status: "requested",
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return null;
     throw error;
-  }
+  });
+  if (!record) return NextResponse.json({ error: "An active deletion review already exists for this workspace." }, { status: 409 });
   await AuditLog.create({ actorUserId: new mongoose.Types.ObjectId(session.user.id), tenantId: tenant._id, action: "tenant.deletion_requested", resourceType: "tenant_deletion_request", resourceId: record._id.toString(), outcome: "success", metadata: { reason, tenantStatus: tenant.status } });
   return NextResponse.json({ data: { id: record._id.toString(), status: record.status, createdAt: record.createdAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
