@@ -500,7 +500,7 @@ export default function AdminRooms() {
                       <select
                         value={room.status}
                         onChange={(e) =>
-                          toggleStatus(room._id, "status", e.target.value)
+                          toggleStatus(room._id, "status", e.target.value as Room["status"])
                         }
                         className="bg-white/80 backdrop-blur border border-slate-200 text-slate-700 text-xs rounded-xl px-2 py-1.5 focus:ring-2 focus:ring-cyan-300 transition"
                       >
