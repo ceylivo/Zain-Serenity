@@ -61,8 +61,12 @@ test("maintenance work orders capture category and currency-safe cost estimates"
   assert.ok(model.includes("estimatedCostMinor"));
   assert.ok(model.includes("actualCostMinor"));
   assert.ok(model.includes("MAINTENANCE_CATEGORIES"));
+  assert.ok(model.includes("issueFingerprint"));
+  assert.ok(model.includes("relatedWorkOrderIds"));
   assert.ok(createRoute.includes("toMinorUnits"));
   assert.ok(createRoute.includes("estimatedCostMinor"));
+  assert.ok(createRoute.includes("priorIssues"));
+  assert.ok(createRoute.includes("repeatIssueCount"));
   assert.ok(createRoute.includes("costCurrency"));
   assert.ok(updateRoute.includes("resolutionApprovedBy"));
   assert.ok(updateRoute.includes("order.costCurrency"));
