@@ -55,6 +55,7 @@ export default function AdminGallery() {
   const [filterCategory, setFilterCategory] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(true);
   const [error, setError] = useState("");
+  const [galleryTruncated, setGalleryTruncated] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -83,6 +84,7 @@ export default function AdminGallery() {
       if (!res.ok) throw new Error(data.error || "Gallery images could not be loaded.");
       if (!Array.isArray(data)) throw new Error("The gallery service returned an invalid response.");
       setImages(data as GalleryImage[]);
+      setGalleryTruncated(res.headers.get("X-Gallery-Truncated") === "true");
     } catch (cause) {
       console.error("Failed to fetch images:", cause);
       setError(cause instanceof Error ? cause.message : "Gallery images could not be loaded.");
@@ -467,6 +469,7 @@ export default function AdminGallery() {
       <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-blue-100/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {galleryTruncated ? <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Showing the 500 most recently uploaded images. Gallery filters and counts apply to this loaded set.</p> : null}
         {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
