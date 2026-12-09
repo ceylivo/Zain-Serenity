@@ -56,6 +56,9 @@ export async function GET(_request: Request, context: Context) {
     id: conversation._id.toString(),
     subject: conversation.subject,
     status: conversation.status,
+    assignedTo: resolved.staff ? conversation.assignedTo?.toString() ?? null : null,
+    internalNotes: resolved.staff ? (conversation.internalNotes ?? []).slice(-30).map((note) => ({ body: note.body, createdBy: note.createdBy.toString(), createdAt: note.createdAt })) : [],
+    lastRespondedAt: resolved.staff ? conversation.lastRespondedAt ?? null : null,
     bookingId: conversation.bookingId?.toString() ?? null,
     guestUserId: conversation.guestUserId.toString(),
     guestName: guestNames.get(conversation.guestUserId.toString()) || "Guest",
@@ -239,6 +242,36 @@ export async function PATCH(request: Request, context: Context) {
   }
   await dbConnect();
   const scope = { _id: body.conversationId, tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId };
+  if (body.action === "assign") {
+    if (!resolved.canReply) return fail("Staff reply permission is required to assign conversations.", 403);
+    const assigneeId = body.assignedTo === null || body.assignedTo === "" ? null : typeof body.assignedTo === "string" ? body.assignedTo : undefined;
+    if (assigneeId === undefined || (assigneeId !== null && !mongoose.isValidObjectId(assigneeId))) return fail("Provide a valid staff assignee or clear the assignment.", 422);
+    if (assigneeId) {
+      const member = await Membership.findOne({
+        tenantId: resolved.property.tenantId, userId: new mongoose.Types.ObjectId(assigneeId), status: "active",
+        role: { $in: ["tenant_owner", "property_manager", "booking_manager", "receptionist"] },
+        $or: [{ role: "tenant_owner" }, { propertyIds: resolved.property.propertyId }],
+      }).select("_id").lean();
+      if (!member) return fail("Assignee must be active staff with access to this property.", 422);
+    }
+    const updated = await MessageConversation.findOneAndUpdate(scope, { $set: { assignedTo: assigneeId ? new mongoose.Types.ObjectId(assigneeId) : undefined } }, { new: true }).select("_id assignedTo").lean();
+    if (!updated) return fail("This conversation could not be found.", 404);
+    await writeAuditLog({ tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, actorUserId: new mongoose.Types.ObjectId(userId), action: "message.conversation_assigned", resourceType: "message_conversation", resourceId: updated._id.toString(), outcome: "success", metadata: { assignedTo: updated.assignedTo?.toString() ?? null } }, { required: true });
+    return NextResponse.json({ data: { conversationId: updated._id.toString(), assignedTo: updated.assignedTo?.toString() ?? null } }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (body.action === "internal_note") {
+    if (!resolved.canReply) return fail("Staff reply permission is required to add internal notes.", 403);
+    const note = typeof body.note === "string" ? body.note.trim() : "";
+    if (note.length < 1 || note.length > 1000) return fail("Internal notes must contain between 1 and 1,000 characters.", 422);
+    const updated = await MessageConversation.findOneAndUpdate(
+      scope,
+      { $push: { internalNotes: { $each: [{ body: note, createdBy: new mongoose.Types.ObjectId(userId), createdAt: new Date() }], $slice: -100 } } },
+      { new: true },
+    ).select("_id").lean();
+    if (!updated) return fail("This conversation could not be found.", 404);
+    await writeAuditLog({ tenantId: resolved.property.tenantId, propertyId: resolved.property.propertyId, actorUserId: new mongoose.Types.ObjectId(userId), action: "message.internal_note_added", resourceType: "message_conversation", resourceId: updated._id.toString(), outcome: "success", metadata: { length: note.length } }, { required: true });
+    return NextResponse.json({ data: { conversationId: updated._id.toString() } }, { headers: { "Cache-Control": "no-store" } });
+  }
   if (body.action === "mark_read") {
     const dbSession = await mongoose.startSession();
     let conversationId = "";
