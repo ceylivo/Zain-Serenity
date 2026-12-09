@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getCurrentMonthStart } from "@/lib/dateWindows";
 import {
   Search,
   Trash2,
@@ -106,8 +107,7 @@ export default function AdminUsers() {
     const verified = users.filter((u) => u.isVerified).length;
     const unverified = users.filter((u) => !u.isVerified).length;
 
-    const now = new Date();
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thisMonthStart = getCurrentMonthStart();
     const newThisMonth = users.filter(
       (u) => new Date(u.createdAt) >= thisMonthStart
     ).length;
