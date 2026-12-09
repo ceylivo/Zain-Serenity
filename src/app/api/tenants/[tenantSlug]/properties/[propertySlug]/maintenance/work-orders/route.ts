@@ -40,7 +40,8 @@ export async function GET(_request: Request, context: Context) {
     title: order.title, description: order.description, category: order.category ?? "other",
     estimatedCost: order.estimatedCostMinor === undefined ? null : fromMinorUnits(order.estimatedCostMinor, order.costCurrency ?? "PKR"),
     actualCost: order.actualCostMinor === undefined ? null : fromMinorUnits(order.actualCostMinor, order.costCurrency ?? "PKR"),
-    costCurrency: order.costCurrency ?? "PKR", resolutionNotes: order.resolutionNotes ?? "",
+    costCurrency: order.costCurrency ?? "PKR", issueFingerprint: order.issueFingerprint, repeatIssueCount: order.repeatIssueCount ?? 0,
+    relatedWorkOrderCount: order.relatedWorkOrderIds?.length ?? 0, resolutionNotes: order.resolutionNotes ?? "",
     resolutionApprovedAt: order.resolutionApprovedAt ?? null, priority: order.priority, status: order.status,
     dueAt: order.dueAt ?? null, assignedTo: order.assignedTo?.toString() ?? null,
     createdBy: order.createdBy.toString(), completedAt: order.completedAt ?? null,
@@ -92,11 +93,15 @@ export async function POST(request: Request, context: Context) {
   let createdOrder: Record<string, unknown> | null = null;
   try {
     await sessionDb.withTransaction(async () => {
+      const issueFingerprint = `${category}:${physicalRoomId ?? "property"}:${title.trim().toLowerCase().replace(/\\s+/g, " ").slice(0, 120)}`;
+      const priorIssues = await MaintenanceWorkOrder.find({ tenantId: access.tenantId, propertyId: access.propertyId, issueFingerprint })
+        .sort({ createdAt: -1 }).limit(10).select("_id").session(sessionDb).lean();
       const [order] = await MaintenanceWorkOrder.create([{
         tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId,
         physicalRoomId: physicalRoomId ? new mongoose.Types.ObjectId(physicalRoomId) : undefined,
         title, description: description ?? "", category: category as (typeof MAINTENANCE_CATEGORIES)[number],
-        estimatedCostMinor, costCurrency, priority: priority as (typeof MAINTENANCE_PRIORITIES)[number], dueAt,
+        estimatedCostMinor, costCurrency, issueFingerprint, repeatIssueCount: priorIssues.length,
+        relatedWorkOrderIds: priorIssues.map((item) => item._id), priority: priority as (typeof MAINTENANCE_PRIORITIES)[number], dueAt,
         assignedTo: assignedTo ? new mongoose.Types.ObjectId(assignedTo) : undefined,
         createdBy: new mongoose.Types.ObjectId(session.user.id),
         statusHistory: [{ status: "open", changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date(), note: "Work order created" }],
@@ -113,7 +118,7 @@ export async function POST(request: Request, context: Context) {
         actorUserId: new mongoose.Types.ObjectId(session.user.id),
         action: "maintenance.work_order.created", resourceType: "maintenance_work_order",
         resourceId: order._id.toString(), outcome: "success",
-        metadata: { physicalRoomId: physicalRoomId ?? null, priority, category, estimatedCostMinor: estimatedCostMinor ?? null, costCurrency, assignedTo: assignedTo ?? null, dueAt: dueAt?.toISOString() ?? null },
+        metadata: { physicalRoomId: physicalRoomId ?? null, priority, category, estimatedCostMinor: estimatedCostMinor ?? null, costCurrency, repeatIssueCount: priorIssues.length, relatedWorkOrderIds: priorIssues.map((item) => item._id.toString()), assignedTo: assignedTo ?? null, dueAt: dueAt?.toISOString() ?? null },
       }], { session: sessionDb });
       createdOrder = order.toObject() as unknown as Record<string, unknown>;
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
