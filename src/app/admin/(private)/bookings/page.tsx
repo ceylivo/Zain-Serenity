@@ -468,6 +468,7 @@ export default function AdminBookings() {
             <input
               type="text"
               placeholder="Search room or guest..."
+              aria-label="Search bookings by room or guest"
               className="w-full pl-9 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-base text-slate-700 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-200 transition"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
@@ -481,6 +482,7 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600 shrink-0" />
               <select
                 value={statusFilter}
+                aria-label="Booking status filter"
                 onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               >
@@ -496,6 +498,7 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600 shrink-0" />
               <select
                 value={roomFilter}
+                aria-label="Room filter"
                 onChange={(e) => { setRoomFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               >
@@ -515,6 +518,7 @@ export default function AdminBookings() {
                 type="date"
                 max={endDate || undefined}
                 value={startDate}
+                  aria-label="Booking start date"
                 onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               />
@@ -527,6 +531,7 @@ export default function AdminBookings() {
                 type="date"
                 min={startDate || undefined}
                 value={endDate}
+                  aria-label="Booking end date"
                 onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               />
@@ -577,6 +582,7 @@ export default function AdminBookings() {
               <input
                 type="text"
                 placeholder="Search room or guest..."
+              aria-label="Search bookings by room or guest"
                 className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-200 transition"
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
@@ -588,6 +594,7 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600" />
               <select
                 value={statusFilter}
+                aria-label="Booking status filter"
                 onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer"
               >
@@ -603,6 +610,7 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600" />
               <select
                 value={roomFilter}
+                aria-label="Room filter"
                 onChange={(e) => { setRoomFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer"
               >
@@ -623,6 +631,7 @@ export default function AdminBookings() {
                   type="date"
                   max={endDate || undefined}
                   value={startDate}
+                  aria-label="Booking start date"
                   onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
                   className="bg-white border border-slate-200 text-slate-700 text-sm px-3 py-2.5 rounded-2xl focus:ring-2 focus:ring-cyan-200 outline-none cursor-pointer"
                 />
@@ -630,6 +639,7 @@ export default function AdminBookings() {
                   type="date"
                   min={startDate || undefined}
                   value={endDate}
+                  aria-label="Booking end date"
                   onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
                   className="bg-white border border-slate-200 text-slate-700 text-sm px-3 py-2.5 rounded-2xl focus:ring-2 focus:ring-cyan-200 outline-none cursor-pointer"
                 />
