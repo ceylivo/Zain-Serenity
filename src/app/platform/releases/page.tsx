@@ -17,7 +17,7 @@ export default async function PlatformReleasePage() {
   const env = process.env;
   const commit = env.CF_PAGES_COMMIT_SHA || env.GITHUB_SHA || env.BUILD_COMMIT_SHA || "";
   const branch = env.CF_PAGES_BRANCH || env.GITHUB_REF_NAME || "";
-  const cloudflareRuntime = Boolean(env.CF_PAGES || env.CF_WORKER || env.CLOUDFLARE_ENV);
+  const cloudflareRuntime = Boolean(env.CF_PAGES || env.CF_WORKER || env.CLOUDFLARE_ENV || env.CLOUDFLARE_RUNTIME === "workers");
   const cloudinaryValues = [env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_API_KEY, env.CLOUDINARY_API_SECRET].map(value => Boolean(value?.trim()));
   const cloudinaryPartial = cloudinaryValues.some(Boolean) && !cloudinaryValues.every(Boolean);
   const stripeModeValid = (env.STRIPE_MODE || "test") === "test";
