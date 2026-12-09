@@ -30,6 +30,9 @@ test("tax-inclusive total-stay sorting is currency-scoped, date-bound and global
   assert.match(route, /estimateStayTotal\(rate\.nightlyRate,nights,rate\.currency,rate\.taxRatePercent/);
   assert.match(route, /stayTotalSortByProperty\.get\(a\._id\.toString\(\)\)/);
   assert.match(directory, /value="total_low" disabled=\{!checkIn \|\| !checkOut\}/);
+  assert.match(directory, /property\.startingStayTotal\.amount/);
+  assert.match(directory, /item\.startingStayTotal\.amount/);
+  assert.match(directory, /directory\.estimatedStayTotal/);
   assert.match(messages, /"directory\.sortTotalLow": "Lowest estimated total stay"/);
   assert.match(messages, /"directory\.sortTotalLow": "قیام کی کم ترین تخمینی مجموعی قیمت"/);
 });
