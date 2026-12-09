@@ -55,6 +55,7 @@ export async function POST(request: Request) {
   if (!tenant) return fail("Workspace not found.", 404);
   if (!target || target.platformRole !== "maintainer") return fail("Support access can only be granted to an active platform maintainer account.", 422);
   const now = new Date();
+  await PlatformSupportGrant.updateMany({ tenantId, grantedToUserId, revokedAt: { $exists: false }, expiresAt: { $lte: now } }, { $set: { revokedAt: now, revocationReason: "expired" } });
   const expiresAt = new Date(now.getTime() + durationMinutes * 60_000);
   const active = await PlatformSupportGrant.findOne({ tenantId, grantedToUserId, revokedAt: { $exists: false }, expiresAt: { $gt: now } }).select("_id").lean();
   if (active) return fail("This maintainer already has active support access for the workspace.", 409);
@@ -64,7 +65,11 @@ export async function POST(request: Request) {
     grantedByUserId: auth.userId,
     reason,
     expiresAt,
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return null;
+    throw error;
   });
+  if (!grant) return fail("This maintainer already has active support access for the workspace.", 409);
   await AuditLog.create({
     actorUserId: auth.userId, tenantId: new mongoose.Types.ObjectId(tenantId),
     action: "platform.support_access.granted", resourceType: "platform_support_grant",
