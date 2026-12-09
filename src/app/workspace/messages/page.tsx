@@ -28,6 +28,7 @@ function WorkspaceMessagesContent() {
   const [tenantSlug, setTenantSlug] = useState("");
   const [propertySlug, setPropertySlug] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [metrics, setMetrics] = useState<MessageMetrics | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
@@ -39,8 +40,6 @@ function WorkspaceMessagesContent() {
   const membership = useMemo(() => memberships.find(item => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const selected = conversations.find(item => item.id === selectedId) ?? conversations[0];
   const selectedUnreadCount = selected?.unreadCount ?? 0;
-  const firstResponseSamples = conversations.map(item => item.firstResponseMinutes).filter((value): value is number => typeof value === "number");
-  const averageFirstResponseMinutes = firstResponseSamples.length ? Math.round(firstResponseSamples.reduce((sum,value) => sum + value, 0) / firstResponseSamples.length) : null;
   const quickReplies = [
     "Thank you for contacting us. We are checking the details and will update you shortly.",
     "Your booking details are being reviewed. We will confirm the next steps shortly.",
@@ -50,6 +49,18 @@ function WorkspaceMessagesContent() {
   const visible = conversations.filter(item => !query || item.guestName.toLowerCase().includes(query.toLowerCase()) || item.subject.toLowerCase().includes(query.toLowerCase()));
 
   const endpoint = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/messages` : "";
+  const loadMetrics = useCallback(async () => {
+    if (!endpoint) return;
+    try {
+      const response = await fetch(endpoint + "/metrics?days=30", { cache: "no-store" });
+      const body = await response.json() as Api<MessageMetrics>;
+      if (!response.ok) throw new Error(body.error?.message || "Unable to load response-time analytics.");
+      setMetrics(body.data ?? null);
+    } catch { setMetrics(null); }
+  }, [endpoint]);
+
+  useEffect(() => { void loadMetrics(); }, [loadMetrics]);
+
   const load = useCallback(async () => {
     if (!endpoint) return;
     setError("");
@@ -215,7 +226,7 @@ function WorkspaceMessagesContent() {
         <button type="button" onClick={() => void load()} className="zs-interactive inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm font-semibold"><RefreshCw size={15}/>Refresh</button>
       </div>
     </header>
-    {membership ? <section className="grid gap-3 sm:grid-cols-3"><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Conversations</p><p className="mt-1 text-2xl font-semibold tabular-nums">{conversations.length}</p></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Unread guest messages</p><p className="mt-1 text-2xl font-semibold tabular-nums">{conversations.reduce((sum,item) => sum + item.unreadCount,0)}</p></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Average first response · loaded threads</p><p className="mt-1 text-2xl font-semibold tabular-nums">{averageFirstResponseMinutes === null ? "—" : averageFirstResponseMinutes < 60 ? `${averageFirstResponseMinutes} min` : `${Math.floor(averageFirstResponseMinutes / 60)}h ${averageFirstResponseMinutes % 60}m`}</p></article></section> : null}
+    {membership ? <section className="grid gap-3 sm:grid-cols-3"><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Conversations</p><p className="mt-1 text-2xl font-semibold tabular-nums">{conversations.length}</p></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Unread guest messages</p><p className="mt-1 text-2xl font-semibold tabular-nums">{conversations.reduce((sum,item) => sum + item.unreadCount,0)}</p></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Average first response · loaded threads</p><p className="mt-1 text-2xl font-semibold tabular-nums">{metrics?.averageMinutes === null || metrics?.averageMinutes === undefined ? "—" : metrics.averageMinutes < 60 ? `${metrics.averageMinutes} min` : `${Math.floor(metrics.averageMinutes / 60)}h ${metrics.averageMinutes % 60}m`}</p><p className="mt-1 text-[10px] text-[var(--muted)]">Median {metrics?.medianMinutes ?? "—"} min · Within 1h {metrics?.withinOneHourPercent === null || metrics?.withinOneHourPercent === undefined ? "—" : `${metrics.withinOneHourPercent}%`} · {metrics?.sampleSize ?? 0} threads</p></article></section> : null}
     {error ? <p role="alert" className="rounded-xl border border-rose-300/50 bg-rose-50 p-3 text-sm text-rose-800">{error}</p> : null}
     {notice ? <p role="status" className="rounded-xl border border-emerald-300/50 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}
     {!membership ? <div className="zs-glass rounded-3xl p-8 text-center"><Inbox className="mx-auto text-[var(--accent-strong)]" size={30}/><h2 className="mt-3 text-lg font-semibold">No messaging workspace access</h2><p className="mt-2 text-sm text-[var(--muted)]">Ask your workspace owner to grant a booking or property operations role.</p></div> :
