@@ -93,7 +93,7 @@ export async function POST(request: Request, context: Context) {
   let createdOrder: Record<string, unknown> | null = null;
   try {
     await sessionDb.withTransaction(async () => {
-      const issueFingerprint = `${category}:${physicalRoomId ?? "property"}:${title.trim().toLowerCase().replace(/\\s+/g, " ").slice(0, 120)}`;
+      const issueFingerprint = `${category}:${physicalRoomId ?? "property"}:${title.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 120)}`;
       const priorIssues = await MaintenanceWorkOrder.find({ tenantId: access.tenantId, propertyId: access.propertyId, issueFingerprint })
         .sort({ createdAt: -1 }).limit(10).select("_id").session(sessionDb).lean();
       const [order] = await MaintenanceWorkOrder.create([{
