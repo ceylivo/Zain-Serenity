@@ -10,6 +10,8 @@ async function ensureIndexes() {
   indexesReady ??= Promise.all([
     RateLimitBucket.collection.createIndex({ key: 1, windowStart: 1 }, { unique: true, name: "rate_limit_key_window_unique" }),
     RateLimitBucket.collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "rate_limit_expiry_ttl" }),
+    PlatformAbuseSignal.collection.createIndex({ key: 1 }, { unique: true, name: "platform_abuse_signal_key_unique" }),
+    PlatformAbuseSignal.collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "platform_abuse_signal_expiry_ttl" }),
   ]);
   try {
     await indexesReady;
