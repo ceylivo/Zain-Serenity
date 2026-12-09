@@ -57,6 +57,7 @@ export async function POST(request: Request, context: Context) {
       cloudinary.uploader.upload_stream({
         folder: `zain-serenity/${access.tenantId.toString()}/${access.propertyId.toString()}/maintenance/${workOrderId}`,
         resource_type: "image",
+        type: "authenticated",
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
         transformation: [{ width: 2000, height: 1600, crop: "limit" }, { quality: "auto", fetch_format: "auto" }],
       }, (error, result) => {
@@ -70,7 +71,8 @@ export async function POST(request: Request, context: Context) {
     return fail("MEDIA_UPLOAD_FAILED", "Image upload failed. Please retry.", 502);
   }
 
-  const media = { phase, url: uploaded.secure_url, publicId: uploaded.public_id, mimeType, sizeBytes: file.size, uploadedBy: new mongoose.Types.ObjectId(userId), uploadedAt: new Date() };
+  const signedMediaUrl = cloudinary.url(uploaded.public_id, { secure: true, resource_type: "image", type: "authenticated", sign_url: true });
+  const media = { phase, url: signedMediaUrl, publicId: uploaded.public_id, mimeType, sizeBytes: file.size, uploadedBy: new mongoose.Types.ObjectId(userId), uploadedAt: new Date() };
   const dbSession = await mongoose.startSession();
   try {
     await dbSession.withTransaction(async () => {
@@ -89,10 +91,10 @@ export async function POST(request: Request, context: Context) {
       }], { session: dbSession });
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
   } catch (error) {
-    try { await cloudinary.uploader.destroy(uploaded.public_id, { resource_type: "image" }); } catch (cleanupError) { console.error("Maintenance media orphan cleanup failed", cleanupError); }
+    try { await cloudinary.uploader.destroy(uploaded.public_id, { resource_type: "image", type: "authenticated" }); } catch (cleanupError) { console.error("Maintenance media orphan cleanup failed", cleanupError); }
     if (error instanceof Error && error.message === "WORK_ORDER_NOT_FOUND") return fail("WORK_ORDER_NOT_FOUND", "Work order was not found in this property.", 404);
     console.error("Maintenance media record failed", error);
     return fail("MEDIA_RECORD_FAILED", "Image could not be attached to the work order.", 503);
   } finally { await dbSession.endSession(); }
-  return NextResponse.json({ data: { phase, url: uploaded.secure_url, mimeType, sizeBytes: file.size, uploadedAt: media.uploadedAt } }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ data: { phase, url: signedMediaUrl, mimeType, sizeBytes: file.size, uploadedAt: media.uploadedAt } }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
