@@ -3,7 +3,9 @@ import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
-import { isRecord } from "@/lib/inputValidation";
+import { isRecord, isValidDateOnly } from "@/lib/inputValidation";
+import { getZonedDayBounds } from "@/lib/propertyTime";
+import Property from "@/models/Property";
 import dbConnect from "@/lib/dbConnect";
 import FinancialEntry, { FINANCIAL_ENTRY_TYPES, type FinancialEntryType } from "@/models/FinancialEntry";
 import { toMinorUnits } from "@/lib/money";
@@ -28,8 +30,30 @@ export async function GET(_request: Request, context: Context) {
   if ("response" in auth) return auth.response;
   const { result } = auth;
   const url = new URL(_request.url);
+  const from = url.searchParams.get("from") ?? "";
+  const to = url.searchParams.get("to") ?? "";
+  const entryType = url.searchParams.get("entryType") ?? "";
+  const currency = (url.searchParams.get("currency") ?? "").toUpperCase();
+  const page = Math.max(1, Math.min(1000, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1));
+  const limit = Math.max(1, Math.min(100, Number.parseInt(url.searchParams.get("limit") ?? "50", 10) || 50));
+  if ((from && !isValidDateOnly(from)) || (to && !isValidDateOnly(to))) return fail("Use valid YYYY-MM-DD dates for the financial period.", 422);
+  if (from && to && to < from) return fail("The end date must not be before the start date.", 422);
+  if (from && to && (new Date(to + "T00:00:00.000Z").getTime() - new Date(from + "T00:00:00.000Z").getTime()) / 86_400_000 > 366) return fail("Financial period filters are limited to 367 calendar days.", 422);
+  if (entryType && !FINANCIAL_ENTRY_TYPES.includes(entryType as FinancialEntryType)) return fail("Choose a supported financial entry type.", 422);
+  if (currency && !/^[A-Z]{3}$/.test(currency)) return fail("Currency filter must be a three-letter ISO code.", 422);
+  const property = await Property.findOne({ _id: result.propertyId, tenantId: result.tenantId }).select("timezone").lean();
+  const timeZone = property?.timezone || "UTC";
+  const filter: Record<string, unknown> = { tenantId: result.tenantId, propertyId: result.propertyId };
+  if (entryType) filter.entryType = entryType;
+  if (currency) filter.currency = currency;
+  if (from || to) {
+    const occurredAt: { $gte?: Date; $lt?: Date } = {};
+    if (from) occurredAt.$gte = getZonedDayBounds(from, timeZone).start;
+    if (to) occurredAt.$lt = getZonedDayBounds(to, timeZone).end;
+    filter.occurredAt = occurredAt;
+  }
   if (url.searchParams.get("format") === "csv") {
-    const rows = await FinancialEntry.find({ tenantId: result.tenantId, propertyId: result.propertyId }).sort({ occurredAt: -1, _id: -1 }).limit(5000).lean();
+    const rows = await FinancialEntry.find(filter).sort({ occurredAt: -1, _id: -1 }).limit(5000).lean();
     const cell = (value: unknown) => {
       let raw = value instanceof Date ? value.toISOString() : String(value ?? "");
       if (raw.startsWith("=") || raw.startsWith("+") || raw.startsWith("-") || raw.startsWith("@")) raw = String.fromCharCode(39) + raw;
@@ -39,15 +63,18 @@ export async function GET(_request: Request, context: Context) {
     const csv = [header, ...rows.map(row => [row.occurredAt, row.entryType, row.category, row.description, row.amount, row.currency, row.paymentMethod, row.reference, row.createdBy])].map(row => row.map(cell).join(",")).join("\r\n");
     return new NextResponse("\uFEFF" + csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="zain-serenity-finance.csv"', "Cache-Control": "private, no-store" } });
   }
-  const entries = await FinancialEntry.find({ tenantId: result.tenantId, propertyId: result.propertyId })
-    .select("entryType category description amount currency paymentMethod reference occurredAt createdBy createdAt")
-    .sort({ occurredAt: -1, _id: -1 }).limit(150).lean();
-  const totals = await FinancialEntry.aggregate([
-    { $match: { tenantId: result.tenantId, propertyId: result.propertyId } },
-    { $group: { _id: { currency: "$currency", entryType: "$entryType" }, total: { $sum: "$amount" }, count: { $sum: 1 } } },
-    { $sort: { "_id.currency": 1, "_id.entryType": 1 } },
+  const [entries, totals, total] = await Promise.all([
+    FinancialEntry.find(filter)
+      .select("entryType category description amount currency paymentMethod reference occurredAt createdBy createdAt")
+      .sort({ occurredAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    FinancialEntry.aggregate([
+      { $match: filter },
+      { $group: { _id: { currency: "$currency", entryType: "$entryType" }, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+      { $sort: { "_id.currency": 1, "_id.entryType": 1 } },
+    ]),
+    FinancialEntry.countDocuments(filter),
   ]);
-  return NextResponse.json({ data: { entries, totals } }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ data: { entries, totals, pagination: { page, limit, total, pages: Math.ceil(total / limit) }, filters: { from, to, entryType, currency, timeZone } } }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request, context: Context) {
