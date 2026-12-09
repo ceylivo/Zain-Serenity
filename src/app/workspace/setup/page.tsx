@@ -9,7 +9,7 @@ import { Loader2, CheckCircle2, Building2, ArrowRight } from "lucide-react";
 
 type ApiResult<T> = { data?: T; error?: { message?: string } };
 type TenantResult = { id: string; name: string; slug: string; role: string };
-type PropertyResult = { id: string; name: string; slug: string; status: string };
+type PropertyResult = { id: string; name: string; slug: string; status: string; accommodationType?: string };
 
 const inputClass = "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
 const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 63);
@@ -23,6 +23,7 @@ export default function WorkspaceSetupPage() {
   const [currency, setCurrency] = useState("PKR");
   const [locale, setLocale] = useState<"en" | "ur">("en");
   const [propertyName, setPropertyName] = useState("");
+  const [accommodationType, setAccommodationType] = useState("guesthouse");
   const [propertySlug, setPropertySlug] = useState("");
   const [propertySlugEdited, setPropertySlugEdited] = useState(false);
   const [city, setCity] = useState("");
@@ -58,6 +59,7 @@ export default function WorkspaceSetupPage() {
         body: JSON.stringify({
           name: propertyName.trim(),
           slug: propertySlug,
+          accommodationType,
           timezone,
           locale,
           currency,
@@ -99,6 +101,7 @@ export default function WorkspaceSetupPage() {
         <div><h2 className="font-semibold text-slate-950">2. First property</h2><p className="text-xs text-slate-500">The hotel, resort, guesthouse or other property you manage</p></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Property name<input required minLength={2} maxLength={120} className={inputClass} value={propertyName} onChange={e => {setPropertyName(e.target.value);if (!propertySlugEdited) setPropertySlug(slugify(e.target.value));}} placeholder="e.g. Serenity Guest House"/></label>
+          <label className="text-sm font-medium text-slate-700">Accommodation type<select className={inputClass} value={accommodationType} onChange={e => setAccommodationType(e.target.value)}><option value="hotel">Hotel</option><option value="resort">Resort</option><option value="guesthouse">Guesthouse</option><option value="hostel">Hostel</option><option value="apartment">Apartment</option><option value="villa">Villa</option><option value="other">Other</option></select></label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Property URL slug<input required minLength={2} maxLength={63} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={inputClass} value={propertySlug} onChange={e => {setPropertySlug(e.target.value.toLowerCase());setPropertySlugEdited(true);}} placeholder="serenity-guest-house"/></label>
           <label className="text-sm font-medium text-slate-700">City<input required maxLength={100} className={inputClass} value={city} onChange={e => setCity(e.target.value)} placeholder="Karachi"/></label>
           <label className="text-sm font-medium text-slate-700">Country code<input required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" className={inputClass} value={countryCode} onChange={e => setCountryCode(e.target.value.toUpperCase())} placeholder="PK"/></label>
