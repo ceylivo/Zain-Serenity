@@ -22,5 +22,5 @@ test("property directory exposes accessible global discovery filter controls", a
   await expect(page.getByLabel("Minimum nightly price")).toBeVisible();
   await expect(page.getByLabel("Maximum nightly price")).toBeVisible();
   await expect(page.getByLabel("Price currency")).toBeVisible();
-  await expect(page.getByLabel("Sort current results")).toBeVisible();
+  await expect(page.getByLabel("Sort")).toBeVisible();
 });
