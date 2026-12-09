@@ -19,6 +19,7 @@ export interface IMaintenanceWorkOrder {
   issueFingerprint: string;
   repeatIssueCount: number;
   relatedWorkOrderIds: mongoose.Types.ObjectId[];
+  media: { phase: "before" | "after"; url: string; publicId: string; mimeType: string; sizeBytes: number; uploadedBy: mongoose.Types.ObjectId; uploadedAt: Date }[];
   resolutionNotes?: string;
   resolutionApprovedAt?: Date;
   resolutionApprovedBy?: mongoose.Types.ObjectId;
@@ -46,6 +47,7 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
   issueFingerprint: { type: String, trim: true, maxlength: 220, default: "" },
   repeatIssueCount: { type: Number, min: 0, default: 0, required: true },
   relatedWorkOrderIds: [{ type: Schema.Types.ObjectId, ref: "MaintenanceWorkOrder" }],
+  media: [{ phase: { type: String, enum: ["before", "after"], required: true }, url: { type: String, required: true, maxlength: 2048 }, publicId: { type: String, required: true, maxlength: 240 }, mimeType: { type: String, enum: ["image/jpeg", "image/png", "image/webp"], required: true }, sizeBytes: { type: Number, required: true, min: 1, max: 5242880 }, uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: true }, uploadedAt: { type: Date, required: true } }],
   resolutionNotes: { type: String, trim: true, maxlength: 1000 },
   resolutionApprovedAt: { type: Date },
   resolutionApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
