@@ -64,20 +64,35 @@ export async function PATCH(request: Request, context: Context) {
   if ("response" in auth) return auth.response;
   let body: unknown;
   try { body = await request.json(); } catch { return fail("Request body must be valid JSON.", 400); }
-  if (!isRecord(body) || typeof body.id !== "string" || !mongoose.isValidObjectId(body.id) ||
-      !["acknowledged", "closed"].includes(String(body.status)) || typeof body.updatedAt !== "string") {
-    return fail("Provide a handover id, next status and the version timestamp.", 422);
+  if (!isRecord(body) || typeof body.id !== "string" || !mongoose.isValidObjectId(body.id) || typeof body.updatedAt !== "string" || !Number.isFinite(new Date(body.updatedAt).getTime())) {
+    return fail("Provide a handover id and the version timestamp.", 422);
   }
+  const actorUserId = new mongoose.Types.ObjectId(auth.session.user.id);
+  const versionFilter = { _id: new mongoose.Types.ObjectId(body.id), tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, updatedAt: new Date(body.updatedAt) };
+  if (body.action === "complete_item" || body.action === "reopen_item") {
+    if (!Number.isInteger(body.itemIndex) || Number(body.itemIndex) < 0 || Number(body.itemIndex) >= 50 || typeof body.completed !== "boolean") {
+      return fail("Provide a valid checklist item index and completion state.", 422);
+    }
+    const itemIndex = Number(body.itemIndex);
+    const updated = await ShiftHandover.findOneAndUpdate(
+      { ...versionFilter, status: { $ne: "closed" }, [`outstandingItems.${itemIndex}`]: { $exists: true } },
+      { $set: { [`outstandingItems.${itemIndex}.completed`]: body.completed } },
+      { new: true, runValidators: true },
+    );
+    if (!updated) return fail("Handover changed, is closed, or the checklist item no longer exists. Refresh and try again.", 409);
+    await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId, action: "operations.shift_handover.item_updated", resourceType: "shift_handover", resourceId: updated._id.toString(), outcome: "success", metadata: { itemIndex, completed: body.completed } });
+    return NextResponse.json({ data: updated }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+  if (!["acknowledged", "closed"].includes(String(body.status))) return fail("Provide a valid next handover status.", 422);
   const filter: Record<string, unknown> = {
-    _id: new mongoose.Types.ObjectId(body.id), tenantId: auth.access.tenantId, propertyId: auth.access.propertyId,
-    updatedAt: new Date(body.updatedAt), status: body.status === "acknowledged" ? "open" : "acknowledged",
+    ...versionFilter, status: body.status === "acknowledged" ? "open" : "acknowledged",
   };
   const now = new Date();
   const update = body.status === "acknowledged"
-    ? { $set: { status: "acknowledged", acknowledgedBy: new mongoose.Types.ObjectId(auth.session.user.id), acknowledgedAt: now } }
-    : { $set: { status: "closed", closedBy: new mongoose.Types.ObjectId(auth.session.user.id), closedAt: now } };
+    ? { $set: { status: "acknowledged", acknowledgedBy: actorUserId, acknowledgedAt: now } }
+    : { $set: { status: "closed", closedBy: actorUserId, closedAt: now } };
   const updated = await ShiftHandover.findOneAndUpdate(filter, update, { new: true, runValidators: true });
   if (!updated) return fail("Handover changed or is no longer eligible for this transition. Refresh and try again.", 409);
-  await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId: new mongoose.Types.ObjectId(auth.session.user.id), action: "operations.shift_handover." + String(body.status), resourceType: "shift_handover", resourceId: updated._id.toString(), outcome: "success", metadata: { status: body.status } });
+  await writeAuditLog({ tenantId: auth.access.tenantId, propertyId: auth.access.propertyId, actorUserId, action: "operations.shift_handover." + String(body.status), resourceType: "shift_handover", resourceId: updated._id.toString(), outcome: "success", metadata: { status: body.status } });
   return NextResponse.json({ data: updated }, { headers: { "Cache-Control": "private, no-store" } });
 }
