@@ -29,6 +29,7 @@ export default async function PlatformSupportPage() {
     expiresAt: item.expiresAt.toISOString(),
     revokedAt: item.revokedAt?.toISOString() ?? null,
     createdAt: item.createdAt.toISOString(),
+    active: !item.revokedAt && item.expiresAt.getTime() > Date.now(),
   }));
   return <div className="space-y-6"><header><p className="text-xs font-bold uppercase tracking-[.18em] text-[var(--accent-strong)]">Security & trust</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Temporary support access</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--muted)]">Grant a named platform maintainer short-lived, read-only access to one workspace for a documented support task. No impersonation or mutation privileges are provided.</p></header><PlatformSupportConsole tenants={tenants} maintainers={maintainers} initialGrants={initialGrants}/></div>;
 }
