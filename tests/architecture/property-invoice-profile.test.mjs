@@ -12,6 +12,9 @@ test("property invoice identity is workspace-owner-only, validated and audited w
   assert.match(model, /invoicePrefix/);
   assert.match(route, /access\.role !== "tenant_owner"/);
   assert.match(route, /Boolean\(taxRegistrationLabel\) !== Boolean\(taxRegistrationNumber\)/);
+  assert.match(route, /Object\.keys\(fieldLimits\)\.some/);
+  assert.match(route, /Object\.entries\(fieldLimits\)\.some/);
+  assert.match(route, /unsupported invoice profile fields/);
   assert.match(route, /property\.invoice_profile\.updated/);
   assert.match(route, /configuredFields/);
   assert.doesNotMatch(route, /metadata:\s*\{[^}]*taxRegistrationNumber/);
