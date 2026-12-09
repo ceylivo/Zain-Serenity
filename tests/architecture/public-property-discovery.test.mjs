@@ -19,3 +19,17 @@ test("property accommodation type is captured at onboarding and filters are serv
   assert.equal((locales.match(/"directory\.sortPriceLow"/g) ?? []).length, 2);
   assert.equal((locales.match(/"directory\.type\.guesthouse"/g) ?? []).length, 2);
 });
+
+test("tax-inclusive total-stay sorting is currency-scoped, date-bound and global before pagination", async () => {
+  const route = await read("../../src/app/api/public/properties/route.ts");
+  const directory = await read("../../src/components/PropertyDirectory.tsx");
+  const messages = await read("../../src/lib/localeMessages.ts");
+  assert.match(route, /"total_low"/);
+  assert.match(route, /sortBy==="total_low"&&\(!checkIn\|\|!checkOut\)/);
+  assert.match(route, /availableRoomKeys\.has\(propertyId\+":"\+rate\.roomTypeId\.toString\(\)\)/);
+  assert.match(route, /estimateStayTotal\(rate\.nightlyRate,nights,rate\.currency,rate\.taxRatePercent/);
+  assert.match(route, /stayTotalSortByProperty\.get\(a\._id\.toString\(\)\)/);
+  assert.match(directory, /value="total_low" disabled=\{!checkIn \|\| !checkOut\}/);
+  assert.match(messages, /"directory\.sortTotalLow": "Lowest estimated total stay"/);
+  assert.match(messages, /"directory\.sortTotalLow": "قیام کی کم ترین تخمینی مجموعی قیمت"/);
+});
