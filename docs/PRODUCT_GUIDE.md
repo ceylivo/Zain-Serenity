@@ -232,7 +232,8 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Booking search/status/date filtering and operational workflows.
 - Staff-created external reservations for walk-ins, phone calls, WhatsApp and other booking platforms; guest contact snapshots and source tracking share the same atomic inventory reservation and server-side pricing service.
 - Staff membership, invitations, role and property scoping.
-- Housekeeping workflows with least-loaded staff assignment, per-item inspection checks and owner/manager approval; shift handovers with priority tasks, individual completion and manual attendance notes; categorized maintenance work orders with property-currency cost tracking and approved resolution notes.
+- Housekeeping workflows with least-loaded staff assignment, per-item inspection checks and owner/manager approval; shift handovers with priority tasks, individual completion and manual attendance notes; categorized maintenance work orders with property-currency cost tracking, repeat-issue history, authenticated before/after photos and approved resolution notes.
+- Property owners/managers can bulk-set nightly rate overrides by rate plan and date range, reset individual dates to the base rate, and see the exact date-specific estimate guests receive. Each booking stores a per-night price snapshot.
 - Manual bank transfer, Easypaisa, JazzCash and cash-on-arrival workflows.
 - Private payment receipt evidence and staff verification.
 - Stripe test Checkout/webhook code, disabled until test configuration is explicitly enabled.
