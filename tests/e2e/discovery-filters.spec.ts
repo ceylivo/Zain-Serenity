@@ -29,7 +29,7 @@ test("property directory exposes accessible global discovery filter controls", a
 test("public discovery restores shareable filters from the URL and keeps changes in sync", async ({ page }) => {
   await page.goto("/properties?sort=price_high&currency=PKR&minimumRating=4.5&accommodationType=resort&minPrice=100");
   await expect(page.getByLabel("Accommodation type")).toHaveValue("resort");
-  await expect(page.getByLabel("Minimum rating")).toHaveValue("4.5");
+  await expect(page.getByLabel("Minimum verified rating")).toHaveValue("4.5");
   await expect(page.getByLabel("Sort")).toHaveValue("price_high");
   await expect(page.getByLabel("Minimum nightly price")).toHaveValue("100");
 
