@@ -21,7 +21,7 @@ test("wishlist share collections use expiring hashed tokens and expose only acti
   assert.ok(publicRoute.includes('status: "active"'));
   assert.ok(publicRoute.includes("property.tenantId.toString()"));
   assert.ok(!publicRoute.includes("userId:"));
-  assert.ok(wishlistPage.includes("Share saved stays"));
+  assert.ok(wishlistPage.includes('t("wishlist.shareSaved")'));
   assert.ok(wishlistPage.includes("navigator.clipboard.writeText"));
   assert.ok(sharedPage.includes("/api/public/wishlist-shares/"));
 });
