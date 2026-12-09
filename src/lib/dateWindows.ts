@@ -4,3 +4,7 @@ export function getRollingWindowStart(days: number, now = new Date()): Date {
   }
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 }
+
+export function getCurrentMonthStart(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
