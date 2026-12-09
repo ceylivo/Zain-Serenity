@@ -48,7 +48,14 @@ export async function PATCH(request: Request, context: Context) {
   await dbConnect();
   const current = await GuestServiceRequest.findOne({ _id: new mongoose.Types.ObjectId(requestId), tenantId: access.tenantId, propertyId: access.propertyId }).select("status").lean();
   if (!current) return fail("NOT_FOUND", "Guest service request not found.", 404);
-  if (current.status === "closed" && status !== "closed") return fail("INVALID_TRANSITION", "Closed requests cannot be reopened. Create a new request if more help is needed.", 409);
+  const allowedTransitions: Record<string, string[]> = {
+    open: ["in_progress", "resolved", "closed"],
+    in_progress: ["resolved", "closed"],
+    resolved: ["closed"],
+    closed: [],
+  };
+  if (!allowedTransitions[current.status]?.includes(status)) return fail("INVALID_TRANSITION", "This request cannot move from its current status to the selected status.", 409);
+  if (["resolved", "closed"].includes(status) && note.length < 2) return fail("RESPONSE_REQUIRED", "Add a guest-visible response note before resolving or closing a request.", 422);
   let assignedTo: mongoose.Types.ObjectId | undefined;
   if (value.assignedTo !== undefined) {
     if (typeof value.assignedTo !== "string" || !mongoose.isValidObjectId(value.assignedTo)) return fail("INVALID_ASSIGNEE", "A valid member ID is required.", 422);
