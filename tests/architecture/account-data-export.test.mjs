@@ -15,6 +15,14 @@ test("account data export is authenticated, rate limited and excludes secrets an
   assert.ok(route.includes("Content-Disposition"));
   assert.ok(route.includes("Cache-Control"));
   assert.ok(route.includes("Passwords, authentication tokens"));
-  assert.ok(!route.includes("GuestCRMProfile"));
+  assert.ok(route.includes("GuestCRMProfile"));
+  assert.ok(route.includes("marketingConsent"));
+  assert.ok(route.includes("preferences"));
   assert.ok(!route.includes("PaymentReceipt"));
+});
+
+test("guest preference exports include only guest-controlled preference and consent fields", async () => {
+  const route = await read("../../src/app/api/account/export/route.ts");
+  assert.ok(route.includes('select("tenantId propertyId preferences marketingConsent marketingConsentAt marketingConsentSource updatedAt")'));
+  assert.ok(!route.includes("internalNotes"));
 });
