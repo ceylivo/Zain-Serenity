@@ -121,7 +121,7 @@ There are **75 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/about` | Platform purpose and operating principles |
 | `/contact` | Contact and enquiry form |
 | `/help` | Traveller help centre |
-| `/properties` | Public directory with room-amenity and accommodation-type filters, nightly price range by currency, verified-rating filter, global price/rating/review/newest sorting, availability-before-pagination date search over a disclosed maximum of 500 matching candidates, nearby-date suggestions and side-by-side comparison of up to four stays |
+| `/properties` | Public directory with room-amenity and accommodation-type filters, nightly price range by currency, verified-rating filter, global nightly-price/tax-inclusive-total-stay/rating/review/newest sorting, availability-before-pagination date search over a disclosed maximum of 500 matching candidates, nearby-date suggestions and side-by-side comparison of up to four stays |
 | `/properties/:tenantSlug/:propertySlug` | Public property details, rooms and rates |
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
@@ -228,7 +228,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 ### Implemented in the current codebase
 
 - Tenant-aware organization and property foundation.
-- Public property discovery with exact published room-amenity and accommodation-type filters, currency-scoped nightly price ranges, global price/rating/review/newest sorting, date availability checked before pagination across up to 500 matching candidates (with an explicit cap notice), and nearby-date suggestions ranked by estimated stay total including configured taxes (excluding promotions and date-specific overrides). Comparison keeps nightly rates in their original currencies and does not perform cross-currency conversion.
+- Public property discovery with exact published room-amenity and accommodation-type filters, currency-scoped nightly price ranges, global nightly-price/tax-inclusive-total-stay/rating/review/newest sorting, date availability checked before pagination across up to 500 matching candidates (with an explicit cap notice), and nearby-date suggestions ranked by estimated stay total including configured taxes (excluding promotions and date-specific overrides). Comparison keeps nightly rates in their original currencies and does not perform cross-currency conversion.
 - Property-specific booking.
 - Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
 - Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.
