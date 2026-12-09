@@ -165,10 +165,12 @@ export default function InventoryWorkspacePage() {
   useEffect(() => {
     if (!tenantSlug || !propertySlug) return;
     let active = true;
-    void loadRateCalendar(tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo).catch(cause => {
-      if (active) setError(cause instanceof Error ? cause.message : "Unable to load nightly rate calendar.");
-    });
-    return () => { active = false; };
+    const timer = window.setTimeout(() => {
+      void loadRateCalendar(tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo).catch(cause => {
+        if (active) setError(cause instanceof Error ? cause.message : "Unable to load nightly rate calendar.");
+      });
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [tenantSlug, propertySlug, rateCalendarFrom, rateCalendarTo, loadRateCalendar]);
 
   const removeRateOverride = async (item: RateOverride) => {
