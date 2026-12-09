@@ -53,7 +53,7 @@ export async function POST(request: Request, context: Context) {
   cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET, secure: true });
   let uploaded: { secure_url: string; public_id: string };
   try {
-    uploaded = await new Promise((resolve, reject) => {
+    uploaded = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
       cloudinary.uploader.upload_stream({
         folder: `zain-serenity/${access.tenantId.toString()}/${access.propertyId.toString()}/maintenance/${workOrderId}`,
         resource_type: "image",
