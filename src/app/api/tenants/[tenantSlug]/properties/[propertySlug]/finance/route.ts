@@ -53,10 +53,12 @@ export async function GET(_request: Request, context: Context) {
     filter.occurredAt = occurredAt;
   }
   if (url.searchParams.get("format") === "csv") {
+    const csvCount = await FinancialEntry.countDocuments(filter);
+    if (csvCount > 5000) return fail("CSV export is limited to 5,000 filtered entries. Narrow the date range or filters.", 413);
     const rows = await FinancialEntry.find(filter).sort({ occurredAt: -1, _id: -1 }).limit(5000).lean();
     const cell = (value: unknown) => {
       let raw = value instanceof Date ? value.toISOString() : String(value ?? "");
-      if (raw.startsWith("=") || raw.startsWith("+") || raw.startsWith("-") || raw.startsWith("@")) raw = String.fromCharCode(39) + raw;
+      if (typeof value !== "number" && (raw.startsWith("=") || raw.startsWith("+") || raw.startsWith("-") || raw.startsWith("@"))) raw = String.fromCharCode(39) + raw;
       return '"' + raw.replace(/"/g, '""') + '"';
     };
     const header = ["Date", "Type", "Category", "Description", "Amount", "Currency", "Payment method", "Reference", "Created by"];
