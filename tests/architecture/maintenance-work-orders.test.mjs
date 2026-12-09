@@ -52,3 +52,19 @@ test("maintenance workspace exposes search, status and priority filters with ove
   assert.ok(page.includes("overdueCount"));
   assert.ok(page.includes("Overdue · needs attention"));
 });
+
+test("maintenance work orders capture category and currency-safe cost estimates", async () => {
+  const model = await read("../../src/models/MaintenanceWorkOrder.ts");
+  const createRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/maintenance/work-orders/route.ts");
+  const updateRoute = await read("../../src/app/api/tenants/[tenantSlug]/properties/[propertySlug]/maintenance/work-orders/[workOrderId]/route.ts");
+  const page = await read("../../src/app/workspace/maintenance/page.tsx");
+  assert.ok(model.includes("estimatedCostMinor"));
+  assert.ok(model.includes("actualCostMinor"));
+  assert.ok(model.includes("MAINTENANCE_CATEGORIES"));
+  assert.ok(createRoute.includes("toMinorUnits"));
+  assert.ok(createRoute.includes("estimatedCostMinor"));
+  assert.ok(updateRoute.includes("resolutionApprovedBy"));
+  assert.ok(updateRoute.includes("RESOLUTION_APPROVAL_REQUIRED"));
+  assert.ok(page.includes("Maintenance category"));
+  assert.ok(page.includes("Actual cost (PKR)"));
+});
