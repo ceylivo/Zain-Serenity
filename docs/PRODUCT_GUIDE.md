@@ -226,6 +226,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 - Property messaging supports staff assignment, private internal notes, closure/reopening, quick replies and first-response tracking.
 - Guests can request a rate-limited JSON export of their own profile, bookings, payment/refund records, messages, service requests, reviews, wishlist and notifications. Passwords, tokens, receipt files and staff-only notes are excluded.
 - Verified online guests who have checked out can receive an idempotent in-app review reminder; a production scheduler must be configured to invoke the protected job endpoint.
+- Guests with a booking can manage property-scoped bed, floor and arrival preferences, and explicitly opt in or out of property marketing updates. Staff can view the recorded preferences and consent status.
 - Booking-owner-only service request submission, tenant/property-scoped staff inbox, in-app status notifications and audited request transitions.
 - Platform-owner feature flag management with disabled-by-default flags, deterministic tenant cohorts and audited rollout changes.
 - Booking search/status/date filtering and operational workflows.
