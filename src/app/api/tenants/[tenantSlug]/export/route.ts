@@ -47,7 +47,7 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
   if (!limited.ok) return NextResponse.json({ error: "Workspace export limit reached. Try again tomorrow." }, { status: 429 });
 
   const filter = { tenantId: tenant._id };
-  const [properties, memberships, roomTypes, physicalRooms, ratePlans, inventoryDays, inventoryBlocks, bookings, payments, refunds, financialEntries, cashierCloses, guestRequests, housekeepingTasks, maintenanceOrders, conversations, messages, handovers, reviews, guestProfiles, promotions, promotionRedemptions, propertyGuides] = await Promise.all([
+  const [properties, memberships, roomTypes, physicalRooms, ratePlans, inventoryDays, inventoryBlocks, bookings, payments, refunds, financialEntries, cashierCloses, guestRequests, housekeepingTasks, maintenanceOrders, conversations, messages, handovers, reviews, guestProfiles, promotions, promotionRedemptions, propertyGuides, auditLogs] = await Promise.all([
     Property.find(filter).select("name slug description accommodationType status timezone locale currency address checkInTime checkOutTime createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     Membership.find(filter).select("userId role status propertyIds invitedBy acceptedAt createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     RoomType.find(filter).select("propertyId name slug description baseNightlyRate currency maxAdults maxChildren inventoryCount amenities images status createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
@@ -71,8 +71,9 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
     Promotion.find(filter).select("propertyId name code description discountType discountValue currency startsAt endsAt usageLimit usageCount isActive createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     PromotionRedemption.find(filter).select("propertyId promotionId bookingId userId code discountAmount currency redeemedAt createdAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
     PropertyGuide.find(filter).select("propertyId wifiName arrivalInstructions houseRules checkoutSteps emergencyContact facilityHours localRecommendations createdAt updatedAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
+    AuditLog.find(filter).select("propertyId actorUserId action resourceType resourceId outcome requestId createdAt").limit(MAX_RECORDS_PER_COLLECTION + 1).lean(),
   ]);
-  const datasets = { properties, memberships, roomTypes, physicalRooms, ratePlans, inventoryDays, inventoryBlocks, bookings, payments, refunds, financialEntries, cashierCloses, guestRequests, housekeepingTasks, maintenanceOrders, conversations, messages, handovers, reviews, guestProfiles, promotions, promotionRedemptions, propertyGuides };
+  const datasets = { properties, memberships, roomTypes, physicalRooms, ratePlans, inventoryDays, inventoryBlocks, bookings, payments, refunds, financialEntries, cashierCloses, guestRequests, housekeepingTasks, maintenanceOrders, conversations, messages, handovers, reviews, guestProfiles, promotions, promotionRedemptions, propertyGuides, auditLogs };
   const counts = Object.fromEntries(Object.entries(datasets).map(([key, rows]) => [key, rows.length]));
   const oversized = Object.entries(counts).filter(([, count]) => count > MAX_RECORDS_PER_COLLECTION).map(([key]) => key);
   if (oversized.length) return NextResponse.json({ error: "Export exceeds the safe per-collection limit. Contact platform support for a managed export.", oversizedCollections: oversized }, { status: 413 });
@@ -84,7 +85,7 @@ export async function GET(_request: Request, context: { params: Promise<{ tenant
     workspace: tenant,
     counts,
     data: datasets,
-    exclusions: ["Passwords, authentication tokens, session secrets, payment provider credentials, private payment receipt files/URLs and property Wi-Fi passwords are intentionally excluded."],
+    exclusions: ["Passwords, authentication tokens, session secrets, payment provider credentials, private payment receipt files/URLs, property Wi-Fi passwords, audit IP addresses, user agents and free-form audit metadata are intentionally excluded."],
   };
   const serialized = JSON.stringify(payload, null, 2);
   const bytes = Buffer.byteLength(serialized, "utf8");
