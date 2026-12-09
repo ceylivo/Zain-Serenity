@@ -26,7 +26,7 @@ test("maintainer support summary requires a live grant and exposes read-only agg
   assert.match(route, /grantedToUserId: new mongoose\.Types\.ObjectId\(session\.user\.id\)/);
   assert.match(route, /revokedAt: \{ \$exists: false \}/);
   assert.match(route, /expiresAt: \{ \$gt: new Date\(\) \}/);
-  assert.match(route, /Read-only support session/);
+  assert.match(route, /mode: "read_only"/);
   assert.match(route, /platform\.support_access\.read/);
   assert.doesNotMatch(route, /Booking\.find\(/);
   assert.doesNotMatch(route, /GuestServiceRequest\.find\(/);
@@ -44,6 +44,6 @@ test("support access UI is owner-only and discloses scope, duration and revocati
   assert.match(ui, /Revoke now/);
   assert.match(layout, /href:"\/platform\/support"/);
   assert.match(scopedView, /PlatformSupportGrant\.findOne/);
-  assert.match(scopedView, /mode: "read_only"/);
+  assert.match(scopedView, /Read-only support session/);
   assert.match(scopedView, /platform\.support_access\.read/);
 });
