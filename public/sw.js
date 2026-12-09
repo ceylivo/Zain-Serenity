@@ -1,4 +1,4 @@
-const VERSION = "zain-serenity-pwa-v3";
+const VERSION = "zain-serenity-pwa-v4";
 const STATIC_CACHE = VERSION + "-static";
 const PAGE_CACHE = VERSION + "-public-pages";
 const IMAGE_CACHE = VERSION + "-images";
