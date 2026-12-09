@@ -9,7 +9,7 @@ import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loade
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string };
 type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string; body: string; createdAt: string; readAtGuest?: string | null; readAtStaff?: string | null };
-type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[]; assignedTo?: string | null; internalNotes?: { body: string; createdBy: string; createdAt: string }[]; lastRespondedAt?: string | null };
+type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[]; assignedTo?: string | null; internalNotes?: { body: string; createdBy: string; createdAt: string }[]; lastRespondedAt?: string | null; firstResponseMinutes?: number | null };
 type Assignee = { id: string; name: string; email: string; role: string };
 type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: boolean; canReply: boolean } };
 
@@ -39,6 +39,14 @@ function WorkspaceMessagesContent() {
   const membership = useMemo(() => memberships.find(item => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
   const selected = conversations.find(item => item.id === selectedId) ?? conversations[0];
   const selectedUnreadCount = selected?.unreadCount ?? 0;
+  const firstResponseSamples = conversations.map(item => item.firstResponseMinutes).filter((value): value is number => typeof value === "number");
+  const averageFirstResponseMinutes = firstResponseSamples.length ? Math.round(firstResponseSamples.reduce((sum,value) => sum + value, 0) / firstResponseSamples.length) : null;
+  const quickReplies = [
+    "Thank you for contacting us. We are checking the details and will update you shortly.",
+    "Your booking details are being reviewed. We will confirm the next steps shortly.",
+    "Please share your expected arrival time so our team can prepare for your check-in.",
+    "Thank you for your patience. Please let us know if there is anything else we can help with."
+  ];
   const visible = conversations.filter(item => !query || item.guestName.toLowerCase().includes(query.toLowerCase()) || item.subject.toLowerCase().includes(query.toLowerCase()));
 
   const endpoint = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/messages` : "";
@@ -207,6 +215,7 @@ function WorkspaceMessagesContent() {
         <button type="button" onClick={() => void load()} className="zs-interactive inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm font-semibold"><RefreshCw size={15}/>Refresh</button>
       </div>
     </header>
+    {membership ? <section className="grid gap-3 sm:grid-cols-3"><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Conversations</p><p className="mt-1 text-2xl font-semibold tabular-nums">{conversations.length}</p></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Unread guest messages</p><p className="mt-1 text-2xl font-semibold tabular-nums">{conversations.reduce((sum,item) => sum + item.unreadCount,0)}</p></article><article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><p className="text-xs text-[var(--muted)]">Average first response · loaded threads</p><p className="mt-1 text-2xl font-semibold tabular-nums">{averageFirstResponseMinutes === null ? "—" : averageFirstResponseMinutes < 60 ? `${averageFirstResponseMinutes} min` : `${Math.floor(averageFirstResponseMinutes / 60)}h ${averageFirstResponseMinutes % 60}m`}</p></article></section> : null}
     {error ? <p role="alert" className="rounded-xl border border-rose-300/50 bg-rose-50 p-3 text-sm text-rose-800">{error}</p> : null}
     {notice ? <p role="status" className="rounded-xl border border-emerald-300/50 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}
     {!membership ? <div className="zs-glass rounded-3xl p-8 text-center"><Inbox className="mx-auto text-[var(--accent-strong)]" size={30}/><h2 className="mt-3 text-lg font-semibold">No messaging workspace access</h2><p className="mt-2 text-sm text-[var(--muted)]">Ask your workspace owner to grant a booking or property operations role.</p></div> :
@@ -238,6 +247,7 @@ function WorkspaceMessagesContent() {
             <div className="mb-3 space-y-2">{(selected.internalNotes ?? []).slice(-3).map((note,index) => <div key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><p className="whitespace-pre-wrap text-xs">{note.body}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{new Date(note.createdAt).toLocaleString(locale === "ur" ? "ur-PK" : "en-US")}</p></div>)}</div>
             <div className="flex gap-2"><input value={internalNoteDraft} onChange={event => setInternalNoteDraft(event.target.value)} maxLength={1000} placeholder="Add a private staff note…" className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"/><button type="button" onClick={() => void addInternalNote()} disabled={!internalNoteDraft.trim() || statusBusy} className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">Save note</button></div>
           </div>
+          <div className="border-t border-[var(--border)] px-4 pt-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Quick reply templates</p><div className="flex flex-wrap gap-2">{quickReplies.map((reply,index) => <button key={index} type="button" onClick={() => setDraft(reply)} disabled={selected.status === "closed"} className="rounded-full border border-[var(--border)] px-3 py-1.5 text-[10px] text-[var(--muted)] hover:bg-[var(--surface-muted)]">Template {index + 1}</button>)}</div></div>
           <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-[var(--border)] p-4 sm:p-5"><div className="flex items-end gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2"><textarea value={draft} onChange={event => setDraft(event.target.value)} rows={2} maxLength={2000} placeholder={selected.status === "closed" ? "Reopen this conversation to reply…" : "Write a helpful reply…"} className="max-h-36 min-h-12 flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm outline-none"/><button type="submit" disabled={!draft.trim() || sending || selected.status === "closed"} className="zs-interactive mb-1 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent-strong)] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">{sending ? <Loader2 className="animate-spin" size={15}/> : <Send size={15}/>}Send</button></div><p className="mt-2 text-[10px] text-[var(--muted)]">Keep guest communication on-platform. Never request card details or passwords in messages.</p></form>
         </> : <div className="flex flex-1 flex-col items-center justify-center p-8 text-center"><MessageCircle size={34} className="text-[var(--accent-strong)]"/><h2 className="mt-4 text-lg font-semibold">Your guest conversations</h2><p className="mt-2 max-w-sm text-sm text-[var(--muted)]">New enquiries and guest replies for this property will appear here.</p></div>}
       </section>
