@@ -54,6 +54,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ reque
       ).select("tenantId status").lean();
       if (!record) throw new Error("REQUEST_NOT_PENDING");
       if (decision === "approved") {
+        const tenant = await Tenant.findById(record.tenantId).select("_id").session(dbSession).lean();
+        if (!tenant) throw new Error("TENANT_NOT_FOUND");
         await Tenant.updateOne({ _id: record.tenantId }, { $set: { status: "archived" } }, { session: dbSession });
         await Property.updateMany({ tenantId: record.tenantId }, { $set: { status: "inactive" } }, { session: dbSession });
       }
@@ -67,6 +69,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ reque
     });
   } catch (error) {
     if (error instanceof Error && error.message === "REQUEST_NOT_PENDING") return NextResponse.json({ error: "Deletion request is no longer pending." }, { status: 409 });
+    if (error instanceof Error && error.message === "TENANT_NOT_FOUND") return NextResponse.json({ error: "Workspace no longer exists." }, { status: 404 });
     throw error;
   } finally {
     await dbSession.endSession();
