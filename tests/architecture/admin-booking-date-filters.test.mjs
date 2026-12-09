@@ -18,4 +18,6 @@ test("desktop and mobile booking filters reset pagination and constrain date inp
   assert.ok((page.match(/setRoomFilter\(e\.target\.value\); setCurrentPage\(1\)/g) ?? []).length >= 2);
   assert.ok((page.match(/max=\{endDate \|\| undefined\}/g) ?? []).length === 2);
   assert.ok((page.match(/min=\{startDate \|\| undefined\}/g) ?? []).length === 2);
+  assert.ok((page.match(/aria-label="Search bookings by room or guest"/g) ?? []).length === 2);
+  assert.ok((page.match(/aria-label="Booking status filter"/g) ?? []).length === 2);
 });
