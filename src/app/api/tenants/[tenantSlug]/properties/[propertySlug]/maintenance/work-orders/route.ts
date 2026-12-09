@@ -102,7 +102,7 @@ export async function POST(request: Request, context: Context) {
         physicalRoomId: physicalRoomId ? new mongoose.Types.ObjectId(physicalRoomId) : undefined,
         title, description: description ?? "", category: category as (typeof MAINTENANCE_CATEGORIES)[number],
         estimatedCostMinor, costCurrency, issueFingerprint, repeatIssueCount: priorIssues.length,
-        relatedWorkOrderIds: priorIssues.map((item) => item._id), priority: priority as (typeof MAINTENANCE_PRIORITIES)[number], dueAt,
+        relatedWorkOrderIds: priorIssues.map((item) => item._id), media: [], priority: priority as (typeof MAINTENANCE_PRIORITIES)[number], dueAt,
         assignedTo: assignedTo ? new mongoose.Types.ObjectId(assignedTo) : undefined,
         createdBy: new mongoose.Types.ObjectId(session.user.id),
         statusHistory: [{ status: "open", changedBy: new mongoose.Types.ObjectId(session.user.id), changedAt: new Date(), note: "Work order created" }],
