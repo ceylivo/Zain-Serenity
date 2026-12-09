@@ -46,6 +46,13 @@ export async function GET() {
     Refund.find({ requestedBy: userObjectId, bookingId: { $in: bookingIds } }).select("bookingId paymentId amount currency reason status externalReference reviewNote requestedAt reviewedAt completedAt createdAt updatedAt").sort({ createdAt: -1 }).limit(2000).lean(),
     ConversationMessage.find({ conversationId: { $in: conversationIds }, tenantId: { $exists: true } }).select("conversationId senderRole body createdAt readAtGuest").sort({ createdAt: 1 }).limit(10000).lean(),
   ]);
+  const messagesByConversation = new Map<string, typeof messages>();
+  for (const message of messages) {
+    const key = message.conversationId.toString();
+    const current = messagesByConversation.get(key) ?? [];
+    current.push(message);
+    messagesByConversation.set(key, current);
+  }
   const exportData = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -57,7 +64,7 @@ export async function GET() {
       id: conversation._id.toString(), tenantId: conversation.tenantId.toString(), propertyId: conversation.propertyId.toString(),
       subject: conversation.subject, status: conversation.status, bookingId: conversation.bookingId?.toString() ?? null,
       createdAt: conversation.createdAt, lastMessageAt: conversation.lastMessageAt,
-      messages: messages.filter(message => message.conversationId.toString() === conversation._id.toString()).map(message => ({
+      messages: (messagesByConversation.get(conversation._id.toString()) ?? []).map(message => ({
         senderRole: message.senderRole, body: message.body, createdAt: message.createdAt, readAtGuest: message.readAtGuest ?? null,
       })),
     })),
