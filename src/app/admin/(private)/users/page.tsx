@@ -35,7 +35,7 @@ const StatCard = ({
 }: {
   title: string;
   value: number;
-  icon: any;
+  icon: import("lucide-react").LucideIcon;
   color: string;
   bg: string;
 }) => (
@@ -90,7 +90,7 @@ export default function AdminUsers() {
   };
 
   useEffect(() => {
-    fetchUsers();
+    void Promise.resolve().then(fetchUsers);
   }, []);
 
   // Stats computed from users
@@ -125,14 +125,14 @@ export default function AdminUsers() {
   }, [users, search, roleFilter, verifiedFilter]);
 
   // Role toggle
-  const toggleRole = async (id: string, newRole: string) => {
+  const toggleRole = async (id: string, newRole: UserType["role"]) => {
     await fetch(`/api/admin/users/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role: newRole }),
     });
     setUsers((prev) =>
-      prev.map((u) => (u._id === id ? { ...u, role: newRole as any } : u))
+      prev.map((u) => (u._id === id ? { ...u, role: newRole } : u))
     );
   };
 
