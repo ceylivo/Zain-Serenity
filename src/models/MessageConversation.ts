@@ -12,6 +12,7 @@ export interface IMessageConversation {
   assignedTo?: mongoose.Types.ObjectId;
   internalNotes: { body: string; createdBy: mongoose.Types.ObjectId; createdAt: Date }[];
   lastRespondedAt?: Date;
+  firstStaffResponseAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +29,7 @@ const MessageConversationSchema = new Schema<IMessageConversation>({
   assignedTo: { type: Schema.Types.ObjectId, ref: "User" },
   internalNotes: [{ body: { type: String, required: true, trim: true, maxlength: 1000 }, createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true }, createdAt: { type: Date, required: true, default: Date.now } }],
   lastRespondedAt: { type: Date },
+  firstStaffResponseAt: { type: Date },
 }, { timestamps: true, versionKey: false });
 
 MessageConversationSchema.index({ tenantId: 1, propertyId: 1, lastMessageAt: -1 });
