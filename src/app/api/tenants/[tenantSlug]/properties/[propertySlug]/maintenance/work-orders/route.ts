@@ -42,6 +42,7 @@ export async function GET(_request: Request, context: Context) {
     actualCost: order.actualCostMinor === undefined ? null : fromMinorUnits(order.actualCostMinor, order.costCurrency ?? "PKR"),
     costCurrency: order.costCurrency ?? "PKR", issueFingerprint: order.issueFingerprint, repeatIssueCount: order.repeatIssueCount ?? 0,
     relatedWorkOrderCount: order.relatedWorkOrderIds?.length ?? 0, resolutionNotes: order.resolutionNotes ?? "",
+    media: (order.media ?? []).map((item) => ({ phase: item.phase, url: item.url, mimeType: item.mimeType, sizeBytes: item.sizeBytes, uploadedAt: item.uploadedAt })),
     resolutionApprovedAt: order.resolutionApprovedAt ?? null, priority: order.priority, status: order.status,
     dueAt: order.dueAt ?? null, assignedTo: order.assignedTo?.toString() ?? null,
     createdBy: order.createdBy.toString(), completedAt: order.completedAt ?? null,
