@@ -61,10 +61,10 @@ export async function POST(request: Request) {
   const tenantId = typeof body.tenantId === "string" ? body.tenantId : "";
   const propertyId = typeof body.propertyId === "string" && body.propertyId ? body.propertyId : "";
   const bookingId = typeof body.bookingId === "string" && body.bookingId ? body.bookingId : "";
-  const caseType = String(body.caseType || "");
+  const caseType = String(body.caseType || "") as import("@/models/PlatformTrustCase").PlatformTrustCaseType;
   const subject = typeof body.subject === "string" ? body.subject.trim() : "";
   const summary = typeof body.summary === "string" ? body.summary.trim() : "";
-  const severity = String(body.severity || "medium");
+  const severity = String(body.severity || "medium") as import("@/models/PlatformTrustCase").PlatformTrustCaseSeverity;
   if (!mongoose.isValidObjectId(tenantId)) return fail("Choose a valid workspace.", 422);
   if (propertyId && !mongoose.isValidObjectId(propertyId)) return fail("Invalid property identifier.", 422);
   if (bookingId && !mongoose.isValidObjectId(bookingId)) return fail("Invalid booking identifier.", 422);
