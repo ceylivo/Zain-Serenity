@@ -59,6 +59,9 @@ export async function GET(_request: Request, context: Context) {
     assignedTo: resolved.staff ? conversation.assignedTo?.toString() ?? null : null,
     internalNotes: resolved.staff ? (conversation.internalNotes ?? []).slice(-30).map((note) => ({ body: note.body, createdBy: note.createdBy.toString(), createdAt: note.createdAt })) : [],
     lastRespondedAt: resolved.staff ? conversation.lastRespondedAt ?? null : null,
+    firstResponseMinutes: resolved.staff && conversation.firstStaffResponseAt
+      ? Math.max(0, Math.round((conversation.firstStaffResponseAt.getTime() - conversation.createdAt.getTime()) / 60_000))
+      : null,
     bookingId: conversation.bookingId?.toString() ?? null,
     guestUserId: conversation.guestUserId.toString(),
     guestName: guestNames.get(conversation.guestUserId.toString()) || "Guest",
@@ -145,7 +148,10 @@ export async function POST(request: Request, context: Context) {
       } else {
         conversation.lastMessageAt = new Date();
         conversation.lastMessagePreview = text.slice(0, 180);
-        if (isStaff) conversation.lastRespondedAt = new Date();
+        if (isStaff) {
+          conversation.lastRespondedAt = new Date();
+          conversation.firstStaffResponseAt ??= new Date();
+        }
         await conversation.save({ session: dbSession });
       }
 
