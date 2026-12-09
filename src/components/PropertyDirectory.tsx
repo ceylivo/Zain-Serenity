@@ -107,6 +107,15 @@ export default function PropertyDirectory() {
   stayQuery.set("guests", guests);
   const staySuffix = stayQuery.toString();
   const validDates = !checkIn || !checkOut || checkOut > checkIn;
+  const stayFitScore = (property: Property) => {
+    const availabilityScore = checkIn && checkOut ? (property.availability ? 45 : 0) : 20;
+    const rating = property.ratingSummary?.averageRating ?? 0;
+    const reviewCount = property.ratingSummary?.reviewCount ?? 0;
+    const ratingScore = rating ? Math.round(rating / 5 * 30) : 12;
+    const reviewScore = Math.min(20, Math.round(Math.log2(reviewCount + 1) * 5));
+    const listingScore = property.description.length > 100 ? 5 : 0;
+    return Math.min(100, availabilityScore + ratingScore + reviewScore + listingScore);
+  };
   const visibleProperties = properties;
   const comparisonIds = new Set(comparisonItems.map(item => item.id));
   function toggleComparison(property: Property) {
