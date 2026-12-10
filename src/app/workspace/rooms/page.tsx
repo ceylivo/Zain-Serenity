@@ -87,7 +87,7 @@ export default function RoomsWorkspacePage() {
         if (active) {
           const items = Array.isArray(data) ? data : [];
           setProperties(items);
-          const nextSlug = items.some(item => item.slug === propertySlug) ? propertySlug : items[0]?.slug ?? "";
+          const nextSlug = items[0]?.slug ?? "";
           setPropertySlug(nextSlug);
           setLoading(Boolean(nextSlug));
         }
@@ -99,8 +99,10 @@ export default function RoomsWorkspacePage() {
   useEffect(() => {
     if (!base) return;
     let active = true;
-    void loadRooms().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load rooms."); }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    const timer = window.setTimeout(() => {
+      void loadRooms().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load rooms."); }).finally(() => { if (active) setLoading(false); });
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [base, loadRooms]);
 
   async function createRoomType(event: FormEvent<HTMLFormElement>) {
