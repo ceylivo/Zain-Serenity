@@ -1,6 +1,6 @@
 # Zain Serenity — Product Guide and Route Catalogue
 
-Last reviewed: 2026-12-09. This guide describes the code currently in this repository, not future roadmap promises.
+Last reviewed: 2026-12-10. This guide describes the code currently in this repository, not future roadmap promises.
 
 ## What is Zain Serenity?
 
@@ -162,7 +162,7 @@ There are **75 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/refunds` | Refund approvals and external settlement evidence |
 | `/workspace/payment-settings` | Property payment configuration |
 | `/workspace/invoice-settings` | Owner-only property legal name, tax registration details, jurisdiction, invoice prefix and statement footer configuration; not a compliance certification |
-| `/workspace/messages` | Guest/property-team conversations |
+| `/workspace/messages` | Guest/property-team conversations, response metrics, staff assignment, internal notes and property-scoped saved quick-reply templates managed by owners/managers |
 | `/workspace/guest-requests` | Property-scoped guest service desk and request status management |
 | `/workspace/notifications` | Property-team notification inbox |
 | `/workspace/promotions` | Promotion and coupon management |
