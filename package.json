@@ -48,7 +48,7 @@
     "@cloudflare/vite-plugin": "^2.0.0-rc.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",
-    "@types/nodemailer": "^8.0.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-datepicker": "^7.0.0",
     "@types/react-dom": "^19",
