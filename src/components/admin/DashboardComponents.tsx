@@ -35,8 +35,8 @@ type DashboardRecord = {
   status: string;
   totalPrice?: number;
   createdAt: string;
-  rating?: number;
-  comment?: string;
+  rating: number;
+  comment: string;
 };
 type RoomAvailabilityItem = { roomId: string; roomName: string; status: string; dayStatus?: string[] };
 type RoomRevenueItem = { roomName: string; roomType?: string; thisMonthRevenue: number; lastMonthRevenue: number };
