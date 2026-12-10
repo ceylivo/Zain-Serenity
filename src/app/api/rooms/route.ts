@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
+import type { FilterQuery } from "mongoose";
 import type { IRoom } from "@/models/Room";
 import dbConnect from "@/lib/dbConnect";
 import Room from "@/models/Room";
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   await dbConnect();
 
   // Filter: active + maintenance rooms (inactive excluded)
-  const filter: mongoose.FilterQuery<IRoom> = { status: { $in: ["active", "maintenance"] } };
+  const filter: FilterQuery<IRoom> = { status: { $in: ["active", "maintenance"] } };
   if (featured === "true") {
     filter.isFeatured = true;
   }

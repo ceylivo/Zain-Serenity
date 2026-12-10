@@ -23,8 +23,22 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 
-type DashboardRecord = Record<string, unknown>;
-type RoomAvailabilityItem = { roomId: string; roomName: string; dayStatus?: string[] };
+type DashboardRecord = {
+  _id: string;
+  user?: { name?: string | null };
+  name?: string;
+  email?: string;
+  guestName?: string;
+  roomName: string;
+  checkIn: string;
+  checkOut: string;
+  status: string;
+  totalPrice?: number;
+  createdAt: string;
+  rating?: number;
+  comment?: string;
+};
+type RoomAvailabilityItem = { roomId: string; roomName: string; status: string; dayStatus?: string[] };
 type RoomRevenueItem = { roomName: string; roomType?: string; thisMonthRevenue: number; lastMonthRevenue: number };
 type RevenuePoint = { date: string; total: number };
 type SummaryCardProps = { title: string; value: React.ReactNode; icon: React.ElementType<{ className?: string }>; color: string; bg: string; sub?: string; onClick?: () => void };
