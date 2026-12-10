@@ -1,6 +1,6 @@
 # Zain Serenity — Product Guide and Route Catalogue
 
-Last reviewed: 2026-12-09. This guide describes the code currently in this repository, not future roadmap promises.
+Last reviewed: 2026-12-10. This guide describes the code currently in this repository, not future roadmap promises.
 
 ## What is Zain Serenity?
 
@@ -111,7 +111,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **75 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **76 page entry points** in `src/app` outside `src/app/api` at the 2026-12-10 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
@@ -169,6 +169,7 @@ There are **75 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/reviews` | Review moderation and responses |
 | `/workspace/insights` | Property performance reports |
 | `/workspace/command-center` | Owner/manager revenue signals, profit-leakage exceptions and shift handover |
+| `/workspace/attendance` | Property-timezone staff clock-in/clock-out with server timestamps, one-open-shift protection and owner/manager attendance review |
 | `/workspace/finance` | Manual cashbook, expenses, cashier closing, property-timezone date filters, entry-type/currency summaries, pagination and filtered CSV export |
 | `/workspace/guests` | Property-scoped guest CRM, repeat stays, conversation/review summary and internal notes |
 | `/workspace/property-guide` | Owner/manager editor for Wi-Fi, arrival details, house rules, facilities and local recommendations |
