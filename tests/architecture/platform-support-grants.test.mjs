@@ -14,6 +14,7 @@ test("temporary support grants are owner-issued, maintainer-only, bounded and au
   assert.match(model, /unique: true, partialFilterExpression: \{ revokedAt: \{ \$exists: false \} \}/);
   assert.match(route, /canManagePlatform\(session\.user\)/);
   assert.match(route, /target\.platformRole !== "maintainer"/);
+  assert.match(route, /target\.isVerified !== true/);
   assert.match(route, /durationMinutes < 15 \|\| durationMinutes > 240/);
   assert.match(route, /expiresAt: \{ \$lte: now \}/);
   assert.match(route, /revocationReason: "expired"/);
