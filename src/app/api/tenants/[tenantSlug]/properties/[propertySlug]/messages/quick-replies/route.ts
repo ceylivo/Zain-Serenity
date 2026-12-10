@@ -15,7 +15,8 @@ async function resolve(context: Context) {
   if (!session?.user?.id || !mongoose.isValidObjectId(session.user.id)) return { response: fail("Authentication required.", 401) } as const;
   const { tenantSlug, propertySlug } = await context.params;
   const access = await resolveTenantAccess({ userId: session.user.id, tenantSlug, propertySlug, permission: "message:reply" });
-  if (!access.ok || !access.propertyId) return { response: fail("You do not have access to this property's message templates.", access.reason === "tenant_not_found" || access.reason === "property_not_found" ? 404 : 403) } as const;
+  if (!access.ok) return { response: fail("You do not have access to this property's message templates.", access.reason === "tenant_not_found" || access.reason === "property_not_found" ? 404 : 403) } as const;
+  if (!access.propertyId) return { response: fail("Property not found.", 404) } as const;
   return { session, access } as const;
 }
 export async function GET(_request: Request, context: Context) {
