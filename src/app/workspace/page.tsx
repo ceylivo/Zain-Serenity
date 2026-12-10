@@ -42,14 +42,6 @@ export default function WorkspaceDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const selectedTenant = useMemo(() => memberships.find((item) => item.tenant.slug === tenantSlug), [memberships, tenantSlug]);
-  const selectedProperty = useMemo(() => properties.find((item) => item.slug === propertySlug), [properties, propertySlug]);
-
-  useEffect(() => {
-    if (!selectedProperty) return;
-    try { setDate(dateKeyInTimeZone(selectedProperty.timezone || "UTC")); }
-    catch { setError("This property has an invalid timezone configuration."); }
-  }, [selectedProperty]);
-
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login?callbackUrl=/workspace");
     if (status !== "authenticated") return;
@@ -71,7 +63,7 @@ export default function WorkspaceDashboardPage() {
   }, [status, router]);
 
   useEffect(() => {
-    if (!tenantSlug) { setProperties([]); setPropertySlug(""); return; }
+    if (!tenantSlug) return;
     let active = true;
     void (async () => {
       try {
@@ -81,7 +73,12 @@ export default function WorkspaceDashboardPage() {
         if (active) {
           const items = Array.isArray(body.data) ? body.data : [];
           setProperties(items);
-          setPropertySlug((current) => items.some((item) => item.slug === current) ? current : items[0]?.slug ?? "");
+          const firstProperty = items[0];
+          setPropertySlug(firstProperty?.slug ?? "");
+          if (firstProperty) {
+            try { setDate(dateKeyInTimeZone(firstProperty.timezone || "UTC")); }
+            catch { setError("This property has an invalid timezone configuration."); }
+          }
         }
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load properties."); }
     })();
@@ -101,7 +98,10 @@ export default function WorkspaceDashboardPage() {
     finally { if (showSpinner) setRefreshing(false); }
   }, [tenantSlug, propertySlug, date]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   if (status === "loading" || loading) return <div className="flex min-h-[50vh] items-center justify-center text-slate-500"><Loader2 className="mr-2 animate-spin"/>Loading workspace…</div>;
 
@@ -112,8 +112,8 @@ export default function WorkspaceDashboardPage() {
     </header>
 
     <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
-      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Workspace<select className={field} value={tenantSlug} onChange={(event) => { setData(null); setTenantSlug(event.target.value); }}><option value="">Select workspace</option>{memberships.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label>
-      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Property<select className={field} value={propertySlug} onChange={(event) => { setData(null); setPropertySlug(event.target.value); }}><option value="">Select property</option>{properties.map((item) => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label>
+      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Workspace<select className={field} value={tenantSlug} onChange={(event) => { setData(null); setProperties([]); setPropertySlug(""); setTenantSlug(event.target.value); }}><option value="">Select workspace</option>{memberships.map((item) => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label>
+      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Property<select className={field} value={propertySlug} onChange={(event) => { const nextSlug = event.target.value; setData(null); setPropertySlug(nextSlug); const property = properties.find((item) => item.slug === nextSlug); if (property) { try { setDate(dateKeyInTimeZone(property.timezone || "UTC")); } catch { setError("This property has an invalid timezone configuration."); } } }}><option value="">Select property</option>{properties.map((item) => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label>
       <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Dashboard date<input type="date" className={field} value={date} onChange={(event) => setDate(event.target.value)}/></label>
     </section>
 

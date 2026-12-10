@@ -94,7 +94,7 @@ export default function AdminDashboard() {
   };
 
   const fetchDashboardRef = useRef(fetchDashboard);
-  fetchDashboardRef.current = fetchDashboard;
+  useEffect(() => { fetchDashboardRef.current = fetchDashboard; }, [fetchDashboard]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void fetchDashboardRef.current(); }, 0);
