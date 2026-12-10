@@ -657,6 +657,8 @@ export const localeMessages = {
     "directory.sortReviews": "سب سے زیادہ تصدیق شدہ جائزے",
     "directory.sortPriceLow": "سب سے کم فی رات قیمت",
     "directory.sortPriceHigh": "سب سے زیادہ فی رات قیمت",
+    "directory.sortTotalLow": "پورے قیام کی کم ترین قیمت",
+    "directory.estimatedStayTotal": "قیام کی تخمینی مجموعی قیمت · مقررہ ٹیکس شامل ہیں",
     "directory.sortNewest": "نئی ترین فہرستیں",
     "directory.accommodationType": "رہائش کی قسم",
     "directory.allAccommodationTypes": "تمام اقسام",

@@ -21,7 +21,7 @@ type Property = {
   capacity?: { maxAdults: number; maxChildren: number };
 };
 type ResponseBody = { data?: Property[]; error?: { message?: string }; pagination?: { page: number; pages: number; total: number; searchCapped?: boolean; candidateLimit?: number } };
-type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number; cheapestTotal?: number; currency?: string; searchCapped?: boolean };
+type FlexibleSuggestion = { checkIn: string; checkOut: string; availableProperties: number; cheapestTotal?: number; currency?: string; searchCapped: boolean };
 function shiftDate(value: string, offset: number) { const date = new Date(value + "T00:00:00.000Z"); date.setUTCDate(date.getUTCDate() + offset); return date.toISOString().slice(0, 10); }
 function formatMoney(amount: number, currency: string, locale: "en" | "ur") { try { return new Intl.NumberFormat(locale === "ur" ? "ur-PK" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount); } catch { return `${currency} ${amount.toFixed(0)}`; } }
 

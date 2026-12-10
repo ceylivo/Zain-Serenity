@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       publicId: uploaded.publicId,
       caption,
       category,
-      uploadedBy: auth.session.user.id,
+      uploadedBy: auth.userId,
     });
     await writeAuditLog({
       actorUserId: auth.actorUserId,
