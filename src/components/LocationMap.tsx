@@ -159,7 +159,7 @@ export default function LocationMap() {
                 </span>
               </div>
               <span className="text-xs font-mono text-teal-700/80">
-                19°59'S 57°36'E
+                19°59′S 57°36′E
               </span>
             </div>
           </motion.div>
@@ -221,7 +221,7 @@ export default function LocationMap() {
                 <div>
                   <p className="font-semibold text-gray-900">Coordinates</p>
                   <p className="text-sm font-mono text-teal-700">
-                    19°59'S 57°36'E
+                    19°59′S 57°36′E
                   </p>
                 </div>
               </motion.div>

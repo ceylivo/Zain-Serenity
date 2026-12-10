@@ -98,7 +98,7 @@ export default function NewRoom() {
     }
 
     setUploading(true);
-    let imageUrls: string[] = [];
+    const imageUrls: string[] = [];
 
     try {
       for (const file of files) {
@@ -145,8 +145,8 @@ export default function NewRoom() {
         const errData = await res.json();
         setError(errData.error || "Failed to create room");
       }
-    } catch (err: any) {
-      setError(err.message || "Something went wrong");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setUploading(false);
     }

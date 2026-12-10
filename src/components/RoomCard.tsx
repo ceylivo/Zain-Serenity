@@ -13,6 +13,7 @@ interface RoomProps {
   isFeatured?: boolean;
   isNew?: boolean;
   rating?: number;
+  roomType?: string;
   index?: number;
 }
 
@@ -25,7 +26,7 @@ export default function RoomCard({ room, index = 0 }: { room: RoomProps; index?:
       item_id: room._id,
       item_name: room.name,
       price: room.price,
-      item_category: (room as any).roomType || "room",
+      item_category: room.roomType || "room",
     });
   };
 

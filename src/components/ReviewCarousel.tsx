@@ -314,7 +314,7 @@ export default function ReviewCarousel() {
             transition={{ delay: 0.4, duration: 0.5 }}
             className="text-gray-500 max-w-xl mx-auto text-sm sm:text-base font-light leading-relaxed"
           >
-            Real stories from travellers who experienced Zain's Serenity.
+            Real stories from travellers who experienced Zain&apos;s Serenity.
           </motion.p>
         </motion.div>
 
