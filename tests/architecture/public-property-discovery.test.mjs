@@ -35,5 +35,5 @@ test("tax-inclusive total-stay sorting is currency-scoped, date-bound and global
   assert.match(directory, /item\.startingStayTotal\.amount/);
   assert.match(directory, /directory\.estimatedStayTotal/);
   assert.match(messages, /"directory\.sortTotalLow": "Lowest estimated total stay"/);
-  assert.match(messages, /"directory\.sortTotalLow": "قیام کی کم ترین تخمینی مجموعی قیمت"/);
+  assert.match(messages, /"directory\.sortTotalLow": "پورے قیام کی کم ترین قیمت"/);
 });

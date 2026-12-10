@@ -18,7 +18,7 @@ test("public property discovery counts and paginates before loading related inve
   assert.ok(queryAt >= 0 && relatedAt > queryAt);
   assert.match(route, /\$facet/);
   assert.match(route, /\$skip:checkIn\?0:\(page-1\)\*limit/);
-  assert.match(route, /\$limit:limit/);
+  assert.match(route, /\$limit:checkIn\?500:limit/);
   assert.match(route, /from:Tenant\.collection\.name/);
   assert.doesNotMatch(route, /Tenant\.find\(\{status:"active"\}\)/);
   assert.match(route, /scope:sortBy==="recommended"\?"current_page_candidates":"global_before_pagination"/);
