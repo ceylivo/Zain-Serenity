@@ -50,10 +50,10 @@ export async function POST(request: Request) {
   if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 240) return fail("Support access must last between 15 and 240 minutes.", 422);
   const [tenant, target] = await Promise.all([
     Tenant.findById(tenantId).select("_id name slug status").lean(),
-    User.findById(grantedToUserId).select("_id name email platformRole").lean(),
+    User.findById(grantedToUserId).select("_id name email platformRole isVerified").lean(),
   ]);
   if (!tenant) return fail("Workspace not found.", 404);
-  if (!target || target.platformRole !== "maintainer") return fail("Support access can only be granted to an active platform maintainer account.", 422);
+  if (!target || target.platformRole !== "maintainer" || target.isVerified !== true) return fail("Support access can only be granted to a verified platform maintainer account.", 422);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + durationMinutes * 60_000);
   const dbSession = await mongoose.startSession();
