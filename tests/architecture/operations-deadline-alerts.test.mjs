@@ -28,5 +28,5 @@ test("deadline alerts are idempotent, private and distinguish due-soon from over
   assert.match(route, /type: "system"/);
   assert.match(route, /"Cache-Control": "no-store"/);
   assert.match(route, /DUE_SOON_WINDOW_MS/);
-  assert.match(route, /alertType/);
+  assert.match(route, /alertType/);\n  assert.match(route, /dueSoonAlertedFor/);\n  assert.match(route, /overdueAlertedFor/);
 });
