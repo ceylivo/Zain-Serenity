@@ -28,9 +28,23 @@ type DeadlineCandidate = {
   tenantId: mongoose.Types.ObjectId;
   propertyId: mongoose.Types.ObjectId;
   assignedTo?: mongoose.Types.ObjectId;
-  dueAt?: Date;
+  dueAt: Date;
   title: string;
+  alertType: "due_soon" | "overdue";
 };
+
+function deadlineFilter(now: Date, horizon: Date, statuses: string[]) {
+  return {
+    status: { $in: statuses },
+    dueAt: { $lte: horizon },
+    $expr: {
+      $or: [
+        { $and: [{ $gt: ["$dueAt", now] }, { $ne: ["$dueSoonAlertedFor", "$dueAt"] }] },
+        { $and: [{ $lte: ["$dueAt", now] }, { $ne: ["$overdueAlertedFor", "$dueAt"] }] },
+      ],
+    },
+  };
+}
 
 export async function GET(request: Request) {
   if (!authorized(request)) {
@@ -41,17 +55,17 @@ export async function GET(request: Request) {
   const now = new Date();
   const horizon = new Date(now.getTime() + DUE_SOON_WINDOW_MS);
   const [housekeeping, maintenance] = await Promise.all([
-    HousekeepingTask.find({ status: { $in: ["open", "in_progress"] }, dueAt: { $lte: horizon } })
+    HousekeepingTask.find(deadlineFilter(now, horizon, ["open", "in_progress"]))
       .select("_id tenantId propertyId assignedTo dueAt title")
       .sort({ dueAt: 1, _id: 1 }).limit(BATCH_LIMIT).lean(),
-    MaintenanceWorkOrder.find({ status: { $in: ["open", "in_progress", "blocked"] }, dueAt: { $lte: horizon } })
+    MaintenanceWorkOrder.find(deadlineFilter(now, horizon, ["open", "in_progress", "blocked"]))
       .select("_id tenantId propertyId assignedTo dueAt title")
       .sort({ dueAt: 1, _id: 1 }).limit(BATCH_LIMIT).lean(),
   ]);
 
   const candidates: { kind: "housekeeping" | "maintenance"; item: DeadlineCandidate }[] = [
-    ...housekeeping.map(item => ({ kind: "housekeeping" as const, item })),
-    ...maintenance.map(item => ({ kind: "maintenance" as const, item })),
+    ...housekeeping.map(item => ({ kind: "housekeeping" as const, item: { ...item, alertType: item.dueAt.getTime() < now.getTime() ? "overdue" as const : "due_soon" as const } })),
+    ...maintenance.map(item => ({ kind: "maintenance" as const, item: { ...item, alertType: item.dueAt.getTime() < now.getTime() ? "overdue" as const : "due_soon" as const } })),
   ].filter(entry => mongoose.isValidObjectId(entry.item.tenantId) && mongoose.isValidObjectId(entry.item.propertyId) && entry.item.dueAt instanceof Date && Number.isFinite(entry.item.dueAt.getTime()));
 
   if (!candidates.length) {
@@ -61,39 +75,41 @@ export async function GET(request: Request) {
   const propertyIds = [...new Set(candidates.map(({ item }) => item.propertyId.toString()))].map(id => new mongoose.Types.ObjectId(id));
   const tenantIds = [...new Set(candidates.map(({ item }) => item.tenantId.toString()))].map(id => new mongoose.Types.ObjectId(id));
   const [properties, memberships] = await Promise.all([
-    Property.find({ _id: { $in: propertyIds }, tenantId: { $in: tenantIds }, status: "active" }).select("_id tenantId slug").lean(),
+    Property.find({ _id: { $in: propertyIds }, tenantId: { $in: tenantIds }, status: "active" }).select("_id tenantId").lean(),
     Membership.find({ tenantId: { $in: tenantIds }, status: "active" }).select("tenantId userId role propertyIds").lean(),
   ]);
   const propertyMap = new Map(properties.map(property => [property._id.toString(), property]));
   const operations: Parameters<typeof Notification.bulkWrite>[0] = [];
+  const housekeepingClaims: Parameters<typeof HousekeepingTask.bulkWrite>[0] = [];
+  const maintenanceClaims: Parameters<typeof MaintenanceWorkOrder.bulkWrite>[0] = [];
 
   for (const { kind, item } of candidates) {
     const property = propertyMap.get(item.propertyId.toString());
-    if (!property || property.tenantId.toString() !== item.tenantId.toString() || !item.dueAt) continue;
-    const dueAt = item.dueAt;
-    const overdue = dueAt.getTime() < now.getTime();
-    const alertType = overdue ? "overdue" : "due_soon";
+    if (!property || property.tenantId.toString() !== item.tenantId.toString()) continue;
     const recipientIds = new Set<string>();
 
     for (const member of memberships) {
       if (member.tenantId.toString() !== item.tenantId.toString()) continue;
       const assigned = Boolean(item.assignedTo && member.userId.equals(item.assignedTo));
-      const scoped = member.role === "tenant_owner" || (member.propertyIds ?? []).some(id => id.equals(item.propertyId));
-      if (member.role === "tenant_owner" || (member.role === "property_manager" && scoped) || (assigned && scoped)) {
+      const propertyScoped = (member.propertyIds ?? []).some(id => id.equals(item.propertyId));
+      if (member.role === "tenant_owner" || (member.role === "property_manager" && propertyScoped) || (assigned && propertyScoped)) {
         recipientIds.add(member.userId.toString());
       }
     }
+    if (!recipientIds.size) continue;
+
+    const overdue = item.alertType === "overdue";
+    const alertField = overdue ? "overdueAlertedFor" : "dueSoonAlertedFor";
+    const dedupeKey = `ops-deadline:${kind}:${item._id.toString()}:${item.dueAt.getTime()}:${item.alertType}`;
+    const label = kind === "housekeeping" ? "housekeeping task" : "maintenance work order";
+    const title = overdue ? `Overdue ${label}` : `${label[0].toUpperCase() + label.slice(1)} due soon`;
+    const body = overdue
+      ? `${item.title} is past its due time. Review the task and update its status.`
+      : `${item.title} is due within the next two hours. Review the task and plan the work.`;
+    const href = kind === "housekeeping" ? "/workspace/housekeeping" : "/workspace/maintenance";
 
     for (const recipient of recipientIds) {
       const recipientUserId = new mongoose.Types.ObjectId(recipient);
-      const dedupeKey = `ops-deadline:${kind}:${item._id.toString()}:${dueAt.getTime()}:${alertType}`;
-      const label = kind === "housekeeping" ? "housekeeping task" : "maintenance work order";
-      const title = overdue ? `Overdue ${label}` : `${label[0].toUpperCase() + label.slice(1)} due soon`;
-      const body = overdue
-        ? `${item.title} is past its due time. Review the task and update its status.`
-        : `${item.title} is due within the next two hours. Review the task and plan the work.`;
-      const href = kind === "housekeeping" ? "/workspace/housekeeping" : "/workspace/maintenance";
-
       operations.push({
         updateOne: {
           filter: { tenantId: item.tenantId, propertyId: item.propertyId, recipientUserId, dedupeKey },
@@ -105,16 +121,26 @@ export async function GET(request: Request) {
         },
       });
     }
+
+    const claim = {
+      filter: { _id: item._id, tenantId: item.tenantId, propertyId: item.propertyId, dueAt: item.dueAt, status: { $in: kind === "housekeeping" ? ["open", "in_progress"] : ["open", "in_progress", "blocked"] }, [alertField]: { $ne: item.dueAt } },
+      update: { $set: { [alertField]: item.dueAt } },
+    };
+    if (kind === "housekeeping") housekeepingClaims.push({ updateOne: claim });
+    else maintenanceClaims.push({ updateOne: claim });
   }
 
-  const result = operations.length ? await Notification.bulkWrite(operations, { ordered: false }) : null;
+  if (operations.length) await Notification.bulkWrite(operations, { ordered: false });
+  if (housekeepingClaims.length) await HousekeepingTask.bulkWrite(housekeepingClaims, { ordered: false });
+  if (maintenanceClaims.length) await MaintenanceWorkOrder.bulkWrite(maintenanceClaims, { ordered: false });
+
   return NextResponse.json({
     data: {
       scanned: candidates.length,
       housekeepingScanned: housekeeping.length,
       maintenanceScanned: maintenance.length,
       notificationTargets: operations.length,
-      notificationsUpserted: result?.upsertedCount ?? 0,
+      notificationsUpserted: operations.length,
       batchLimitPerCategory: BATCH_LIMIT,
     },
   }, { headers: { "Cache-Control": "no-store" } });
