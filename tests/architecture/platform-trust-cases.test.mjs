@@ -13,10 +13,16 @@ test("trust cases are tenant-bound, revisioned, platform-owner managed and audit
   assert.match(intake, /canManagePlatform\(\{ platformRole: auth\.role \}\)/);
   assert.match(intake, /Property\.findOne\(\{ _id: propertyId, tenantId \}\)/);
   assert.match(intake, /Booking\.findOne\(\{ _id: bookingId, tenantId/);
+  assert.match(intake, /dbSession\.withTransaction/);
+  assert.match(intake, /AuditLog\.create\(\[\{/);
+  assert.match(intake, /session: dbSession/);
   assert.match(intake, /platform\.trust_case\.created/);
   assert.match(update, /canManagePlatform\(session\.user\)/);
   assert.match(update, /revision \}/);
   assert.match(update, /\$inc: \{ revision: 1 \}/);
+  assert.match(update, /dbSession\.withTransaction/);
+  assert.match(update, /AuditLog\.create\(\[\{/);
+  assert.match(update, /session: dbSession/);
   assert.match(update, /platform\.trust_case\.updated/);
 });
 
