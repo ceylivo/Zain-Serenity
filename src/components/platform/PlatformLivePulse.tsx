@@ -12,7 +12,6 @@ export default function PlatformLivePulse() {
 
   useEffect(() => {
     let active = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
     const load = async () => {
       try {
         const response = await fetch("/api/platform/live", { cache: "no-store" });
@@ -24,8 +23,8 @@ export default function PlatformLivePulse() {
       } finally { if (active) setLoading(false); }
     };
     void load();
-    timer = setInterval(() => void load(), 30_000);
-    return () => { active = false; if (timer) clearInterval(timer); };
+    const timer = setInterval(() => void load(), 30_000);
+    return () => { active = false; clearInterval(timer); };
   }, []);
 
   return <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">

@@ -23,6 +23,14 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 
+type DashboardRecord = Record<string, unknown>;
+type RoomAvailabilityItem = { roomId: string; roomName: string; dayStatus?: string[] };
+type RoomRevenueItem = { roomName: string; roomType?: string; thisMonthRevenue: number; lastMonthRevenue: number };
+type RevenuePoint = { date: string; total: number };
+type SummaryCardProps = { title: string; value: React.ReactNode; icon: React.ElementType<{ className?: string }>; color: string; bg: string; sub?: string; onClick?: () => void };
+type RevenueTooltipProps = { active?: boolean; payload?: Array<{ value?: number | string }>; label?: string };
+type RevenueChartProps = { data: RevenuePoint[]; onRangeChange: (range: string, startDate?: string, endDate?: string) => void; currentRange: string };
+
 export interface DashboardData {
   revenueData: { date: string; total: number }[];
   todayCheckins: number;
@@ -41,21 +49,21 @@ export interface DashboardData {
   availableRooms: number;
   occupancyRate: number;
   pendingBookings: number;
-  recentBookings: any[];
-  upcomingArrivals: any[];
-  roomRevenue: any[];
-  roomAvailability: any[];
+  recentBookings: DashboardRecord[];
+  upcomingArrivals: DashboardRecord[];
+  roomRevenue: RoomRevenueItem[];
+  roomAvailability: RoomAvailabilityItem[];
   lastWeekReviews: number;
-  todayCheckinsList: any[];
-  todayCheckoutsList: any[];
-  todayNewUsersList: any[];
-  todayReviewsList: any[];
-  pendingBookingsList: any[];
-  totalBookingsList: any[];
+  todayCheckinsList: DashboardRecord[];
+  todayCheckoutsList: DashboardRecord[];
+  todayNewUsersList: DashboardRecord[];
+  todayReviewsList: DashboardRecord[];
+  pendingBookingsList: DashboardRecord[];
+  totalBookingsList: DashboardRecord[];
   totalRevenueBreakdown: Record<string, number>;
   totalRevenueBreakdownAll: Record<string, number>;
   totalReviewsCount: number;
-  allReviewsList: any[];
+  allReviewsList: DashboardRecord[];
 }
 
 // ---------- Rating Stars ----------
@@ -74,7 +82,7 @@ export const RatingStars = ({ rating }: { rating: number }) => (
 );
 
 // ---------- Enhanced SummaryCard (Ocean Glass) ----------
-export const SummaryCard = ({ title, value, icon: Icon, color, bg, sub, onClick }: any) => (
+export const SummaryCard = ({ title, value, icon: Icon, color, bg, sub, onClick }: SummaryCardProps) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
@@ -146,7 +154,7 @@ export const StatusBadge = ({ status }: { status: string }) => {
 };
 
 // ---------- Room Availability Grid ----------
-export const RoomAvailabilityGrid = ({ data }: { data: any[] }) => {
+export const RoomAvailabilityGrid = ({ data }: { data: RoomAvailabilityItem[] }) => {
   if (!data || data.length === 0)
     return <p className="text-sm text-slate-500 py-4 text-center">No rooms data.</p>;
 
@@ -219,7 +227,7 @@ export const RoomAvailabilityGrid = ({ data }: { data: any[] }) => {
 };
 
 // ---------- Revenue by Room Type Table ----------
-export const RevenueByRoomTypeChart = ({ data }: { data: any[] }) => {
+export const RevenueByRoomTypeChart = ({ data }: { data: RoomRevenueItem[] }) => {
   if (!data || data.length === 0)
     return <p className="text-sm text-slate-500 py-4 text-center">No revenue data available.</p>;
 
@@ -269,9 +277,9 @@ export const RevenueByRoomTypeChart = ({ data }: { data: any[] }) => {
 };
 
 // ---------- Custom Tooltip for Revenue Chart ----------
-export const CustomTooltip = ({ active, payload, label }: any) => {
+export const CustomTooltip = ({ active, payload, label }: RevenueTooltipProps) => {
   if (active && payload && payload.length) {
-    const date = new Date(label + "T00:00:00");
+    const date = new Date((label ?? "") + "T00:00:00");
     const formatted = date.toLocaleDateString("en-US", {
       weekday: "short",
       month: "short",
@@ -291,7 +299,7 @@ export const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 // ---------- Revenue Chart (Ocean Styled with Area Gradient) ----------
-export const RevenueChart = ({ data, onRangeChange, currentRange }: any) => {
+export const RevenueChart = ({ data, onRangeChange, currentRange }: RevenueChartProps) => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 

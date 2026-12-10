@@ -98,6 +98,19 @@ function AnimatedCounter({
   value: number | string;
   suffix?: string;
 }) {
+  const [displayValue, setDisplayValue] = useState(0);
+
+  useEffect(() => {
+    if (typeof value !== "number") return;
+    const controls = animate(0, value, {
+      duration: 1.2,
+      ease: "easeOut",
+      delay: 0.25,
+      onUpdate: (latest) => setDisplayValue(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [value]);
+
   if (typeof value !== "number") {
     return (
       <motion.span
@@ -110,18 +123,6 @@ function AnimatedCounter({
       </motion.span>
     );
   }
-
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    const controls = animate(0, value, {
-      duration: 1.2,
-      ease: "easeOut",
-      delay: 0.25,
-      onUpdate: (latest) => setDisplayValue(Math.round(latest)),
-    });
-    return () => controls.stop();
-  }, [value]);
 
   return (
     <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

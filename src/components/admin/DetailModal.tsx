@@ -7,8 +7,8 @@ interface DetailModalProps {
   onClose: () => void;
   title: string;
   columns: { key: string; label: string }[];
-  data: Record<string, any>[];
-  renderCell?: (item: any, columnKey: string) => React.ReactNode;
+  data: Record<string, unknown>[];
+  renderCell?: (item: Record<string, unknown>, columnKey: string) => React.ReactNode;
 }
 
 export default function DetailModal({
@@ -93,7 +93,7 @@ export default function DetailModal({
                               key={col.key}
                               className="px-4 sm:px-5 py-3 text-slate-700 whitespace-nowrap"
                             >
-                              {renderCell ? renderCell(item, col.key) : item[col.key]}
+                              {renderCell ? renderCell(item, col.key) : item[col.key] == null ? "—" : typeof item[col.key] === "string" || typeof item[col.key] === "number" ? item[col.key] as string | number : JSON.stringify(item[col.key])}
                             </td>
                           ))}
                         </motion.tr>

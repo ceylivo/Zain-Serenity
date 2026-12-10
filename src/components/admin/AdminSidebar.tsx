@@ -65,7 +65,7 @@ export default function AdminSidebar({
             <span className="absolute -bottom-1 -right-1 w-2 h-2 bg-sky-400 rounded-full animate-ping" />
           </motion.div>
           <span className="text-xl font-bold bg-gradient-to-r from-sky-800 to-sky-500 bg-clip-text text-transparent">
-            Zain's Serenity
+            Zain&apos;s Serenity
           </span>
         </Link>
         <button
