@@ -170,7 +170,8 @@ function WorkspaceMessagesContent() {
   }, [endpoint, t]);
 
   useEffect(() => {
-    void loadQuickReplyTemplates();
+    const timer = window.setTimeout(() => { void loadQuickReplyTemplates(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadQuickReplyTemplates]);
 
   useEffect(() => {
