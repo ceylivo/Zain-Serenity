@@ -22,8 +22,10 @@ test("scheduled operations deadline alerts are authenticated, bounded and tenant
   assert.match(route, /property\.tenantId\.toString\(\) !== item\.tenantId\.toString\(\)/);
   assert.match(housekeeping, /dueSoonAlertedFor/);
   assert.match(housekeeping, /overdueAlertedFor/);
+  assert.match(housekeeping, /index\(\{ status: 1, dueAt: 1, _id: 1 \}\)/);
   assert.match(maintenance, /dueSoonAlertedFor/);
   assert.match(maintenance, /overdueAlertedFor/);
+  assert.match(maintenance, /index\(\{ status: 1, dueAt: 1, _id: 1 \}\)/);
 });
 
 test("deadline alerts are idempotent, private and distinguish due-soon from overdue", async () => {
