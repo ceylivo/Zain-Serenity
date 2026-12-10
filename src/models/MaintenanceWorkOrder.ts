@@ -26,6 +26,8 @@ export interface IMaintenanceWorkOrder {
   priority: MaintenancePriority;
   status: MaintenanceStatus;
   dueAt?: Date;
+  dueSoonAlertedFor?: Date;
+  overdueAlertedFor?: Date;
   assignedTo?: mongoose.Types.ObjectId;
   createdBy: mongoose.Types.ObjectId;
   completedAt?: Date;
@@ -54,6 +56,8 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
   priority: { type: String, enum: MAINTENANCE_PRIORITIES, default: "normal", required: true },
   status: { type: String, enum: MAINTENANCE_STATUSES, default: "open", required: true, index: true },
   dueAt: { type: Date },
+  dueSoonAlertedFor: { type: Date },
+  overdueAlertedFor: { type: Date },
   assignedTo: { type: Schema.Types.ObjectId, ref: "User" },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   completedAt: { type: Date },
@@ -61,6 +65,7 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
 }, { timestamps: true, versionKey: false });
 
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, status: 1, priority: 1, dueAt: 1 });
+MaintenanceWorkOrderSchema.index({ status: 1, dueAt: 1, _id: 1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, createdAt: -1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, dueAt: 1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, issueFingerprint: 1, createdAt: -1 });

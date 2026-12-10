@@ -12,6 +12,8 @@ export interface IHousekeepingTask {
   status: HousekeepingTaskStatus;
   assignedTo?: mongoose.Types.ObjectId;
   dueAt?: Date;
+  dueSoonAlertedFor?: Date;
+  overdueAlertedFor?: Date;
   createdBy: mongoose.Types.ObjectId;
   completedAt?: Date;
   inspectionChecklist: { title: string; checked: boolean; checkedBy?: mongoose.Types.ObjectId; checkedAt?: Date }[];
@@ -32,6 +34,8 @@ const HousekeepingTaskSchema = new Schema<IHousekeepingTask>({
   status: { type: String, enum: HOUSEKEEPING_TASK_STATUSES, default: "open", required: true, index: true },
   assignedTo: { type: Schema.Types.ObjectId, ref: "User" },
   dueAt: { type: Date },
+  dueSoonAlertedFor: { type: Date },
+  overdueAlertedFor: { type: Date },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   completedAt: { type: Date },
   inspectionChecklist: [{ title: { type: String, required: true, trim: true, maxlength: 120 }, checked: { type: Boolean, default: false }, checkedBy: { type: Schema.Types.ObjectId, ref: "User" }, checkedAt: { type: Date } }],
@@ -42,6 +46,7 @@ const HousekeepingTaskSchema = new Schema<IHousekeepingTask>({
 }, { timestamps: true, versionKey: false });
 
 HousekeepingTaskSchema.index({ tenantId: 1, propertyId: 1, status: 1, dueAt: 1 });
+HousekeepingTaskSchema.index({ status: 1, dueAt: 1, _id: 1 });
 HousekeepingTaskSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, createdAt: -1 });
 HousekeepingTaskSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, dueAt: 1 });
 HousekeepingTaskSchema.index({ tenantId: 1, propertyId: 1, assignedTo: 1, status: 1 });
