@@ -160,7 +160,7 @@ export default function AdminSidebar({
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-64 flex-shrink-0 h-screen sticky top-0">
-        <SidebarContent />
+        <SidebarContent pathname={pathname} closeSidebar={closeSidebar} />
       </aside>
     </>
   );
