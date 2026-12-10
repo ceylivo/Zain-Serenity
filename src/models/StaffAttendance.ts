@@ -13,7 +13,7 @@ const StaffAttendanceSchema = new Schema<IStaffAttendance>({
   shiftDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
   timezone: { type: String, required: true, maxlength: 80 },
   clockInAt: { type: Date, required: true, immutable: true },
-  clockOutAt: { type: Date }, durationMinutes: { type: Number, min: 0, max: 1440 },
+  clockOutAt: { type: Date }, durationMinutes: { type: Number, min: 0 },
   clockInNote: { type: String, trim: true, maxlength: 300, default: "" },
   clockOutNote: { type: String, trim: true, maxlength: 300, default: "" },
   status: { type: String, enum: ["open", "closed"], required: true, default: "open" },
