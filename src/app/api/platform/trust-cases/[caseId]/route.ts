@@ -44,8 +44,38 @@ export async function PATCH(request: Request, context: { params: Promise<{ caseI
   if (assignedToUserId !== undefined) set.assignedToUserId = assignedToUserId ? new mongoose.Types.ObjectId(assignedToUserId) : null;
   const update: Record<string, unknown> = { $set: set, $inc: { revision: 1 } };
   if (note) update.$push = { internalNotes: { body: note, actorId: new mongoose.Types.ObjectId(session.user.id), createdAt: now } };
-  const record = await PlatformTrustCase.findOneAndUpdate({ _id: caseId, revision }, update, { new: true }).select("tenantId propertyId caseType subject status severity assignedToUserId revision resolvedAt").lean();
-  if (!record) return NextResponse.json({ error: "Trust case changed elsewhere or was not found. Refresh and retry." }, { status: 409 });
-  await AuditLog.create({ actorUserId: new mongoose.Types.ObjectId(session.user.id), tenantId: record.tenantId, propertyId: record.propertyId, action: "platform.trust_case.updated", resourceType: "platform_trust_case", resourceId: caseId, outcome: "success", metadata: { status: record.status, severity: record.severity, revision: record.revision, hasInternalNote: Boolean(note) } });
-  return NextResponse.json({ data: record }, { headers: { "Cache-Control": "no-store" } });
+  const dbSession = await mongoose.startSession();
+  let updated: Record<string, unknown> | null = null;
+  try {
+    await dbSession.withTransaction(async () => {
+      const record = await PlatformTrustCase.findOneAndUpdate(
+        { _id: caseId, revision },
+        update,
+        { new: true, session: dbSession },
+      ).select("tenantId propertyId caseType subject status severity assignedToUserId revision resolvedAt").lean();
+      if (!record) throw new Error("TRUST_CASE_CONFLICT");
+      await AuditLog.create([{
+        actorUserId: new mongoose.Types.ObjectId(session.user.id),
+        tenantId: record.tenantId,
+        propertyId: record.propertyId,
+        action: "platform.trust_case.updated",
+        resourceType: "platform_trust_case",
+        resourceId: caseId,
+        outcome: "success",
+        metadata: { status: record.status, severity: record.severity, revision: record.revision, hasInternalNote: Boolean(note) },
+      }], { session: dbSession });
+      updated = record as unknown as Record<string, unknown>;
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
+  } catch (error) {
+    if (error instanceof Error && error.message === "TRUST_CASE_CONFLICT") {
+      return NextResponse.json({ error: "Trust case changed elsewhere or was not found. Refresh and retry." }, { status: 409 });
+    }
+    console.error("Platform trust case update failed", error);
+    return NextResponse.json({ error: "Trust case and audit record could not be updated atomically." }, { status: 503 });
+  } finally {
+    await dbSession.endSession();
+  }
+  const result = updated as Record<string, unknown> | null;
+  if (!result) return NextResponse.json({ error: "Trust case update returned no result." }, { status: 503 });
+  return NextResponse.json({ data: result }, { headers: { "Cache-Control": "no-store" } });
 }
