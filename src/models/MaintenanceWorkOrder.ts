@@ -65,6 +65,7 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
 }, { timestamps: true, versionKey: false });
 
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, status: 1, priority: 1, dueAt: 1 });
+MaintenanceWorkOrderSchema.index({ status: 1, dueAt: 1, _id: 1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, createdAt: -1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, physicalRoomId: 1, dueAt: 1 });
 MaintenanceWorkOrderSchema.index({ tenantId: 1, propertyId: 1, issueFingerprint: 1, createdAt: -1 });
