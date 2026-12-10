@@ -33,7 +33,7 @@ type DeadlineCandidate = {
   alertType: "due_soon" | "overdue";
 };
 
-function deadlineFilter(now: Date, horizon: Date, statuses: string[]) {
+function deadlineFilter<T extends "open" | "in_progress" | "blocked">(now: Date, horizon: Date, statuses: T[]) {
   return {
     status: { $in: statuses },
     dueAt: { $lte: horizon },
@@ -102,13 +102,12 @@ export async function GET(request: Request) {
         recipientIds.add(member.userId.toString());
       }
     }
-    if (!recipientIds.size) continue;
+
 
     const overdue = item.alertType === "overdue";
-    const alertField = overdue ? "overdueAlertedFor" : "dueSoonAlertedFor";
     const dedupeKey = `ops-deadline:${kind}:${item._id.toString()}:${item.dueAt.getTime()}:${item.alertType}`;
     const label = kind === "housekeeping" ? "housekeeping task" : "maintenance work order";
-    const title = overdue ? `Overdue ${label}` : `${label[0].toUpperCase() + label.slice(1)} due soon`;
+    const title = overdue ? `Overdue ${label}` : `${label.charAt(0).toUpperCase() + label.slice(1)} due soon`;
     const body = overdue
       ? `${item.title} is past its due time. Review the task and update its status.`
       : `${item.title} is due within the next two hours. Review the task and plan the work.`;
@@ -128,12 +127,15 @@ export async function GET(request: Request) {
       });
     }
 
-    const claim = {
-      filter: { _id: item._id, tenantId: item.tenantId, propertyId: item.propertyId, dueAt: item.dueAt, status: { $in: kind === "housekeeping" ? ["open", "in_progress"] : ["open", "in_progress", "blocked"] }, [alertField]: { $ne: item.dueAt } },
-      update: { $set: { [alertField]: item.dueAt } },
-    };
-    if (kind === "housekeeping") housekeepingClaims.push({ updateOne: claim });
-    else maintenanceClaims.push({ updateOne: claim });
+    if (kind === "housekeeping") {
+      const filter = { _id: item._id, tenantId: item.tenantId, propertyId: item.propertyId, dueAt: item.dueAt, status: { $in: ["open", "in_progress"] as const } };
+      if (overdue) housekeepingClaims.push({ updateOne: { filter: { ...filter, overdueAlertedFor: { $ne: item.dueAt } }, update: { $set: { overdueAlertedFor: item.dueAt } } } });
+      else housekeepingClaims.push({ updateOne: { filter: { ...filter, dueSoonAlertedFor: { $ne: item.dueAt } }, update: { $set: { dueSoonAlertedFor: item.dueAt } } } });
+    } else {
+      const filter = { _id: item._id, tenantId: item.tenantId, propertyId: item.propertyId, dueAt: item.dueAt, status: { $in: ["open", "in_progress", "blocked"] as const } };
+      if (overdue) maintenanceClaims.push({ updateOne: { filter: { ...filter, overdueAlertedFor: { $ne: item.dueAt } }, update: { $set: { overdueAlertedFor: item.dueAt } } } });
+      else maintenanceClaims.push({ updateOne: { filter: { ...filter, dueSoonAlertedFor: { $ne: item.dueAt } }, update: { $set: { dueSoonAlertedFor: item.dueAt } } } });
+    }
   }
 
   const notificationResult = operations.length ? await Notification.bulkWrite(operations, { ordered: false }) : null;
