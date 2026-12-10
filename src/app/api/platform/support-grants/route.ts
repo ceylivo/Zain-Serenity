@@ -55,26 +55,60 @@ export async function POST(request: Request) {
   if (!tenant) return fail("Workspace not found.", 404);
   if (!target || target.platformRole !== "maintainer") return fail("Support access can only be granted to an active platform maintainer account.", 422);
   const now = new Date();
-  await PlatformSupportGrant.updateMany({ tenantId, grantedToUserId, revokedAt: { $exists: false }, expiresAt: { $lte: now } }, { $set: { revokedAt: now, revocationReason: "expired" } });
   const expiresAt = new Date(now.getTime() + durationMinutes * 60_000);
-  const active = await PlatformSupportGrant.findOne({ tenantId, grantedToUserId, revokedAt: { $exists: false }, expiresAt: { $gt: now } }).select("_id").lean();
-  if (active) return fail("This maintainer already has active support access for the workspace.", 409);
-  const grant = await PlatformSupportGrant.create({
-    tenantId: new mongoose.Types.ObjectId(tenantId),
-    grantedToUserId: new mongoose.Types.ObjectId(grantedToUserId),
-    grantedByUserId: auth.userId,
-    reason,
-    expiresAt,
-  }).catch((error: unknown) => {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) return null;
-    throw error;
-  });
-  if (!grant) return fail("This maintainer already has active support access for the workspace.", 409);
-  await AuditLog.create({
-    actorUserId: auth.userId, tenantId: new mongoose.Types.ObjectId(tenantId),
-    action: "platform.support_access.granted", resourceType: "platform_support_grant",
-    resourceId: grant._id.toString(), outcome: "success",
-    metadata: { grantedToUserId, durationMinutes, reason },
-  });
-  return NextResponse.json({ data: { id: grant._id.toString(), tenant: { name: tenant.name, slug: tenant.slug }, grantedTo: { id: target._id.toString(), name: target.name, email: target.email }, expiresAt, createdAt: grant.createdAt } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  const dbSession = await mongoose.startSession();
+  let created: { _id: mongoose.Types.ObjectId; createdAt: Date } | null = null;
+  try {
+    await dbSession.withTransaction(async () => {
+      await PlatformSupportGrant.updateMany(
+        { tenantId, grantedToUserId, revokedAt: { $exists: false }, expiresAt: { $lte: now } },
+        { $set: { revokedAt: now, revocationReason: "expired" } },
+        { session: dbSession },
+      );
+      const active = await PlatformSupportGrant.findOne({
+        tenantId, grantedToUserId, revokedAt: { $exists: false }, expiresAt: { $gt: now },
+      }).select("_id").session(dbSession).lean();
+      if (active) throw new Error("ACTIVE_SUPPORT_GRANT");
+
+      const [grant] = await PlatformSupportGrant.create([{
+        tenantId: new mongoose.Types.ObjectId(tenantId),
+        grantedToUserId: new mongoose.Types.ObjectId(grantedToUserId),
+        grantedByUserId: auth.userId,
+        reason,
+        expiresAt,
+      }], { session: dbSession });
+      await AuditLog.create([{
+        actorUserId: auth.userId,
+        tenantId: new mongoose.Types.ObjectId(tenantId),
+        action: "platform.support_access.granted",
+        resourceType: "platform_support_grant",
+        resourceId: grant._id.toString(),
+        outcome: "success",
+        metadata: { grantedToUserId, durationMinutes, reason },
+      }], { session: dbSession });
+      created = { _id: grant._id, createdAt: grant.createdAt };
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
+  } catch (error) {
+    if (error instanceof Error && error.message === "ACTIVE_SUPPORT_GRANT") {
+      return fail("This maintainer already has active support access for the workspace.", 409);
+    }
+    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
+      return fail("This maintainer already has active support access for the workspace.", 409);
+    }
+    console.error("Support grant creation failed", error);
+    return fail("Support access and its audit record could not be created atomically.", 503);
+  } finally {
+    await dbSession.endSession();
+  }
+  const result = created as { _id: mongoose.Types.ObjectId; createdAt: Date } | null;
+  if (!result) return fail("Support grant creation returned no result.", 503);
+  return NextResponse.json({
+    data: {
+      id: result._id.toString(),
+      tenant: { name: tenant.name, slug: tenant.slug },
+      grantedTo: { id: target._id.toString(), name: target.name, email: target.email },
+      expiresAt,
+      createdAt: result.createdAt,
+    },
+  }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
