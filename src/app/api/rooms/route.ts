@@ -17,13 +17,11 @@ export async function GET(req: Request) {
   await dbConnect();
 
   // Filter: active + maintenance rooms (inactive excluded)
-  const filter = { status: { $in: ["active", "maintenance"] } };
-  if (featured === "true") {
-    filter.isFeatured = true;
-  }
-
   type RoomRow = Pick<IRoom, "status" | "isFeatured" | "isNewRoom" | "createdAt" | "rating"> & { _id: mongoose.Types.ObjectId };
-  let rooms = await Room.find(filter).lean() as unknown as RoomRow[];
+  let rooms = await Room.find({
+    status: { $in: ["active", "maintenance"] },
+    ...(featured === "true" ? { isFeatured: true } : {}),
+  }).lean() as unknown as RoomRow[];
 
   // If dates provided, filter out booked rooms
   if (checkIn && checkOut) {
