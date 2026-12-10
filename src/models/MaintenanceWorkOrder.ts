@@ -26,6 +26,8 @@ export interface IMaintenanceWorkOrder {
   priority: MaintenancePriority;
   status: MaintenanceStatus;
   dueAt?: Date;
+  dueSoonAlertedFor?: Date;
+  overdueAlertedFor?: Date;
   assignedTo?: mongoose.Types.ObjectId;
   createdBy: mongoose.Types.ObjectId;
   completedAt?: Date;
@@ -54,6 +56,8 @@ const MaintenanceWorkOrderSchema = new Schema<IMaintenanceWorkOrder>({
   priority: { type: String, enum: MAINTENANCE_PRIORITIES, default: "normal", required: true },
   status: { type: String, enum: MAINTENANCE_STATUSES, default: "open", required: true, index: true },
   dueAt: { type: Date },
+  dueSoonAlertedFor: { type: Date },
+  overdueAlertedFor: { type: Date },
   assignedTo: { type: Schema.Types.ObjectId, ref: "User" },
   createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   completedAt: { type: Date },
