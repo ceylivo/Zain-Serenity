@@ -27,7 +27,7 @@ test("finance filters use property-local calendar boundaries and validate all qu
   assert.match(page, /properties\.find\(item => item\.slug === propertySlug\)\?\.currency/);
   assert.match(page, /filterCurrencies\.map/);
   assert.match(page, /getDateKeyInTimeZone\(new Date\(\), selectedProperty\.timezone \|\| "UTC"\)/);
-  assert.match(page, /setShiftDate\(getDateKeyInTimeZone\(new Date\(\), selectedProperty\.timezone\)\)/);
+  assert.match(page, /setShiftDate\(getDateKeyInTimeZone\(new Date\(\), selectedProperty\.timezone \|\| "UTC"\)\)/);
 });
 
 test("finance CSV export respects filters, refuses truncation and prevents spreadsheet formula injection", async () => {
