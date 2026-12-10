@@ -65,7 +65,7 @@ export async function GET(request: Request) {
     Membership.find({ tenantId: { $in: tenantIds }, status: "active" }).select("tenantId userId role propertyIds").lean(),
   ]);
   const propertyMap = new Map(properties.map(property => [property._id.toString(), property]));
-  const operations = [];
+  const operations: Parameters<typeof Notification.bulkWrite>[0] = [];
 
   for (const { kind, item } of candidates) {
     const property = propertyMap.get(item.propertyId.toString());
@@ -92,9 +92,7 @@ export async function GET(request: Request) {
       const body = overdue
         ? `${item.title} is past its due time. Review the task and update its status.`
         : `${item.title} is due within the next two hours. Review the task and plan the work.`;
-      const href = kind === "housekeeping"
-        ? `/workspace/housekeeping?tenantSlug=${encodeURIComponent(property.tenantId.toString())}&propertySlug=${encodeURIComponent(property.slug)}`
-        : `/workspace/maintenance?tenantSlug=${encodeURIComponent(property.tenantId.toString())}&propertySlug=${encodeURIComponent(property.slug)}`;
+      const href = kind === "housekeeping" ? "/workspace/housekeeping" : "/workspace/maintenance";
 
       operations.push({
         updateOne: {
@@ -109,14 +107,14 @@ export async function GET(request: Request) {
     }
   }
 
-  if (operations.length) await Notification.bulkWrite(operations, { ordered: false });
+  const result = operations.length ? await Notification.bulkWrite(operations, { ordered: false }) : null;
   return NextResponse.json({
     data: {
       scanned: candidates.length,
       housekeepingScanned: housekeeping.length,
       maintenanceScanned: maintenance.length,
       notificationTargets: operations.length,
-      notificationsUpserted: operations.length,
+      notificationsUpserted: result?.upsertedCount ?? 0,
       batchLimitPerCategory: BATCH_LIMIT,
     },
   }, { headers: { "Cache-Control": "no-store" } });
