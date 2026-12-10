@@ -34,8 +34,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ caseI
   if (status === undefined && severity === undefined && assignedToUserId === undefined && !note) return NextResponse.json({ error: "Provide at least one case update." }, { status: 422 });
   await dbConnect();
   if (assignedToUserId) {
-    const assignee = await User.findById(assignedToUserId).select("platformRole").lean();
-    if (!assignee || !["owner", "maintainer"].includes(assignee.platformRole ?? "")) return NextResponse.json({ error: "Assignee must be a platform owner or maintainer." }, { status: 422 });
+    const assignee = await User.findById(assignedToUserId).select("platformRole isVerified").lean();
+    if (!assignee || assignee.isVerified !== true || !["owner", "maintainer"].includes(assignee.platformRole ?? "")) return NextResponse.json({ error: "Assignee must be a platform owner or maintainer." }, { status: 422 });
   }
   const now = new Date();
   const set: Record<string, unknown> = { updatedBy: new mongoose.Types.ObjectId(session.user.id) };
