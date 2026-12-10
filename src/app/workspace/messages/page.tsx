@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/components/LocaleProvider";
-import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loader2 } from "lucide-react";
+import { Inbox, MessageCircle, Send, RefreshCw, Search, UserRound, Clock3, Loader2, Plus, Pencil, Archive } from "lucide-react";
 
 type Membership = { id: string; role: string; tenant: { name: string; slug: string } };
 type Property = { _id: string; name: string; slug: string };
@@ -12,6 +12,7 @@ type Message = { id: string; senderRole: "guest" | "staff"; senderUserId: string
 type MessageMetrics = { days: number; sampleSize: number; averageMinutes: number | null; medianMinutes: number | null; withinOneHourPercent: number | null; daily: { date: string; count: number; averageMinutes: number }[] };
 type Conversation = { id: string; subject: string; status: "open" | "closed"; bookingId: string | null; guestUserId: string; guestName: string; lastMessageAt: string; unreadCount: number; messages: Message[]; assignedTo?: string | null; internalNotes?: { body: string; createdBy: string; createdAt: string }[]; lastRespondedAt?: string | null; firstResponseMinutes?: number | null };
 type Assignee = { id: string; name: string; email: string; role: string };
+type QuickReplyTemplate = { _id: string; title: string; body: string; updatedAt: string };
 type Api<T> = { data?: T; error?: { message?: string }; capabilities?: { staff: boolean; canReply: boolean } };
 
 function WorkspaceMessagesContent() {
@@ -25,6 +26,12 @@ function WorkspaceMessagesContent() {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [assignees, setAssignees] = useState<Assignee[]>([]);
+  const [quickReplyTemplates, setQuickReplyTemplates] = useState<QuickReplyTemplate[]>([]);
+  const [templateTitle, setTemplateTitle] = useState("");
+  const [templateBody, setTemplateBody] = useState("");
+  const [editingTemplateId, setEditingTemplateId] = useState("");
+  const [editingTemplateUpdatedAt, setEditingTemplateUpdatedAt] = useState("");
+  const [templateBusy, setTemplateBusy] = useState(false);
   const [internalNoteDraft, setInternalNoteDraft] = useState("");
   const [tenantSlug, setTenantSlug] = useState("");
   const [propertySlug, setPropertySlug] = useState("");
@@ -44,11 +51,13 @@ function WorkspaceMessagesContent() {
   const averageResponse = metrics?.averageMinutes ?? null;
   const withinHour = metrics?.withinOneHourPercent ?? null;
   const quickReplies = [
-    "Thank you for contacting us. We are checking the details and will update you shortly.",
-    "Your booking details are being reviewed. We will confirm the next steps shortly.",
-    "Please share your expected arrival time so our team can prepare for your check-in.",
-    "Thank you for your patience. Please let us know if there is anything else we can help with."
+    { id: "default-1", title: "Acknowledgement", body: "Thank you for contacting us. We are checking the details and will update you shortly." },
+    { id: "default-2", title: "Booking review", body: "Your booking details are being reviewed. We will confirm the next steps shortly." },
+    { id: "default-3", title: "Arrival time", body: "Please share your expected arrival time so our team can prepare for your check-in." },
+    { id: "default-4", title: "Follow-up", body: "Thank you for your patience. Please let us know if there is anything else we can help with." },
+    ...quickReplyTemplates.map(item => ({ id: item._id, title: item.title, body: item.body })),
   ];
+  const canManageTemplates = membership?.role === "tenant_owner" || membership?.role === "property_manager";
   const visible = conversations.filter(item => !query || item.guestName.toLowerCase().includes(query.toLowerCase()) || item.subject.toLowerCase().includes(query.toLowerCase()));
 
   const endpoint = tenantSlug && propertySlug ? `/api/tenants/${encodeURIComponent(tenantSlug)}/properties/${encodeURIComponent(propertySlug)}/messages` : "";
@@ -148,6 +157,23 @@ function WorkspaceMessagesContent() {
     })();
     return () => { active = false; };
   }, [endpoint, requestedConversationId]);
+  const loadQuickReplyTemplates = useCallback(async () => {
+    if (!endpoint) return;
+    try {
+      const response = await fetch(endpoint + "/quick-replies", { cache: "no-store" });
+      const body = await response.json() as Api<QuickReplyTemplate[]>;
+      if (!response.ok) throw new Error(body.error?.message || t("messages.templateLoadError"));
+      setQuickReplyTemplates(Array.isArray(body.data) ? body.data : []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("messages.templateLoadError"));
+    }
+  }, [endpoint, t]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadQuickReplyTemplates(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadQuickReplyTemplates]);
+
   useEffect(() => {
     if (!endpoint || !selectedId || selectedUnreadCount === 0) return;
     let active = true;
@@ -168,6 +194,51 @@ function WorkspaceMessagesContent() {
     return () => { active = false; };
   }, [endpoint, selectedId, selectedUnreadCount]);
   useEffect(() => { if (!endpoint) return; const timer = window.setInterval(() => void load(), 20000); return () => window.clearInterval(timer); }, [endpoint, load]);
+
+  async function saveQuickReplyTemplate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!endpoint || !canManageTemplates || templateBusy || !templateTitle.trim() || !templateBody.trim()) return;
+    setTemplateBusy(true); setError(""); setNotice("");
+    try {
+      const editing = Boolean(editingTemplateId);
+      const response = await fetch(endpoint + "/quick-replies", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(editing ? { id: editingTemplateId, updatedAt: editingTemplateUpdatedAt } : {}),
+          title: templateTitle.trim(), body: templateBody.trim(),
+        }),
+      });
+      const body = await response.json() as Api<QuickReplyTemplate>;
+      if (!response.ok) throw new Error(body.error?.message || "Template could not be saved.");
+      setTemplateTitle(""); setTemplateBody(""); setEditingTemplateId(""); setEditingTemplateUpdatedAt("");
+      setNotice(t("messages.templateSaved"));
+      await loadQuickReplyTemplates();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Template could not be saved."); }
+    finally { setTemplateBusy(false); }
+  }
+
+  async function archiveQuickReplyTemplate(item: QuickReplyTemplate) {
+    if (!endpoint || !canManageTemplates || templateBusy) return;
+    setTemplateBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(endpoint + "/quick-replies", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item._id, updatedAt: item.updatedAt, active: false }),
+      });
+      const body = await response.json() as Api<QuickReplyTemplate>;
+      if (!response.ok) throw new Error(body.error?.message || "Template could not be archived.");
+      if (editingTemplateId === item._id) { setTemplateTitle(""); setTemplateBody(""); setEditingTemplateId(""); setEditingTemplateUpdatedAt(""); }
+      setNotice(t("messages.templateArchived"));
+      await loadQuickReplyTemplates();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Template could not be archived."); }
+    finally { setTemplateBusy(false); }
+  }
+
+  function editQuickReplyTemplate(item: QuickReplyTemplate) {
+    setEditingTemplateId(item._id); setEditingTemplateUpdatedAt(item.updatedAt);
+    setTemplateTitle(item.title); setTemplateBody(item.body);
+  }
 
   async function send() {
     if (!selected || selected.status === "closed" || !draft.trim() || sending) return;
@@ -264,7 +335,20 @@ function WorkspaceMessagesContent() {
             <div className="mb-3 space-y-2">{(selected.internalNotes ?? []).slice(-3).map((note,index) => <div key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><p className="whitespace-pre-wrap text-xs">{note.body}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{new Date(note.createdAt).toLocaleString(locale === "ur" ? "ur-PK" : "en-US")}</p></div>)}</div>
             <div className="flex gap-2"><input value={internalNoteDraft} onChange={event => setInternalNoteDraft(event.target.value)} maxLength={1000} placeholder="Add a private staff note…" className="min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"/><button type="button" onClick={() => void addInternalNote()} disabled={!internalNoteDraft.trim() || statusBusy} className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold disabled:opacity-50">Save note</button></div>
           </div>
-          <div className="border-t border-[var(--border)] px-4 pt-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Quick reply templates</p><div className="flex flex-wrap gap-2">{quickReplies.map((reply,index) => <button key={index} type="button" aria-label={reply} onClick={() => setDraft(reply)} disabled={selected.status === "closed"} className="rounded-full border border-[var(--border)] px-3 py-1.5 text-[10px] text-[var(--muted)] hover:bg-[var(--surface-muted)]">Template {index + 1}</button>)}</div></div>
+          <div className="border-t border-[var(--border)] px-4 pt-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">{t("messages.quickReplyTemplates")}</p>
+            <div className="flex flex-wrap gap-2">{quickReplies.map(reply => <button key={reply.id} type="button" aria-label={reply.title} onClick={() => setDraft(reply.body)} disabled={selected.status === "closed"} className="rounded-full border border-[var(--border)] px-3 py-1.5 text-[10px] text-[var(--muted)] hover:bg-[var(--surface-muted)]">{reply.title}</button>)}</div>
+            {canManageTemplates && <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+              <p className="mb-2 text-xs font-semibold">{editingTemplateId ? t("messages.templateEdit") : t("messages.templateAdd")}</p>
+              <form onSubmit={saveQuickReplyTemplate} className="grid gap-2">
+                <input value={templateTitle} onChange={event=>setTemplateTitle(event.target.value)} maxLength={60} required placeholder={t("messages.templateTitle")} className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"/>
+                <textarea value={templateBody} onChange={event=>setTemplateBody(event.target.value)} maxLength={600} required rows={2} placeholder={t("messages.templateBody")} className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"/>
+                <div className="flex flex-wrap gap-2"><button type="submit" disabled={templateBusy||!templateTitle.trim()||!templateBody.trim()} className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-strong)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"><Plus size={13}/>{t("messages.templateSave")}</button>
+                  {editingTemplateId && <button type="button" onClick={()=>{setEditingTemplateId("");setEditingTemplateUpdatedAt("");setTemplateTitle("");setTemplateBody("");}} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs">{t("messages.templateCancel")}</button>}</div>
+              </form>
+              {quickReplyTemplates.map(item=><div key={item._id} className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] p-2"><span className="min-w-0 truncate text-xs">{item.title}</span><span className="flex shrink-0 gap-1"><button type="button" aria-label={t("messages.templateEdit")} onClick={()=>editQuickReplyTemplate(item)} className="rounded-md border border-[var(--border)] p-1.5"><Pencil size={12}/></button><button type="button" aria-label={t("messages.templateArchive")} onClick={()=>void archiveQuickReplyTemplate(item)} className="rounded-md border border-[var(--border)] p-1.5"><Archive size={12}/></button></span></div>)}
+            </div>}
+          </div>
           <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-[var(--border)] p-4 sm:p-5"><div className="flex items-end gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2"><textarea value={draft} onChange={event => setDraft(event.target.value)} rows={2} maxLength={2000} placeholder={selected.status === "closed" ? "Reopen this conversation to reply…" : "Write a helpful reply…"} className="max-h-36 min-h-12 flex-1 resize-y border-0 bg-transparent px-2 py-2 text-sm outline-none"/><button type="submit" disabled={!draft.trim() || sending || selected.status === "closed"} className="zs-interactive mb-1 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent-strong)] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">{sending ? <Loader2 className="animate-spin" size={15}/> : <Send size={15}/>}Send</button></div><p className="mt-2 text-[10px] text-[var(--muted)]">Keep guest communication on-platform. Never request card details or passwords in messages.</p></form>
         </> : <div className="flex flex-1 flex-col items-center justify-center p-8 text-center"><MessageCircle size={34} className="text-[var(--accent-strong)]"/><h2 className="mt-4 text-lg font-semibold">Your guest conversations</h2><p className="mt-2 max-w-sm text-sm text-[var(--muted)]">New enquiries and guest replies for this property will appear here.</p></div>}
       </section>
