@@ -36,7 +36,10 @@ test("staff messaging supports tenant-scoped assignment and private notes", asyn
   assert.ok(page.includes("assignConversation"));
   assert.ok(page.includes("addInternalNote"));
   assert.ok(page.includes("Staff-only internal notes"));
-  assert.ok(page.includes("Quick reply templates"));
+  assert.ok(page.includes("messages.quickReplyTemplates"));
+  const locales = await read("../../src/lib/localeMessages.ts");
+  assert.match(locales, /"messages\.quickReplyTemplates": "Quick reply templates"/);
+  assert.match(locales, /"messages\.quickReplyTemplates": "فوری جوابات کے سانچے"/);
   assert.ok(page.includes("Average first response"));
 });
 
