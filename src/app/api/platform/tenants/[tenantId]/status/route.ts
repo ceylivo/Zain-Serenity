@@ -77,7 +77,9 @@ export async function PATCH(request: Request, context: Context) {
     await dbSession.endSession();
   }
 
+  const result = updated as { _id: mongoose.Types.ObjectId; status: string } | null;
+  if (!result) return fail("Workspace status update returned no result.", 503);
   return NextResponse.json({
-    data: { id: updated?._id.toString(), status: updated?.status },
+    data: { id: result._id.toString(), status: result.status },
   }, { headers: { "Cache-Control": "no-store" } });
 }
