@@ -64,9 +64,15 @@ export async function GET(request: Request) {
   ]);
 
   const candidates: { kind: "housekeeping" | "maintenance"; item: DeadlineCandidate }[] = [
-    ...housekeeping.map(item => ({ kind: "housekeeping" as const, item: { ...item, alertType: item.dueAt.getTime() < now.getTime() ? "overdue" as const : "due_soon" as const } })),
-    ...maintenance.map(item => ({ kind: "maintenance" as const, item: { ...item, alertType: item.dueAt.getTime() < now.getTime() ? "overdue" as const : "due_soon" as const } })),
-  ].filter(entry => mongoose.isValidObjectId(entry.item.tenantId) && mongoose.isValidObjectId(entry.item.propertyId) && entry.item.dueAt instanceof Date && Number.isFinite(entry.item.dueAt.getTime()));
+    ...housekeeping.flatMap(item => item.dueAt instanceof Date && Number.isFinite(item.dueAt.getTime()) ? [{
+      kind: "housekeeping" as const,
+      item: { ...item, dueAt: item.dueAt, alertType: item.dueAt.getTime() < now.getTime() ? "overdue" as const : "due_soon" as const },
+    }] : []),
+    ...maintenance.flatMap(item => item.dueAt instanceof Date && Number.isFinite(item.dueAt.getTime()) ? [{
+      kind: "maintenance" as const,
+      item: { ...item, dueAt: item.dueAt, alertType: item.dueAt.getTime() < now.getTime() ? "overdue" as const : "due_soon" as const },
+    }] : []),
+  ].filter(entry => mongoose.isValidObjectId(entry.item.tenantId) && mongoose.isValidObjectId(entry.item.propertyId));
 
   if (!candidates.length) {
     return NextResponse.json({ data: { scanned: 0, notificationsUpserted: 0 } }, { headers: { "Cache-Control": "no-store" } });
@@ -130,7 +136,7 @@ export async function GET(request: Request) {
     else maintenanceClaims.push({ updateOne: claim });
   }
 
-  if (operations.length) await Notification.bulkWrite(operations, { ordered: false });
+  const notificationResult = operations.length ? await Notification.bulkWrite(operations, { ordered: false }) : null;
   if (housekeepingClaims.length) await HousekeepingTask.bulkWrite(housekeepingClaims, { ordered: false });
   if (maintenanceClaims.length) await MaintenanceWorkOrder.bulkWrite(maintenanceClaims, { ordered: false });
 
@@ -140,7 +146,7 @@ export async function GET(request: Request) {
       housekeepingScanned: housekeeping.length,
       maintenanceScanned: maintenance.length,
       notificationTargets: operations.length,
-      notificationsUpserted: operations.length,
+      notificationsUpserted: notificationResult?.upsertedCount ?? 0,
       batchLimitPerCategory: BATCH_LIMIT,
     },
   }, { headers: { "Cache-Control": "no-store" } });
