@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import type { IRoom } from "@/models/Room";
 import dbConnect from "@/lib/dbConnect";
 import Room from "@/models/Room";
 import Booking from "@/models/Booking";
@@ -15,12 +17,13 @@ export async function GET(req: Request) {
   await dbConnect();
 
   // Filter: active + maintenance rooms (inactive excluded)
-  const filter: any = { status: { $in: ["active", "maintenance"] } };
+  const filter: mongoose.FilterQuery<IRoom> = { status: { $in: ["active", "maintenance"] } };
   if (featured === "true") {
     filter.isFeatured = true;
   }
 
-  let rooms = await Room.find(filter).lean();
+  type RoomRow = Pick<IRoom, "status" | "isFeatured" | "isNewRoom" | "createdAt" | "rating"> & { _id: mongoose.Types.ObjectId };
+  let rooms = await Room.find(filter).lean() as unknown as RoomRow[];
 
   // If dates provided, filter out booked rooms
   if (checkIn && checkOut) {
@@ -37,7 +40,7 @@ export async function GET(req: Request) {
       overlappingBookings.map((b) => b.roomId.toString())
     );
     rooms = rooms.filter(
-      (room: any) => !bookedRoomIds.has(room._id.toString())
+      (room) => !bookedRoomIds.has(room._id.toString())
     );
   }
 
@@ -50,7 +53,7 @@ export async function GET(req: Request) {
   }
 
   // Sort: active first, then maintenance, then featured, new, rating, createdAt
-  rooms.sort((a: any, b: any) => {
+  rooms.sort((a, b) => {
     const statusOrder = (status: string) => (status === "active" ? 0 : 1);
     if (statusOrder(a.status) !== statusOrder(b.status))
       return statusOrder(a.status) - statusOrder(b.status);
