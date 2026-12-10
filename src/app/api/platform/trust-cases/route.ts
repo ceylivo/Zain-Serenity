@@ -81,13 +81,36 @@ export async function POST(request: Request) {
     const booking = await Booking.findOne({ _id: bookingId, tenantId, ...(propertyId ? { propertyId } : {}) }).select("_id propertyId").lean();
     if (!booking) return fail("Booking does not belong to the selected workspace and property.", 422);
   }
-  const record = await PlatformTrustCase.create({
-    tenantId: new mongoose.Types.ObjectId(tenantId),
-    ...(propertyId ? { propertyId: new mongoose.Types.ObjectId(propertyId) } : {}),
-    ...(bookingId ? { bookingId: new mongoose.Types.ObjectId(bookingId) } : {}),
-    caseType, subject, summary, severity, status: "open",
-    createdBy: auth.userId, updatedBy: auth.userId, revision: 0,
-  });
-  await AuditLog.create({ actorUserId: auth.userId, tenantId: record.tenantId, propertyId: record.propertyId, action: "platform.trust_case.created", resourceType: "platform_trust_case", resourceId: record._id.toString(), outcome: "success", metadata: { caseType, severity } });
-  return NextResponse.json({ data: { id: record._id.toString(), caseType, subject, severity, status: record.status, revision: record.revision } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  const dbSession = await mongoose.startSession();
+  let created: { _id: mongoose.Types.ObjectId; status: string; revision: number } | null = null;
+  try {
+    await dbSession.withTransaction(async () => {
+      const [record] = await PlatformTrustCase.create([{
+        tenantId: new mongoose.Types.ObjectId(tenantId),
+        ...(propertyId ? { propertyId: new mongoose.Types.ObjectId(propertyId) } : {}),
+        ...(bookingId ? { bookingId: new mongoose.Types.ObjectId(bookingId) } : {}),
+        caseType, subject, summary, severity, status: "open",
+        createdBy: auth.userId, updatedBy: auth.userId, revision: 0,
+      }], { session: dbSession });
+      await AuditLog.create([{
+        actorUserId: auth.userId,
+        tenantId: record.tenantId,
+        propertyId: record.propertyId,
+        action: "platform.trust_case.created",
+        resourceType: "platform_trust_case",
+        resourceId: record._id.toString(),
+        outcome: "success",
+        metadata: { caseType, severity },
+      }], { session: dbSession });
+      created = { _id: record._id, status: record.status, revision: record.revision };
+    }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" });
+  } catch (error) {
+    console.error("Platform trust case creation failed", error);
+    return fail("Trust case and audit record could not be created atomically.", 503);
+  } finally {
+    await dbSession.endSession();
+  }
+  const result = created as { _id: mongoose.Types.ObjectId; status: string; revision: number } | null;
+  if (!result) return fail("Trust case creation returned no result.", 503);
+  return NextResponse.json({ data: { id: result._id.toString(), caseType, subject, severity, status: result.status, revision: result.revision } }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
