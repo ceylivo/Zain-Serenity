@@ -746,7 +746,7 @@ export default function Gallery() {
               Moments That Stay With You
             </h2>
             <p className="text-gray-500 max-w-2xl mx-auto text-sm md:text-lg">
-              Drift through Zain's Serenity — a curated visual journey of light,
+              Drift through Zain&apos;s Serenity — a curated visual journey of light,
               water, and unforgettable stays.
             </p>
           </motion.div>
