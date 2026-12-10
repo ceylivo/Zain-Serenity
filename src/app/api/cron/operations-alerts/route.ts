@@ -7,6 +7,7 @@ import MaintenanceWorkOrder from "@/models/MaintenanceWorkOrder";
 import Membership from "@/models/Membership";
 import Notification from "@/models/Notification";
 import Property from "@/models/Property";
+import Tenant from "@/models/Tenant";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -80,18 +81,21 @@ export async function GET(request: Request) {
 
   const propertyIds = [...new Set(candidates.map(({ item }) => item.propertyId.toString()))].map(id => new mongoose.Types.ObjectId(id));
   const tenantIds = [...new Set(candidates.map(({ item }) => item.tenantId.toString()))].map(id => new mongoose.Types.ObjectId(id));
-  const [properties, memberships] = await Promise.all([
-    Property.find({ _id: { $in: propertyIds }, tenantId: { $in: tenantIds }, status: "active" }).select("_id tenantId").lean(),
+  const [properties, tenants, memberships] = await Promise.all([
+    Property.find({ _id: { $in: propertyIds }, tenantId: { $in: tenantIds }, status: "active" }).select("_id tenantId slug").lean(),
+    Tenant.find({ _id: { $in: tenantIds }, status: "active" }).select("_id slug").lean(),
     Membership.find({ tenantId: { $in: tenantIds }, status: "active" }).select("tenantId userId role propertyIds").lean(),
   ]);
   const propertyMap = new Map(properties.map(property => [property._id.toString(), property]));
+  const tenantMap = new Map(tenants.map(tenant => [tenant._id.toString(), tenant]));
   const operations: Parameters<typeof Notification.bulkWrite>[0] = [];
   const housekeepingClaims: Parameters<typeof HousekeepingTask.bulkWrite>[0] = [];
   const maintenanceClaims: Parameters<typeof MaintenanceWorkOrder.bulkWrite>[0] = [];
 
   for (const { kind, item } of candidates) {
     const property = propertyMap.get(item.propertyId.toString());
-    if (!property || property.tenantId.toString() !== item.tenantId.toString()) continue;
+    const tenant = tenantMap.get(item.tenantId.toString());
+    if (!property || !tenant || property.tenantId.toString() !== item.tenantId.toString()) continue;
     const recipientIds = new Set<string>();
 
     for (const member of memberships) {
@@ -111,7 +115,8 @@ export async function GET(request: Request) {
     const body = overdue
       ? `${item.title} is past its due time. Review the task and update its status.`
       : `${item.title} is due within the next two hours. Review the task and plan the work.`;
-    const href = kind === "housekeeping" ? "/workspace/housekeeping" : "/workspace/maintenance";
+    const query = `?tenantSlug=${encodeURIComponent(tenant.slug)}&propertySlug=${encodeURIComponent(property.slug)}`;
+    const href = (kind === "housekeeping" ? "/workspace/housekeeping" : "/workspace/maintenance") + query;
 
     for (const recipient of recipientIds) {
       const recipientUserId = new mongoose.Types.ObjectId(recipient);
