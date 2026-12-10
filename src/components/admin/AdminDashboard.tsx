@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, type ReactNode } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, Variants } from "framer-motion";
 import {
   CalendarCheck,
@@ -93,8 +93,12 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchDashboardRef = useRef(fetchDashboard);
+  fetchDashboardRef.current = fetchDashboard;
+
   useEffect(() => {
-    fetchDashboard();
+    const timer = window.setTimeout(() => { void fetchDashboardRef.current(); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleRangeChange = (range: string, start?: string, end?: string) => {

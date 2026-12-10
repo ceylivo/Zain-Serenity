@@ -78,7 +78,7 @@ export default function RoomsWorkspacePage() {
   }, [status, router]);
 
   useEffect(() => {
-    if (!tenantSlug) { setProperties([]); return; }
+    if (!tenantSlug) return;
     let active = true;
     void (async () => {
       try {
@@ -87,7 +87,9 @@ export default function RoomsWorkspacePage() {
         if (active) {
           const items = Array.isArray(data) ? data : [];
           setProperties(items);
-          setPropertySlug(current => items.some(item => item.slug === current) ? current : items[0]?.slug ?? "");
+          const nextSlug = items.some(item => item.slug === propertySlug) ? propertySlug : items[0]?.slug ?? "";
+          setPropertySlug(nextSlug);
+          setLoading(Boolean(nextSlug));
         }
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load properties."); }
     })();
@@ -95,10 +97,8 @@ export default function RoomsWorkspacePage() {
   }, [tenantSlug]);
 
   useEffect(() => {
-    if (!base) { setRoomTypes([]); setPhysicalRooms([]); return; }
+    if (!base) return;
     let active = true;
-    setLoading(true);
-    setError("");
     void loadRooms().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load rooms."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [base, loadRooms]);
@@ -146,8 +146,8 @@ export default function RoomsWorkspacePage() {
     {notice && <div role="status" className="rounded-xl border border-emerald-300/50 bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</div>}
 
     <section className="grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-2">
-      <label className="text-sm font-semibold">Organization<select className={field} value={tenantSlug} onChange={event => { setTenantSlug(event.target.value); setPropertySlug(""); }}><option value="">Select organization</option>{memberships.map(item => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label>
-      <label className="text-sm font-semibold">Property<select className={field} value={propertySlug} onChange={event => setPropertySlug(event.target.value)}><option value="">Select property</option>{properties.map(item => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label>
+      <label className="text-sm font-semibold">Organization<select className={field} value={tenantSlug} onChange={event => { setProperties([]); setRoomTypes([]); setPhysicalRooms([]); setLoading(false); setError(""); setTenantSlug(event.target.value); setPropertySlug(""); }}><option value="">Select organization</option>{memberships.map(item => <option key={item.id} value={item.tenant.slug}>{item.tenant.name}</option>)}</select></label>
+      <label className="text-sm font-semibold">Property<select className={field} value={propertySlug} onChange={event => { setRoomTypes([]); setPhysicalRooms([]); setLoading(true); setError(""); setPropertySlug(event.target.value); }}><option value="">Select property</option>{properties.map(item => <option key={item._id} value={item.slug}>{item.name}</option>)}</select></label>
     </section>
 
     {!tenantSlug || !propertySlug ? <div className="rounded-2xl border border-dashed border-[var(--border)] p-12 text-center"><Building2 className="mx-auto text-[var(--muted)]" size={30}/><h2 className="mt-3 font-semibold">Choose a property to manage its rooms</h2><p className="mt-1 text-sm text-[var(--muted)]">Your room inventory is isolated by organization and property.</p><Link href="/workspace/setup" className="mt-4 inline-flex text-sm font-semibold text-[var(--accent-strong)]">Set up a property <span aria-hidden>→</span></Link></div> : <>

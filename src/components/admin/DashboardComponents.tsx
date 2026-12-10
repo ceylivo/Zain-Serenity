@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import {
   LineChart,
@@ -317,12 +317,11 @@ export const RevenueChart = ({ data, onRangeChange, currentRange }: RevenueChart
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  useEffect(() => {
-    if (currentRange !== "custom") {
-      setStartDate("");
-      setEndDate("");
-    }
-  }, [currentRange]);
+  const handleRangeSelect = (range: string) => {
+    setStartDate("");
+    setEndDate("");
+    onRangeChange(range);
+  };
 
   const applyCustomRange = () => {
     if (startDate && endDate) {
@@ -345,7 +344,7 @@ export const RevenueChart = ({ data, onRangeChange, currentRange }: RevenueChart
           {ranges.map((r) => (
             <button
               key={r.value}
-              onClick={() => onRangeChange(r.value)}
+              onClick={() => handleRangeSelect(r.value)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                 currentRange === r.value
                   ? "bg-gradient-to-r from-[#05668D] to-[#00A8CC] text-white shadow-md shadow-cyan-200/50"

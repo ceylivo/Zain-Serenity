@@ -12,7 +12,6 @@ import {
   Users,
   PlusCircle,
   LogOut,
-  Menu,
   X,
   Anchor,
   Home,
@@ -36,20 +35,7 @@ const navItems = [
   { href: "/admin/rooms/new", label: "Add Room", icon: PlusCircle },
 ];
 
-export default function AdminSidebar({
-  isOpen: parentIsOpen,
-  onClose: parentOnClose,
-}: {
-  isOpen?: boolean;
-  onClose?: () => void;
-} = {}) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const pathname = usePathname();
-
-  const isOpen = parentIsOpen !== undefined ? parentIsOpen : internalOpen;
-  const closeSidebar = parentOnClose || (() => setInternalOpen(false));
-
-  const SidebarContent = () => (
+const SidebarContent = ({ pathname, closeSidebar }: { pathname: string; closeSidebar: () => void }) => (
     <div className="flex flex-col h-full bg-gradient-to-b from-white/90 to-sky-50/80 backdrop-blur-xl border-r border-sky-100/40 shadow-xl shadow-sky-100/30 text-slate-700">
       {/* Decorative top gradient */}
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-700 via-sky-500 to-sky-400 rounded-b-full" />
@@ -132,6 +118,21 @@ export default function AdminSidebar({
     </div>
   );
 
+export default function AdminSidebar({
+  isOpen: parentIsOpen,
+  onClose: parentOnClose,
+}: {
+  isOpen?: boolean;
+  onClose?: () => void;
+} = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const pathname = usePathname();
+
+  const isOpen = parentIsOpen !== undefined ? parentIsOpen : internalOpen;
+  const closeSidebar = parentOnClose || (() => setInternalOpen(false));
+
+
+
   return (
     <>
       {/* Mobile overlay */}
@@ -154,7 +155,7 @@ export default function AdminSidebar({
         transition={{ type: "tween", duration: 0.25 }}
         className="fixed top-0 left-0 z-50 w-72 h-full lg:hidden"
       >
-        <SidebarContent />
+        <SidebarContent pathname={pathname} closeSidebar={closeSidebar} />
       </motion.aside>
 
       {/* Desktop sidebar */}
