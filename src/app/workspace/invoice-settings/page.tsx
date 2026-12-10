@@ -16,7 +16,7 @@ export default async function WorkspaceInvoiceSettingsPage() {
   await dbConnect();
   const memberships = await Membership.find({ userId: session.user.id, role: "tenant_owner", status: "active" }).select("tenantId").populate("tenantId", "name slug").lean();
   const tenants = memberships.map(item => item.tenantId as unknown as { _id: mongoose.Types.ObjectId; name: string; slug: string } | null).filter((item): item is { _id: mongoose.Types.ObjectId; name: string; slug: string } => Boolean(item));
-  const properties = tenants.length ? await Property.find({ tenantId: { $in: tenants.map(item => item._id) } }).select("tenantId name slug currency invoiceProfile").sort({ name: 1 }).lean() : [];
+  const properties = tenants.length ? await Property.find({ tenantId: { $in: tenants.map(item => item._id) }, status: "active" }).select("tenantId name slug currency invoiceProfile").sort({ name: 1 }).lean() : [];
   const tenantById = new Map(tenants.map(item => [item._id.toString(), item]));
   const rows = properties.map(property => {
     const tenant = tenantById.get(property.tenantId.toString());
