@@ -18,6 +18,7 @@ test("trust cases are tenant-bound, revisioned, platform-owner managed and audit
   assert.match(intake, /session: dbSession/);
   assert.match(intake, /platform\.trust_case\.created/);
   assert.match(update, /canManagePlatform\(session\.user\)/);
+  assert.match(update, /assignee\.isVerified !== true/);
   assert.match(update, /revision \}/);
   assert.match(update, /\$inc: \{ revision: 1 \}/);
   assert.match(update, /dbSession\.withTransaction/);
