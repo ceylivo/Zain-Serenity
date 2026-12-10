@@ -16,7 +16,7 @@ const DUE_SOON_WINDOW_MS = 2 * 60 * 60_000;
 
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!secret || !supplied) return false;
   const expected = Buffer.from(secret);
   const actual = Buffer.from(supplied);
