@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const page = await readFile(new URL("../../src/app/admin/(private)/users/page.tsx", import.meta.url), "utf8");
 
-test("admin user management checks API responses before mutating the displayed user state", () => {
+test("admin user management checks API responses before mutating the displayed user state", async () => {
   assert.match(page, /if \(!res\.ok\) throw new Error\(data\.error/);
   assert.match(page, /if \(!Array\.isArray\(data\.data\)/);
   assert.match(page, /directoryTruncated/);

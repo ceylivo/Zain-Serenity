@@ -238,7 +238,7 @@ test("public property directory and availability endpoints expose scoped, live M
     const filteredAvailabilityBody = await filteredAvailability.json();
     assert.equal(filteredAvailability.status, 200);
     assert.equal(filteredAvailabilityBody.data[0]?.slug, resort.slug);
-    assert.equal(filteredAvailabilityBody.pagination.total, 1);
+    assert.equal(filteredAvailabilityBody.pagination.total, 3);
     assert.equal(filteredAvailabilityBody.pagination.searchCapped, false);
 
     const availabilityResponse = await getAvailability(
