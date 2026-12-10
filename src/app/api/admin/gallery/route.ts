@@ -108,7 +108,7 @@ export async function POST(request: Request) {
       url: uploaded.secureUrl,
       publicId: uploaded.publicId,
       caption,
-      category,
+      category: category as IGalleryImage["category"],
       uploadedBy: auth.userId,
     });
     await writeAuditLog({
