@@ -1,7 +1,8 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import dbConnect from "@/lib/dbConnect";
 import RateLimitBucket from "@/models/RateLimitBucket";
+import PlatformAbuseSignal from "@/models/PlatformAbuseSignal";
 
 let indexesReady: Promise<unknown[]> | undefined;
 
@@ -9,6 +10,8 @@ async function ensureIndexes() {
   indexesReady ??= Promise.all([
     RateLimitBucket.collection.createIndex({ key: 1, windowStart: 1 }, { unique: true, name: "rate_limit_key_window_unique" }),
     RateLimitBucket.collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "rate_limit_expiry_ttl" }),
+    PlatformAbuseSignal.collection.createIndex({ key: 1 }, { unique: true, name: "platform_abuse_signal_key_unique" }),
+    PlatformAbuseSignal.collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "platform_abuse_signal_expiry_ttl" }),
   ]);
   try {
     await indexesReady;
@@ -54,8 +57,22 @@ export async function rateLimit(
   }
 
   if (!bucket) throw new Error("Rate limiter storage did not return a counter.");
-  return {
-    ok: bucket.count <= limit,
-    remaining: Math.max(0, limit - bucket.count),
-  };
+  const ok = bucket.count <= limit;
+  if (!ok) {
+    const separator = key.indexOf(":");
+    const scope = (separator >= 0 ? key.slice(0, separator) : key).slice(0, 64);
+    const subject = separator >= 0 ? key.slice(separator + 1) : key;
+    const privacySecret = process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET;
+    if (privacySecret) {
+      const subjectHash = createHmac("sha256", privacySecret).update(subject).digest("hex");
+      const signalKey = createHmac("sha256", privacySecret).update(scope + ":" + subjectHash).digest("hex");
+      const signalTime = new Date(now);
+      await PlatformAbuseSignal.findOneAndUpdate(
+        { key: signalKey },
+        { $inc: { blockedCount: 1 }, $set: { lastSeen: signalTime, expiresAt: new Date(now + 30 * 24 * 60 * 60_000) }, $setOnInsert: { scope, subjectHash, firstSeen: signalTime } },
+        { upsert: true, returnDocument: "after" },
+      ).catch(() => null);
+    }
+  }
+  return { ok, remaining: Math.max(0, limit - bucket.count) };
 }

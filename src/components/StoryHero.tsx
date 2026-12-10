@@ -481,8 +481,6 @@ export default function StoryHero() {
         });
       }, 50);
       return () => clearInterval(interval);
-    } else {
-      setLoadingProgress(100);
     }
   }, [videoStatus]);
 
@@ -490,6 +488,8 @@ export default function StoryHero() {
   useEffect(() => {
     setIsHeroLoading(videoStatus === "loading");
   }, [videoStatus, setIsHeroLoading]);
+
+  const displayLoadingProgress = videoStatus === "loading" ? loadingProgress : 100;
 
   const scrollToNext = useCallback(() => {
     const nextSection = document.getElementById("why-choose-us");
@@ -630,7 +630,7 @@ export default function StoryHero() {
 
         <AnimatePresence>
           {videoStatus === "loading" && (
-            <LoadingScreen key="loading" progress={loadingProgress} />
+            <LoadingScreen key="loading" progress={displayLoadingProgress} />
           )}
           {videoStatus === "error" && <ErrorScreen key="error" />}
         </AnimatePresence>

@@ -7,6 +7,7 @@ import { isRecord, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
 import Membership from "@/models/Membership";
 import HousekeepingTask, { HOUSEKEEPING_TASK_STATUSES } from "@/models/HousekeepingTask";
+import Notification from "@/models/Notification";
 import AuditLog from "@/models/AuditLog";
 import { synchronizePhysicalRoomOperationalStatus } from "@/lib/roomOperationalSync";
 
@@ -96,6 +97,20 @@ export async function PATCH(request: Request, context: Context) {
       current.completedAt = current.status === "completed" ? current.completedAt ?? new Date() : undefined;
       if (!current.physicalRoomId) throw new Error("TASK_ROOM_MISSING");
       await current.save({ session: sessionDb });
+      const previousAssignee = before.assignedTo;
+      const nextAssignee = current.assignedTo?.toString() ?? null;
+      if (nextAssignee && nextAssignee !== previousAssignee) {
+        await Notification.create([{
+          recipientUserId: current.assignedTo!,
+          tenantId: access.tenantId,
+          propertyId: access.propertyId as mongoose.Types.ObjectId,
+          type: "system",
+          title: "Housekeeping task assigned",
+          body: current.title,
+          href: "/workspace/housekeeping",
+          dedupeKey: "housekeeping-assigned:" + current._id.toString() + ":" + nextAssignee + ":" + Date.now().toString(),
+        }], { session: sessionDb });
+      }
       await synchronizePhysicalRoomOperationalStatus({
         tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId,
         physicalRoomId: current.physicalRoomId, actorUserId: new mongoose.Types.ObjectId(session.user.id),

@@ -268,10 +268,9 @@ function DriftWall({
   const [containerHeight, setContainerHeight] = useState(600);
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
-    setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
     mq.addEventListener('change', onChange);
@@ -746,7 +745,7 @@ export default function Gallery() {
               Moments That Stay With You
             </h2>
             <p className="text-gray-500 max-w-2xl mx-auto text-sm md:text-lg">
-              Drift through Zain's Serenity — a curated visual journey of light,
+              Drift through Zain&apos;s Serenity — a curated visual journey of light,
               water, and unforgettable stays.
             </p>
           </motion.div>

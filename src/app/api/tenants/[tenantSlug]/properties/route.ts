@@ -5,7 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { resolveTenantAccess } from "@/lib/tenantAccess";
 import { isRecord, isValidIanaTimezone, readString } from "@/lib/inputValidation";
 import dbConnect from "@/lib/dbConnect";
-import Property from "@/models/Property";
+import Property, { type AccommodationType } from "@/models/Property";
 import AuditLog from "@/models/AuditLog";
 
 export const runtime = "nodejs";
@@ -40,7 +40,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const properties = await Property.find(propertyFilter)
-    .select("name slug description status timezone locale currency address checkInTime checkOutTime createdAt")
+    .select("name slug description accommodationType status timezone locale currency address checkInTime checkOutTime createdAt")
     .sort({ createdAt: -1 })
     .lean();
 
@@ -83,10 +83,15 @@ export async function POST(request: Request, context: RouteContext) {
   const timezone = body.timezone === undefined ? "UTC" : body.timezone;
   const locale = body.locale === undefined ? "en" : body.locale;
   const currency = body.currency === undefined ? "PKR" : body.currency;
+  const accommodationTypeRaw = body.accommodationType === undefined ? "guesthouse" : readString(body.accommodationType, { min: 4, max: 20 });
 
   if (!name || !slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !city || !countryCode || !/^[A-Z]{2}$/.test(countryCode)) {
     return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Provide a valid property name, slug, city and two-letter country code" } }, { status: 422 });
   }
+  if (!accommodationTypeRaw || !["hotel", "resort", "guesthouse", "hostel", "apartment", "villa", "other"].includes(accommodationTypeRaw)) {
+    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Choose a supported accommodation type" } }, { status: 422 });
+  }
+  const accommodationType = accommodationTypeRaw as AccommodationType;
   if (!isValidIanaTimezone(timezone)) {
     return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "A valid IANA timezone is required" } }, { status: 422 });
   }
@@ -104,6 +109,7 @@ export async function POST(request: Request, context: RouteContext) {
       name,
       slug,
       description: readString(body.description, { max: 5000 }) ?? "",
+      accommodationType,
       timezone,
       locale,
       currency: currency.toUpperCase(),
@@ -136,6 +142,7 @@ export async function POST(request: Request, context: RouteContext) {
         name: property.name,
         slug: property.slug,
         status: property.status,
+        accommodationType: property.accommodationType,
       },
     }, { status: 201 });
   } catch (error) {

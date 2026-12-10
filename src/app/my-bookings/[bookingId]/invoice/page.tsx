@@ -33,7 +33,7 @@ export default async function BookingInvoicePage({ params }: PageProps) {
   const booking = await Booking.findOne({ _id: new mongoose.Types.ObjectId(bookingId), userId: session.user.id }).lean();
   if (!booking) notFound();
   const [property, room, tenant, payments, refunds] = await Promise.all([
-    booking.propertyId ? Property.findOne({ _id: booking.propertyId, tenantId: booking.tenantId }).select("name address timezone locale currency").lean() : null,
+    booking.propertyId ? Property.findOne({ _id: booking.propertyId, tenantId: booking.tenantId }).select("name address timezone locale currency invoiceProfile").lean() : null,
     booking.roomTypeId && booking.propertyId && booking.tenantId ? RoomType.findOne({ _id: booking.roomTypeId, propertyId: booking.propertyId, tenantId: booking.tenantId }).select("name").lean() : null,
     booking.tenantId ? Tenant.findById(booking.tenantId).select("name").lean() : null,
     booking.tenantId && booking.propertyId ? Payment.find({ tenantId: booking.tenantId, propertyId: booking.propertyId, bookingId: booking._id }).select("method status amount currency reference createdAt").sort({ createdAt: 1 }).lean() : [],
@@ -51,13 +51,14 @@ export default async function BookingInvoicePage({ params }: PageProps) {
   const discount = fromMinorUnits(toMinorUnits(booking.pricing?.discount ?? 0, currency), currency);
   const taxes = fromMinorUnits(toMinorUnits(booking.pricing?.taxes ?? 0, currency), currency);
   const data = {
-    invoiceNumber: "ZS-" + booking._id.toString().slice(-10).toUpperCase(),
+    invoiceNumber: (property?.invoiceProfile?.invoicePrefix || "ZS") + "-" + booking._id.toString().slice(-10).toUpperCase(),
     bookingId: booking._id.toString(),
     bookingReference: booking._id.toString().slice(-8).toUpperCase(),
     issuedAtLabel: date(new Date(), timezone, locale),
     bookingStatus: booking.status,
     paymentStatus: booking.paymentStatus || "unpaid",
-    property: { name: property?.name || tenant?.name || "Accommodation property", address },
+    property: { name: property?.name || tenant?.name || "Accommodation property", address, legalName: property?.invoiceProfile?.legalName || "", taxRegistrationLabel: property?.invoiceProfile?.taxRegistrationLabel || "", taxRegistrationNumber: property?.invoiceProfile?.taxRegistrationNumber || "", taxJurisdiction: property?.invoiceProfile?.taxJurisdiction || "" },
+    invoiceFooterNote: property?.invoiceProfile?.footerNote || "",
     guest: { name: booking.guestContact?.name || session.user.name || "Guest", email: booking.guestContact?.email || session.user.email || "" },
     roomName: room?.name || "Accommodation",
     checkInLabel: date(booking.checkIn, timezone, locale),

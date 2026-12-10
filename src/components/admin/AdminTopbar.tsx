@@ -17,6 +17,12 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+type AdminTopbarUser = { name?: string | null; email?: string | null; image?: string | null };
+type DashboardNotificationResponse = {
+  recentBookings?: Array<{ _id: string; status: string; guestName: string; roomName: string; checkIn: string }>;
+  todayCheckins?: number;
+};
+
 interface NotificationItem {
   _id: string;
   type: "booking_pending" | "checkin_today";
@@ -29,7 +35,7 @@ export default function AdminTopbar({
   user,
   onToggleSidebar,
 }: {
-  user: any;
+  user: AdminTopbarUser;
   onToggleSidebar?: () => void;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -49,20 +55,20 @@ export default function AdminTopbar({
       try {
         const res = await fetch("/api/admin/dashboard?range=7d");
         if (!res.ok) return;
-        const data = await res.json();
+        const data = await res.json() as DashboardNotificationResponse;
 
         const items: NotificationItem[] = [];
 
         if (data.recentBookings) {
           data.recentBookings
-            .filter((b: any) => b.status === "pending")
-            .forEach((b: any) => {
+            .filter((booking) => booking.status === "pending")
+            .forEach((booking) => {
               items.push({
-                _id: b._id,
+                _id: booking._id,
                 type: "booking_pending",
-                guestName: b.guestName,
-                roomName: b.roomName,
-                checkIn: b.checkIn,
+                guestName: booking.guestName,
+                roomName: booking.roomName,
+                checkIn: booking.checkIn,
               });
             });
         }
@@ -126,7 +132,7 @@ export default function AdminTopbar({
 
         <div className="flex flex-col sm:flex-row sm:items-baseline">
           <span className="text-xs sm:text-lg font-bold bg-gradient-to-r from-sky-800 to-sky-500 bg-clip-text text-transparent whitespace-nowrap">
-            Zain's Serenity
+            Zain&apos;s Serenity
           </span>
           <span className="text-[10px] sm:text-sm text-slate-400 sm:ml-1">· Admin</span>
         </div>

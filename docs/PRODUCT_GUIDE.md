@@ -111,7 +111,7 @@ The homepage and property directory are designed around travellers first: destin
 
 ## Page inventory
 
-There are **67 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
+There are **75 page entry points** in `src/app` outside `src/app/api` at the 2026-12-09 repository audit. This count includes public, guest, account, platform-operator, tenant-workspace and legacy-admin pages. API handlers, layouts, loading states, sitemap and manifest are not included. Next.js route groups such as `(private)` and `(public)` do not appear in the URL. Dynamic route parameters are written with a colon.
 
 ### Public, guest and account pages
 
@@ -121,12 +121,12 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/about` | Platform purpose and operating principles |
 | `/contact` | Contact and enquiry form |
 | `/help` | Traveller help centre |
-| `/properties` | Public directory with exact room-amenity filters, verified-rating filters, page sorting, nearby-date availability suggestions and side-by-side comparison of up to four stays |
+| `/properties` | Public directory with room-amenity and accommodation-type filters, nightly price range by currency, verified-rating filter, global nightly-price/tax-inclusive-total-stay/rating/review/newest sorting, availability-before-pagination date search over a disclosed maximum of 500 matching candidates, nearby-date suggestions and side-by-side comparison of up to four stays |
 | `/properties/:tenantSlug/:propertySlug` | Public property details, rooms and rates |
 | `/book/:tenantSlug/:propertySlug` | Property-specific booking and payment journey |
 | `/my-bookings` | Signed-in guest booking history and payment status |
 | `/my-bookings/:bookingId/passport` | Private, booking-owner-only Stay Passport with arrival and reservation details |
-| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement (not a statutory tax invoice) |
+| `/my-bookings/:bookingId/invoice` | Booking-owner-only printable reservation/payment statement with property-configured legal identity and tax registration fields (not a statutory compliance certification or sequential fiscal invoice ledger) |
 | `/my-wishlist` | Saved properties |
 | `/notifications` | Guest notification inbox |
 | `/login` | Customer sign-in |
@@ -161,6 +161,7 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/reconciliation` | Payment/refund totals and outstanding balances |
 | `/workspace/refunds` | Refund approvals and external settlement evidence |
 | `/workspace/payment-settings` | Property payment configuration |
+| `/workspace/invoice-settings` | Owner-only property legal name, tax registration details, jurisdiction, invoice prefix and statement footer configuration; not a compliance certification |
 | `/workspace/messages` | Guest/property-team conversations |
 | `/workspace/guest-requests` | Property-scoped guest service desk and request status management |
 | `/workspace/notifications` | Property-team notification inbox |
@@ -168,9 +169,10 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/workspace/reviews` | Review moderation and responses |
 | `/workspace/insights` | Property performance reports |
 | `/workspace/command-center` | Owner/manager revenue signals, profit-leakage exceptions and shift handover |
-| `/workspace/finance` | Manual cashbook, expenses, cashier closing and CSV export |
+| `/workspace/finance` | Manual cashbook, expenses, cashier closing, property-timezone date filters, entry-type/currency summaries, pagination and filtered CSV export |
 | `/workspace/guests` | Property-scoped guest CRM, repeat stays, conversation/review summary and internal notes |
 | `/workspace/property-guide` | Owner/manager editor for Wi-Fi, arrival details, house rules, facilities and local recommendations |
+| `/workspace/data` | Tenant-owner-only bounded JSON data export with audit trail and explicit secret/credential exclusions |
 
 ### Platform operator pages
 
@@ -183,6 +185,11 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/platform/operations` | Platform operational controls |
 | `/platform/incidents` | Owner-managed incident register with maintainer read access |
 | `/platform/usage` | Platform-owner-only tenant workload guardrails and advisory thresholds |
+| `/platform/support` | Owner-only temporary read-only workspace support grants for named maintainers; 15–240 minute expiry, immediate revocation and audit trail |
+| `/platform/trust` | Platform-only workspace review, guest/payment dispute and abuse-report case queue with internal notes and audited status/assignment updates |
+| `/platform/abuse` | Owner-only application-level rate-limit abuse signals using secret-keyed HMAC-SHA256 subject fingerprints and 30-day retention |
+| `/platform/releases` | Owner-only Cloudflare-oriented release metadata and secret-safe environment preflight; no live connectivity claims |
+| `/platform/deletions` | Owner-only review queue for tenant deletion requests; approval archives the tenant but does not erase retained data |
 | `/platform/team` | Platform team management |
 
 ### Legacy administration pages
@@ -197,6 +204,10 @@ There are **67 page entry points** in `src/app` outside `src/app/api` at the 202
 | `/admin/rooms/new` | Create a legacy room record |
 | `/admin/rooms/:id/edit` | Edit a legacy room record |
 | `/admin/users` | Legacy user administration |
+
+Platform trust cases are internal platform records, not guest-facing dispute submissions or automatic payment reversals. Case updates use optimistic revisions and are audited.
+
+Temporary platform support is deliberately not impersonation: an owner grants a named maintainer time-limited read-only access to a single workspace summary, and every access is audited. It does not grant booking, payment, guest-message or inventory mutation rights.
 
 The legacy admin area coexists with the tenant/property workspace. A legacy global admin role is not automatically a tenant owner or a platform super-admin. The tenant-aware workspace is the primary SaaS direction.
 
@@ -217,7 +228,7 @@ The legacy admin area coexists with the tenant/property workspace. A legacy glob
 ### Implemented in the current codebase
 
 - Tenant-aware organization and property foundation.
-- Public property discovery with exact published room-amenity filters, explainable guest-capacity/amenity match reasons and side-by-side comparison of up to four properties. Comparison keeps nightly rates in their original currencies and does not perform cross-currency conversion.
+- Public property discovery with exact published room-amenity and accommodation-type filters, currency-scoped nightly price ranges, global nightly-price/tax-inclusive-total-stay/rating/review/newest sorting, date availability checked before pagination across up to 500 matching candidates (with an explicit cap notice), and nearby-date suggestions ranked by estimated stay total including configured taxes (excluding promotions and date-specific overrides). Comparison keeps nightly rates in their original currencies and does not perform cross-currency conversion.
 - Property-specific booking.
 - Room types with tenant-scoped photo uploads, multi-image public galleries, physical rooms, rate plans and date-based inventory.
 - Public property details support English/Urdu display copy based on the property's saved locale, plus an address-based embedded map.

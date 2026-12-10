@@ -12,13 +12,18 @@ test("flexible date suggestions only run after exact-date zero results and prese
   assert.match(page, /shiftDate\(checkOut, offset\)/);
   assert.match(page, /setCheckIn\(item\.checkIn\);setCheckOut\(item\.checkOut\)/);
   assert.match(page, /if \(amenity\) alternativeParams\.set\("amenity", amenity\)/);
+  assert.match(page, /sort: "total_low", currency: priceCurrency/);
+  assert.match(page, /alternativeBody\.pagination\?\.total/);
+  assert.match(page, /availabilitySearchCapped/);
+  assert.match(page, /searchCapped: Boolean\(alternativeBody\.pagination\?\.searchCapped\)/);
+  assert.match(page, /suggestions\.some\(item => item\.searchCapped\)/);
 });
 
-test("stay fit scoring is disclosed and rating/sort filters are limited to the current page", () => {
+test("recommended stay-fit scoring is disclosed while rating and sort filters are server-side", () => {
   const page = read("src/components/PropertyDirectory.tsx");
   assert.match(page, /const stayFitScore =/);
-  assert.match(page, /sortBy === "rating"/);
-  assert.match(page, /sortBy === "reviews"/);
-  assert.match(page, /sortPageNote/);
+  assert.match(page, /const visibleProperties = properties/);
+  assert.match(page, /params\.set\("sort", sortBy\)/);
+  assert.match(page, /directory\.globalSortNote/);
   assert.match(page, /fitScoreHint/);
 });

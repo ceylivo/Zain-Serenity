@@ -35,7 +35,7 @@ export default function NotFound() {
           transition={{ delay: 0.4 }}
           className="text-gray-500 mt-2 mb-8"
         >
-          The page you are looking for doesn't exist or has been moved.
+          The page you are looking for doesn&apos;t exist or has been moved.
         </motion.p>
 
         <motion.div

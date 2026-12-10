@@ -8,6 +8,7 @@ import dbConnect from "@/lib/dbConnect";
 import PhysicalRoom from "@/models/PhysicalRoom";
 import Membership from "@/models/Membership";
 import HousekeepingTask from "@/models/HousekeepingTask";
+import Notification from "@/models/Notification";
 import AuditLog from "@/models/AuditLog";
 import { synchronizePhysicalRoomOperationalStatus } from "@/lib/roomOperationalSync";
 import { selectLeastLoadedHousekeeper } from "@/lib/housekeepingAssignment";
@@ -97,6 +98,18 @@ export async function POST(request: Request, context: Context) {
         physicalRoomId: room._id, actorUserId: new mongoose.Types.ObjectId(session.user.id),
         session: sessionDb, source: "housekeeping_task",
       });
+      if (effectiveAssignee) {
+        await Notification.create([{
+          recipientUserId: effectiveAssignee,
+          tenantId: access.tenantId,
+          propertyId: access.propertyId as mongoose.Types.ObjectId,
+          type: "system",
+          title: "Housekeeping task assigned",
+          body: title,
+          href: "/workspace/housekeeping",
+          dedupeKey: "housekeeping-assigned:" + task._id.toString() + ":" + effectiveAssignee.toString(),
+        }], { session: sessionDb });
+      }
       await AuditLog.create([{
         tenantId: access.tenantId, propertyId: access.propertyId as mongoose.Types.ObjectId,
         actorUserId: new mongoose.Types.ObjectId(session.user.id),

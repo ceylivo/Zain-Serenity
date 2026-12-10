@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IGalleryImage extends Document {
   url: string;
+  publicId?: string;
   caption?: string;
   category: "featured" | "rooms" | "bathroom" | "exterior" | "amenities" | "pool" | "other";
   uploadedBy: string;
@@ -11,7 +12,8 @@ export interface IGalleryImage extends Document {
 const GalleryImageSchema = new Schema<IGalleryImage>(
   {
     url: { type: String, required: true },
-    caption: { type: String },
+    publicId: { type: String, trim: true, maxlength: 255 },
+    caption: { type: String, trim: true, maxlength: 200 },
     category: {
       type: String,
       enum: ["featured", "rooms", "bathroom", "exterior", "amenities", "pool", "other"],

@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getCurrentMonthStart } from "@/lib/dateWindows";
 import {
   Search,
   Trash2,
@@ -35,7 +36,7 @@ const StatCard = ({
 }: {
   title: string;
   value: number;
-  icon: any;
+  icon: import("lucide-react").LucideIcon;
   color: string;
   bg: string;
 }) => (
@@ -62,6 +63,8 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<UserType[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [directoryTruncated, setDirectoryTruncated] = useState(false);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -74,24 +77,29 @@ export default function AdminUsers() {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Fetch users
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setRefreshing(true);
+    setError("");
     try {
-      const res = await fetch("/api/admin/users");
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
       const data = await res.json();
-      setUsers(data);
+      if (!res.ok) throw new Error(data.error || "Users could not be loaded.");
+      if (!Array.isArray(data.data) || typeof data.pagination?.truncated !== "boolean") throw new Error("The user service returned an invalid response.");
+      setUsers(data.data as UserType[]);
+      setDirectoryTruncated(data.pagination.truncated);
       setLoading(false);
-    } catch (err) {
-      console.error(err);
+    } catch (cause) {
+      console.error(cause);
+      setError(cause instanceof Error ? cause.message : "Users could not be loaded.");
       setLoading(false);
     } finally {
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    void Promise.resolve().then(fetchUsers);
+  }, [fetchUsers]);
 
   // Stats computed from users
   const stats = useMemo(() => {
@@ -101,8 +109,7 @@ export default function AdminUsers() {
     const verified = users.filter((u) => u.isVerified).length;
     const unverified = users.filter((u) => !u.isVerified).length;
 
-    const now = new Date();
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thisMonthStart = getCurrentMonthStart();
     const newThisMonth = users.filter(
       (u) => new Date(u.createdAt) >= thisMonthStart
     ).length;
@@ -125,29 +132,37 @@ export default function AdminUsers() {
   }, [users, search, roleFilter, verifiedFilter]);
 
   // Role toggle
-  const toggleRole = async (id: string, newRole: string) => {
-    await fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: newRole }),
-    });
-    setUsers((prev) =>
-      prev.map((u) => (u._id === id ? { ...u, role: newRole as any } : u))
-    );
+  const toggleRole = async (id: string, newRole: UserType["role"]) => {
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: newRole }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "The user role could not be updated.");
+      setUsers((prev) => prev.map((user) => user._id === id ? { ...user, role: newRole } : user));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The user role could not be updated.");
+    }
   };
 
   // Verify toggle
   const toggleVerify = async (id: string, verified: boolean) => {
-    await fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isVerified: !verified }),
-    });
-    setUsers((prev) =>
-      prev.map((u) =>
-        u._id === id ? { ...u, isVerified: !verified } : u
-      )
-    );
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isVerified: !verified }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "The verification status could not be updated.");
+      setUsers((prev) => prev.map((user) => user._id === id ? { ...user, isVerified: !verified } : user));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The verification status could not be updated.");
+    }
   };
 
   // Delete user (after modal confirmation)
@@ -158,11 +173,19 @@ export default function AdminUsers() {
       return;
     }
     setDeleteLoading(true);
-    await fetch(`/api/admin/users/${deleteModal.user._id}`, { method: "DELETE" });
-    setUsers((prev) => prev.filter((u) => u._id !== deleteModal.user._id));
-    setDeleteModal(null);
-    setConfirmEmail("");
-    setDeleteLoading(false);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/users/${deleteModal.user._id}`, { method: "DELETE" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || "The user could not be deleted.");
+      setUsers((prev) => prev.filter((user) => user._id !== deleteModal.user._id));
+      setDeleteModal(null);
+      setConfirmEmail("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The user could not be deleted.");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   const isFiltersActive =
@@ -449,7 +472,7 @@ export default function AdminUsers() {
       <div className="relative max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* Stats Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
-          <StatCard title="Total Users" value={stats.total} icon={Users} color="text-slate-600" bg="bg-slate-50" />
+          <StatCard title="Loaded Users" value={stats.total} icon={Users} color="text-slate-600" bg="bg-slate-50" />
           <StatCard title="New This Month" value={stats.newThisMonth} icon={UserPlus} color="text-sky-600" bg="bg-sky-50" />
           <StatCard title="Admins" value={stats.admins} icon={Shield} color="text-purple-600" bg="bg-purple-50" />
           <StatCard title="Customers" value={stats.customers} icon={Users} color="text-cyan-600" bg="bg-cyan-50" />
@@ -606,7 +629,10 @@ export default function AdminUsers() {
           </motion.div>
         </div>
 
-        {/* Users Table */}
+        {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
+      {directoryTruncated ? <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Showing the 500 most recently created accounts. Search, filters and summary cards apply to this loaded set; older accounts are not included in this view.</p> : null}
+
+            {/* Users Table */}
         <div className="overflow-x-auto rounded-3xl border border-slate-200/60 bg-white/80 backdrop-blur-xl shadow-md shadow-slate-200/50">
           <table className="min-w-full text-sm">
             <thead className="bg-gradient-to-r from-cyan-50 to-sky-50 text-slate-600 uppercase text-xs tracking-wider">
@@ -640,7 +666,7 @@ export default function AdminUsers() {
                     <td className="py-4 px-5">
                       <select
                         value={user.role}
-                        onChange={(e) => toggleRole(user._id, e.target.value)}
+                        onChange={(e) => toggleRole(user._id, e.target.value as UserType["role"])}
                         className="bg-white border border-slate-200 text-slate-700 text-xs rounded-xl px-2 py-1.5 focus:ring-2 focus:ring-cyan-200 outline-none cursor-pointer active:bg-cyan-50"
                       >
                         <option value="customer">Customer</option>

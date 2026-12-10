@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, Variants } from "framer-motion";
 import {
   CalendarCheck,
@@ -59,8 +59,8 @@ export default function AdminDashboard() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
   const [modalColumns, setModalColumns] = useState<{ key: string; label: string }[]>([]);
-  const [modalData, setModalData] = useState<any[]>([]);
-  const [modalRenderCell, setModalRenderCell] = useState<any>(undefined);
+  const [modalData, setModalData] = useState<Record<string, unknown>[]>([]);
+  const [modalRenderCell, setModalRenderCell] = useState<((item: Record<string, unknown>, columnKey: string) => ReactNode) | undefined>(undefined);
 
   const fetchDashboard = async (
     range = chartRange,
@@ -93,8 +93,12 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchDashboardRef = useRef(fetchDashboard);
+  fetchDashboardRef.current = fetchDashboard;
+
   useEffect(() => {
-    fetchDashboard();
+    const timer = window.setTimeout(() => { void fetchDashboardRef.current(); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleRangeChange = (range: string, start?: string, end?: string) => {
@@ -113,8 +117,8 @@ export default function AdminDashboard() {
   const openModal = (
     title: string,
     columns: { key: string; label: string }[],
-    data: any[],
-    renderCell?: any
+    data: Record<string, unknown>[],
+    renderCell?: (item: Record<string, unknown>, columnKey: string) => ReactNode
   ) => {
     setModalTitle(title);
     setModalColumns(columns);

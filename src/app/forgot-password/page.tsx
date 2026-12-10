@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
           <ArrowLeft size={16} /> Back to login
         </Link>
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Forgot Password?</h1>
-        <p className="text-gray-500 mb-6">No worries, we'll send you a reset link.</p>
+        <p className="text-gray-500 mb-6">No worries, we&apos;ll send you a reset link.</p>
 
         <AnimatePresence>
           {message && (

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -47,7 +47,7 @@ export default function AdminBookings() {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Fetch bookings
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     setRefreshing(true);
     try {
       const res = await fetch("/api/bookings");
@@ -60,16 +60,11 @@ export default function AdminBookings() {
     } finally {
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    fetchBookings();
   }, []);
 
-  // Reset page to 1 when filters change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [search, statusFilter, roomFilter, startDate, endDate]);
+    void Promise.resolve().then(fetchBookings);
+  }, [fetchBookings]);
 
   // Extract unique room names
   const roomNames = useMemo(() => {
@@ -131,23 +126,16 @@ export default function AdminBookings() {
       result = result.filter((b) => b.roomName === roomFilter);
     }
 
-    if (startDate) {
-      const start = new Date(startDate);
-      start.setHours(0, 0, 0, 0);
-
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        result = result.filter((b) => {
-          const checkIn = new Date(b.checkIn);
-          const checkOut = new Date(b.checkOut);
-          return checkIn < end && checkOut > start;
-        });
+    if (startDate || endDate) {
+      if (startDate && endDate && endDate < startDate) {
+        result = [];
       } else {
-        result = result.filter((b) => {
-          const checkIn = new Date(b.checkIn);
-          const checkOut = new Date(b.checkOut);
-          return checkIn <= start && checkOut > start;
+        const start = startDate ? new Date(startDate + "T00:00:00.000Z").getTime() : Number.NEGATIVE_INFINITY;
+        const endExclusive = endDate ? new Date(endDate + "T00:00:00.000Z").getTime() + 86_400_000 : Number.POSITIVE_INFINITY;
+        result = result.filter((booking) => {
+          const checkIn = new Date(booking.checkIn).getTime();
+          const checkOut = new Date(booking.checkOut).getTime();
+          return Number.isFinite(checkIn) && Number.isFinite(checkOut) && checkIn < endExclusive && checkOut > start;
         });
       }
     }
@@ -156,12 +144,13 @@ export default function AdminBookings() {
   }, [bookings, search, statusFilter, roomFilter, startDate, endDate]);
 
   // Pagination calculations
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const paginatedBookings = filtered.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   );
 
+  const invalidDateRange = Boolean(startDate && endDate && endDate < startDate);
   const isFiltersActive =
     search !== "" ||
     statusFilter !== "all" ||
@@ -479,9 +468,10 @@ export default function AdminBookings() {
             <input
               type="text"
               placeholder="Search room or guest..."
+              aria-label="Search bookings by room or guest"
               className="w-full pl-9 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-base text-slate-700 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-200 transition"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
             />
           </div>
 
@@ -492,7 +482,8 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600 shrink-0" />
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Booking status filter"
+                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               >
                 <option value="all">All Status</option>
@@ -507,7 +498,8 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600 shrink-0" />
               <select
                 value={roomFilter}
-                onChange={(e) => setRoomFilter(e.target.value)}
+                aria-label="Room filter"
+                onChange={(e) => { setRoomFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               >
                 <option value="all">All Rooms</option>
@@ -524,8 +516,10 @@ export default function AdminBookings() {
               <Calendar size={16} className="text-cyan-600 shrink-0" />
               <input
                 type="date"
+                max={endDate || undefined}
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                  aria-label="Booking start date"
+                onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               />
             </div>
@@ -535,8 +529,10 @@ export default function AdminBookings() {
               <Calendar size={16} className="text-cyan-600 shrink-0" />
               <input
                 type="date"
+                min={startDate || undefined}
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                  aria-label="Booking end date"
+                onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer w-full min-w-0"
               />
             </div>
@@ -545,7 +541,7 @@ export default function AdminBookings() {
           {(startDate || endDate) && (
             <div className="flex justify-end">
               <button
-                onClick={() => { setStartDate(""); setEndDate(""); }}
+                onClick={() => { setStartDate(""); setEndDate(""); setCurrentPage(1); }}
                 className="text-xs font-medium text-cyan-700 hover:underline active:text-cyan-800"
               >
                 Clear dates
@@ -561,7 +557,7 @@ export default function AdminBookings() {
                   setStatusFilter("all");
                   setRoomFilter("all");
                   setStartDate("");
-                  setEndDate("");
+                  setEndDate(""); setCurrentPage(1);
                 }}
                 className="text-xs font-medium text-cyan-700 hover:underline active:text-cyan-800"
               >
@@ -586,9 +582,10 @@ export default function AdminBookings() {
               <input
                 type="text"
                 placeholder="Search room or guest..."
+              aria-label="Search bookings by room or guest"
                 className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-200 transition"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
               />
             </div>
 
@@ -597,7 +594,8 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600" />
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Booking status filter"
+                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer"
               >
                 <option value="all">All Status</option>
@@ -612,7 +610,8 @@ export default function AdminBookings() {
               <Filter size={16} className="text-cyan-600" />
               <select
                 value={roomFilter}
-                onChange={(e) => setRoomFilter(e.target.value)}
+                aria-label="Room filter"
+                onChange={(e) => { setRoomFilter(e.target.value); setCurrentPage(1); }}
                 className="bg-transparent text-sm text-slate-700 outline-none cursor-pointer"
               >
                 <option value="all">All Rooms</option>
@@ -630,20 +629,24 @@ export default function AdminBookings() {
               <div className="flex gap-2">
                 <input
                   type="date"
+                  max={endDate || undefined}
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  aria-label="Booking start date"
+                  onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
                   className="bg-white border border-slate-200 text-slate-700 text-sm px-3 py-2.5 rounded-2xl focus:ring-2 focus:ring-cyan-200 outline-none cursor-pointer"
                 />
                 <input
                   type="date"
+                  min={startDate || undefined}
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  aria-label="Booking end date"
+                  onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
                   className="bg-white border border-slate-200 text-slate-700 text-sm px-3 py-2.5 rounded-2xl focus:ring-2 focus:ring-cyan-200 outline-none cursor-pointer"
                 />
               </div>
               {(startDate || endDate) && (
                 <button
-                  onClick={() => { setStartDate(""); setEndDate(""); }}
+                  onClick={() => { setStartDate(""); setEndDate(""); setCurrentPage(1); }}
                   className="text-xs text-cyan-700 hover:underline whitespace-nowrap"
                 >
                   Clear
@@ -658,7 +661,7 @@ export default function AdminBookings() {
                   setStatusFilter("all");
                   setRoomFilter("all");
                   setStartDate("");
-                  setEndDate("");
+                  setEndDate(""); setCurrentPage(1);
                 }}
                 className="text-xs text-cyan-700 hover:underline whitespace-nowrap ml-auto"
               >
@@ -668,6 +671,8 @@ export default function AdminBookings() {
           </div>
         </motion.div>
       </div>
+
+      {invalidDateRange && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">End date must be on or after the start date.</p>}
 
       {/* Bookings list with pagination */}
       {filtered.length === 0 ? (
@@ -685,7 +690,7 @@ export default function AdminBookings() {
                 setStatusFilter("all");
                 setRoomFilter("all");
                 setStartDate("");
-                setEndDate("");
+                setEndDate(""); setCurrentPage(1);
               }}
               className="mt-3 text-cyan-700 text-sm underline"
             >

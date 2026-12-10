@@ -14,7 +14,7 @@ test("booking invoice is owner-scoped and uses settled payment/refund records", 
   assert.match(page, /"succeeded", "refunded"/);
   assert.match(view, /window\.print\(\)/);
   assert.match(passport, /\/invoice/);
-  assert.match(view, /not a tax invoice/);
+  assert.match(view, /do not independently certify statutory compliance/);
 });
 
 test("revenue scenario is bounded, currency-separated and does not mutate live pricing", () => {
