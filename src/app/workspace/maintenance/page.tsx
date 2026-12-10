@@ -85,7 +85,13 @@ export default function MaintenanceWorkspacePage() {
         const response = await fetch("/api/tenants", { cache: "no-store" });
         const body = await response.json() as Api<Membership[]>;
         if (!response.ok) throw new Error(body.error?.message || "Unable to load tenants.");
-        if (active) setMemberships(Array.isArray(body.data) ? body.data : []);
+        if (active) {
+          const rows = Array.isArray(body.data) ? body.data : [];
+          setMemberships(rows);
+          const requestedTenant = new URLSearchParams(window.location.search).get("tenantSlug") ?? "";
+          const preferred = rows.find(item => item.tenant.slug === requestedTenant) ?? rows[0];
+          if (preferred) setTenantSlug(preferred.tenant.slug);
+        }
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load tenants."); }
       finally { if (active) setLoading(false); }
     })();
@@ -100,7 +106,13 @@ export default function MaintenanceWorkspacePage() {
         const response = await fetch(`/api/tenants/${encodeURIComponent(tenantSlug)}/properties`, { cache: "no-store" });
         const body = await response.json() as Api<Property[]>;
         if (!response.ok) throw new Error(body.error?.message || "Unable to load properties.");
-        if (active) setProperties(Array.isArray(body.data) ? body.data : []);
+        if (active) {
+          const rows = Array.isArray(body.data) ? body.data : [];
+          setProperties(rows);
+          const requestedProperty = new URLSearchParams(window.location.search).get("propertySlug") ?? "";
+          const preferred = rows.find(item => item.slug === requestedProperty) ?? rows[0];
+          if (preferred) setPropertySlug(preferred.slug);
+        }
       } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Unable to load properties."); }
     })();
     return () => { active = false; };
